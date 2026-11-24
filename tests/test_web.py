@@ -71,28 +71,19 @@ def _forecasts() -> pd.DataFrame:
                 "model_id": "<script>alert(1)</script>",
                 "target": "IPCA",
                 "horizon": 1,
-                "produced_at": "2026-01-01T00:00:00",
-                "point": 100.0,
-                "q05": 8.0,
-                "q95": 12.0,
-            },
-            {
-                "model_id": "<script>alert(1)</script>",
-                "target": "IPCA",
-                "horizon": 1,
-                "produced_at": "2026-01-02T00:00:00",
-                "point": 11.0,
-                "q05": 9.0,
-                "q95": 13.0,
-            },
-            {
-                "model_id": "<script>alert(1)</script>",
-                "target": "IPCA",
-                "horizon": 1,
                 "produced_at": "2026-01-02T00:00:00",
                 "point": 11.5,
                 "q05": 9.5,
                 "q95": 13.5,
+            },
+            {
+                "model_id": "<script>alert(1)</script>",
+                "target": "IPCA",
+                "horizon": 1,
+                "produced_at": "2026-01-01T00:00:00",
+                "point": 100.0,
+                "q05": 8.0,
+                "q95": 12.0,
             },
             {
                 "model_id": "<script>alert(1)</script>",
@@ -187,11 +178,52 @@ def test_forecasts_renders_latest_rows_and_inline_fan(monkeypatch):
     assert response.status_code == 200
     assert "<td>11.5</td>" in response.text
     assert "<td>100.0</td>" not in response.text
+    assert "<td>12.0</td>" in response.text
+    assert "<td>20.0</td>" in response.text
+    tbody = re.search(r"<tbody>(.*?)</tbody>", response.text, flags=re.DOTALL)
+    assert tbody is not None
+    assert tbody.group(1).count("<tr>") == 3
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in response.text
     assert "<script>alert(1)</script>" not in response.text
     assert "<svg" in response.text
     assert "<polyline" in response.text
     assert "<polygon" in response.text
+
+
+def test_forecasts_ties_follow_registry_registration_order(monkeypatch, tmp_path):
+    registry = tmp_path
+    (registry / "runs.jsonl").write_text(
+        '{"run_id":"z-run"}\n{"run_id":"a-run"}\n'
+    )
+    monkeypatch.setattr(web, "REGISTRY", registry, raising=False)
+    # read_forecasts concatenates run files in run_id order, not ledger order.
+    forecasts = pd.DataFrame(
+        [
+            {
+                "model_id": "model",
+                "target": "IPCA",
+                "horizon": 1,
+                "produced_at": "2026-01-02T00:00:00",
+                "point": 2.0,
+                "run_id": "a-run",
+            },
+            {
+                "model_id": "model",
+                "target": "IPCA",
+                "horizon": 1,
+                "produced_at": "2026-01-02T00:00:00",
+                "point": 1.0,
+                "run_id": "z-run",
+            },
+        ]
+    )
+    monkeypatch.setattr(web, "read_forecasts", lambda: forecasts)
+
+    response = TestClient(web.create_app()).get("/forecasts")
+
+    assert response.status_code == 200
+    assert "<td>2.0</td>" in response.text
+    assert "<td>1.0</td>" not in response.text
 
 
 def test_forecasts_unknown_filters_fall_back_to_first_values(monkeypatch):

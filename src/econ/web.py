@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from datetime import date
 from pathlib import Path
 
@@ -8,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from .config import load_catalog
+from .config import REGISTRY, load_catalog
 from .ingest import load_observations
 from .registry import read_forecasts
 from .vintage import Panel
@@ -39,7 +40,22 @@ def _latest_forecasts(forecasts: pd.DataFrame) -> pd.DataFrame:
         return forecasts.copy()
 
     ordered = forecasts.copy()
-    ordered["_registration_order"] = range(len(ordered))
+    registration_order = list(range(len(ordered)))
+    ledger_path = REGISTRY / "runs.jsonl"
+    if "run_id" in ordered.columns and ledger_path.is_file():
+        registered_runs: dict[str, int] = {}
+        with ledger_path.open() as ledger:
+            for order, line in enumerate(ledger):
+                run_id = json.loads(line).get("run_id")
+                if run_id is not None:
+                    registered_runs.setdefault(str(run_id), order)
+        run_order = ordered["run_id"].astype(str).map(registered_runs)
+        if registered_runs and run_order.notna().all():
+            registration_order = (
+                run_order.astype(int) * (len(ordered) + 1)
+                + pd.Series(range(len(ordered))).to_numpy()
+            ).tolist()
+    ordered["_registration_order"] = registration_order
     ordered["_produced_at_order"] = pd.to_datetime(
         ordered["produced_at"], errors="coerce", utc=True
     )
