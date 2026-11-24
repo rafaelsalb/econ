@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Registered forecasts</title>
+  </head>
+  <body>
+    <nav><a href="/">Home</a> <a href="/data">Data</a></nav>
+    <h1>Latest registered forecasts</h1>
+
+    <form method="get" action="/forecasts">
+      <label>
+        Model
+        <select name="model">
+          {% for item in models %}
+          <option value="{{ item }}" {% if item == selected_model %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Target
+        <select name="target">
+          {% for item in targets %}
+          <option value="{{ item }}" {% if item == selected_target %}selected{% endif %}>{{ item }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button type="submit">View</button>
+    </form>
+
+    {{ chart_svg | safe }}
+
+    <table id="forecasts-table">
+      <thead>
+        <tr>{% for column in forecast_columns %}<th>{{ column }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for forecast in forecasts %}
+        <tr>
+          {% for column in forecast_columns %}
+          <td>{{ forecast[column] }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </body>
+</html>

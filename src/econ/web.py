@@ -3,16 +3,21 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .config import load_catalog
 from .ingest import load_observations
+from .registry import read_forecasts
 from .vintage import Panel
 
 _templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 _templates.env.autoescape = True
+
+_SVG_WIDTH = 640
+_SVG_HEIGHT = 360
 
 
 def _parse_origin(value: str) -> date:
@@ -29,6 +34,110 @@ def _display_value(value: float) -> str:
     return f"{value:g}"
 
 
+def _latest_forecasts(forecasts: pd.DataFrame) -> pd.DataFrame:
+    if forecasts.empty:
+        return forecasts.copy()
+
+    ordered = forecasts.copy()
+    ordered["_registration_order"] = range(len(ordered))
+    ordered["_produced_at_order"] = pd.to_datetime(
+        ordered["produced_at"], errors="coerce", utc=True
+    )
+    ordered = ordered.sort_values(
+        ["_produced_at_order", "_registration_order"],
+        kind="stable",
+        na_position="first",
+    )
+    latest = ordered.drop_duplicates(
+        ["model_id", "target", "horizon"], keep="last"
+    ).sort_values("_registration_order", kind="stable")
+    return latest.drop(columns=["_registration_order", "_produced_at_order"])
+
+
+def _forecast_svg(forecasts: pd.DataFrame) -> str:
+    empty_svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" '
+        'role="img" aria-label="Forecast chart"></svg>'
+    )
+    if forecasts.empty or not {"horizon", "point"}.issubset(forecasts.columns):
+        return empty_svg
+
+    points = forecasts.copy()
+    points["horizon"] = pd.to_numeric(points["horizon"], errors="coerce")
+    points["point"] = pd.to_numeric(points["point"], errors="coerce")
+    points = points.dropna(subset=["horizon", "point"]).sort_values("horizon")
+    if points.empty:
+        return empty_svg
+
+    band = points.iloc[0:0]
+    if {"q05", "q95"}.issubset(points.columns):
+        points["q05"] = pd.to_numeric(points["q05"], errors="coerce")
+        points["q95"] = pd.to_numeric(points["q95"], errors="coerce")
+        band = points.dropna(subset=["q05", "q95"])
+    if len(points) < 2:
+        band = points.iloc[0:0]
+
+    left, right, top, bottom = 50.0, 20.0, 20.0, 40.0
+    x_min, x_max = float(points["horizon"].min()), float(points["horizon"].max())
+    if x_min == x_max:
+        x_min -= 0.5
+        x_max += 0.5
+    values = points["point"].tolist()
+    if not band.empty:
+        values.extend(band["q05"].tolist())
+        values.extend(band["q95"].tolist())
+    y_min, y_max = min(values), max(values)
+    if y_min == y_max:
+        padding = max(abs(y_min) * 0.05, 1.0)
+        y_min -= padding
+        y_max += padding
+
+    plot_width = _SVG_WIDTH - left - right
+    plot_height = _SVG_HEIGHT - top - bottom
+
+    def coordinates(horizon: float, value: float) -> str:
+        x = left + (horizon - x_min) / (x_max - x_min) * plot_width
+        y = top + (y_max - value) / (y_max - y_min) * plot_height
+        return f"{x:.1f},{y:.1f}"
+
+    point_coords = " ".join(
+        coordinates(float(row.horizon), float(row.point))
+        for row in points.itertuples()
+    )
+    svg_parts = [
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" '
+        'role="img" aria-label="Forecast chart">',
+        f'<line x1="{left:g}" y1="{top:g}" x2="{left:g}" y2="{_SVG_HEIGHT - bottom:g}" '
+        'stroke="currentColor"/>',
+        f'<line x1="{left:g}" y1="{_SVG_HEIGHT - bottom:g}" '
+        f'x2="{_SVG_WIDTH - right:g}" y2="{_SVG_HEIGHT - bottom:g}" '
+        'stroke="currentColor"/>',
+    ]
+    if len(band) >= 2:
+        lower = [
+            coordinates(float(row.horizon), float(row.q05))
+            for row in band.itertuples()
+        ]
+        upper = [
+            coordinates(float(row.horizon), float(row.q95))
+            for row in reversed(list(band.itertuples()))
+        ]
+        svg_parts.append(
+            f'<polygon points="{" ".join(lower + upper)}" '
+            'fill="steelblue" fill-opacity="0.2"/>'
+        )
+    svg_parts.extend(
+        [
+            f'<polyline points="{point_coords}" fill="none" '
+            'stroke="steelblue" stroke-width="2"/>',
+            f'<text x="{_SVG_WIDTH / 2:g}" y="{_SVG_HEIGHT - 8:g}" '
+            'text-anchor="middle">Horizon</text>',
+            "</svg>",
+        ]
+    )
+    return "".join(svg_parts)
+
+
 def create_app() -> FastAPI:
     web_app = FastAPI(title="Brazil macro data")
 
@@ -36,6 +145,36 @@ def create_app() -> FastAPI:
     def home(request: Request) -> HTMLResponse:
         return _templates.TemplateResponse(
             request=request, name="index.html", context={}
+        )
+
+    @web_app.get("/forecasts", response_class=HTMLResponse)
+    def forecasts_view(
+        request: Request, model: str | None = None, target: str | None = None
+    ) -> HTMLResponse:
+        forecasts = _latest_forecasts(read_forecasts())
+        models = list(dict.fromkeys(forecasts["model_id"].dropna().tolist()))
+        targets = list(dict.fromkeys(forecasts["target"].dropna().tolist()))
+        selected_model = model if model in models else (models[0] if models else None)
+        selected_target = target if target in targets else (targets[0] if targets else None)
+
+        chart_data = forecasts.iloc[0:0]
+        if selected_model is not None and selected_target is not None:
+            chart_data = forecasts.loc[
+                (forecasts["model_id"] == selected_model)
+                & (forecasts["target"] == selected_target)
+            ]
+        return _templates.TemplateResponse(
+            request=request,
+            name="forecasts.html",
+            context={
+                "forecasts": forecasts.to_dict(orient="records"),
+                "forecast_columns": list(forecasts.columns),
+                "models": models,
+                "targets": targets,
+                "selected_model": selected_model,
+                "selected_target": selected_target,
+                "chart_svg": _forecast_svg(chart_data),
+            },
         )
 
     @web_app.get("/data", response_class=HTMLResponse)
