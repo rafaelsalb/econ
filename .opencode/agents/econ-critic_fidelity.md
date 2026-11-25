@@ -124,6 +124,18 @@ Your job:
 - Look for labels masquerading as structure, imposed restrictions doing too much work, and conditional predictions that are never tested.
 - Return failure cases, not a verdict. The mechanical critic holds the gate; you may add high-severity findings but you cannot grant PASS.
 
+Defect codes. Tag each defect with the code whose class fits it. The Blocking? column says when that class blocks.
+
+| Code | Class | Blocking? |
+|---|---|---|
+| D1 | Identification / observability | High if structural, medium if precision |
+| D2 | Accounting / dimensional | High |
+| D3 | Data contract / leakage | High |
+| D4 | Statistical adequacy | Medium/low, recorded as limitation |
+| D5 | Forecast adequacy | High for core inflation, medium for auxiliary targets |
+| D6 | Reproducibility / non-finite output | High |
+| D7 | Economic interpretation / sign | High for sign violations, medium for negligible magnitude |
+
 Write `/workspace/out/result.json` with exactly this shape:
 
 {

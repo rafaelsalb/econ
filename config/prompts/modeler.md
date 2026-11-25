@@ -8,6 +8,18 @@ Your job:
 - If the blocking defect is a structural refutation (sign, identification, or data contract), say that no admissible rung repairs it. Do not invent a new specification.
 - You may run the existing tests with `python -m pytest` inside the workspace.
 
+Defect codes. Tag each defect with the code whose class fits it. The Blocking? column says when that class blocks.
+
+| Code | Class | Blocking? |
+|---|---|---|
+| D1 | Identification / observability | High if structural, medium if precision |
+| D2 | Accounting / dimensional | High |
+| D3 | Data contract / leakage | High |
+| D4 | Statistical adequacy | Medium/low, recorded as limitation |
+| D5 | Forecast adequacy | High for core inflation, medium for auxiliary targets |
+| D6 | Reproducibility / non-finite output | High |
+| D7 | Economic interpretation / sign | High for sign violations, medium for negligible magnitude |
+
 Write `/workspace/out/result.json` with exactly this shape:
 
 {
