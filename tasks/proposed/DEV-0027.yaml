@@ -4,6 +4,10 @@ status: proposed
 risk: 3
 priority: 70
 created: '2026-11-24'
+depends_on:
+  - DEV-0020
+  - DEV-0026
+  - DEV-0034
 goal: '`econ loop <model> --agents` runs both advisory critics for monetarist, fiscal
   and post-Keynesian models as well as new_keynesian, each with that model''s own
   card, source file, redacted defects and gate file. Without --agents nothing changes.'

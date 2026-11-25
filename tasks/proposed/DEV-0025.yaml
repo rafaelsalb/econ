@@ -4,6 +4,8 @@ status: proposed
 risk: 3
 priority: 76
 created: '2026-11-24'
+depends_on:
+  - DEV-0024
 goal: The advisory loop checks each critic's result.json with the finding validator.
   A malformed or missing result is recorded in the advisory summary with a distinct
   status and the problems found, and never affects the mechanical decision.

@@ -160,6 +160,11 @@ class GateRunner:
         self.base = base or worktree.base
         self.commands: list[CommandResult] = []
 
+    @property
+    def risk3_auto(self) -> bool:
+        """Protected and critical paths are advisory for the risk-3 experiment."""
+        return self.task.risk == 3 and self.policy.auto_merge.allows_risk_3
+
     # -- command execution -------------------------------------------------
     def _command(self, command: str, *, timeout: int | None = None) -> CommandResult:
         if any(ch in command for ch in ";|&><`$(){}"):
@@ -255,15 +260,17 @@ class GateRunner:
     def gate_protected(self) -> GateResult:
         changed = self.changed_files()
         hits = protected_hits(changed, self.policy.protected)
+        allowed = self.risk3_auto and bool(hits)
         return GateResult(
             "protected",
-            not hits,
-            "protected paths touched: " + ", ".join(hits)
+            not hits or allowed,
+            ("protected paths touched: " + ", ".join(hits)
+             + (" (risk-3 auto-merge enabled)" if allowed else ""))
             if hits
             else "no protected path touched",
-            blocking=bool(hits),
-            human_required=bool(hits),
-            evidence={"paths": hits},
+            blocking=bool(hits) and not allowed,
+            human_required=bool(hits) and not allowed,
+            evidence={"paths": hits, "risk_3_auto": allowed},
         )
 
     def gate_critical(self) -> GateResult:
@@ -272,15 +279,17 @@ class GateRunner:
         # the protected set — it also covers critical-but-unprotected paths.
         changed = self.changed_files()
         hits = protected_hits(changed, self.policy.auto_merge.critical_paths)
+        allowed = self.risk3_auto and bool(hits)
         return GateResult(
             "critical_paths",
-            not hits,
-            "merge-critical paths touched: " + ", ".join(hits)
+            not hits or allowed,
+            ("merge-critical paths touched: " + ", ".join(hits)
+             + (" (risk-3 auto-merge enabled)" if allowed else ""))
             if hits
             else "no merge-critical path touched",
-            blocking=bool(hits),
-            human_required=bool(hits),
-            evidence={"paths": hits},
+            blocking=bool(hits) and not allowed,
+            human_required=bool(hits) and not allowed,
+            evidence={"paths": hits, "risk_3_auto": allowed},
         )
 
     def gate_dependencies(self) -> GateResult:

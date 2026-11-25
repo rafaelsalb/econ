@@ -4,6 +4,8 @@ status: ready
 risk: 2
 priority: 70
 created: '2026-11-24'
+depends_on:
+  - DEV-0009
 goal: 'Extend the run inspector from DEV-0009 with the evidence a human actually
 
   reads while reviewing a run: the role transcripts, the patch diff, archived

@@ -4,6 +4,9 @@ status: proposed
 risk: 2
 priority: 50
 created: '2026-11-24'
+depends_on:
+  - DEV-0011
+  - DEV-0017
 goal: |
   Let the console start and stop the autonomous scheduler without turning the
   web process into the scheduler.

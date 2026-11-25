@@ -4,6 +4,9 @@ status: proposed
 risk: 2
 priority: 30
 created: '2026-11-24'
+depends_on:
+  - DEV-0011
+  - DEV-0013
 goal: |
   Add `/chat`, the authoring surface, using the real `dev-pm` agent to draft
   task contracts into `tasks/proposed/`.

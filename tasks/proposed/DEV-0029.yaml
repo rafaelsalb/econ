@@ -4,6 +4,8 @@ status: proposed
 risk: 2
 priority: 65
 created: '2026-11-24'
+depends_on:
+  - DEV-0024
 goal: '`econ findings add`, `list` and `decide` keep validated findings in findings/ledger.jsonl.
   A decision is confirmed, rejected or deferred with a reason, is appended as a
   new line, and earlier lines are never rewritten. `add` imports a critic result.json

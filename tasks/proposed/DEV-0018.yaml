@@ -4,6 +4,8 @@ status: proposed
 risk: 2
 priority: 25
 created: '2026-11-24'
+depends_on:
+  - DEV-0014
 goal: |
   Complete the authoring chat from DEV-0014 with the interactive parts of the
   real `dev-pm` interview.

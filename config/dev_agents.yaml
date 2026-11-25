@@ -4,8 +4,11 @@ version: 1
 #   econ dev agents render
 #
 # These agents are deliberately separate from the research roster. They run
-# against a writable git worktree, but they cannot touch the scientific contract
-# paths and they cannot merge their own work.
+# against a writable git worktree and they cannot merge their own work. This
+# repository has opted into the risk-3 experiment: the implementer may edit
+# protected paths and the rendered roster, so the controller can attempt the
+# science/controller tasks. The global safety denies (.git, .env, network,
+# package managers) still apply.
 defaults:
   # Pipeline runtime: opencode or claude. `auto` (the CLI default) follows
   # this value per role. Claude roles also need claude_model; the OpenCode
@@ -130,44 +133,24 @@ agents:
     permissions:
       read: ["**"]
       edit:
-        - ".dev/**"
-        - "src/**"
-        - "tests/**"
-        - "docs/**"
-        - "config/**"
-        - "Makefile"
-        - "README.md"
+        - "**"
       shell:
         - "python -m pytest *"
         - "python -m econ.cli check *"
         - "python -m econ.cli dev validate *"
+        - "python -m econ.cli agents render *"
+        - "python -m econ.cli agents check *"
         - "python -m econ.cli --help *"
         - ".venv/bin/python -m pytest *"
         - ".venv/bin/python -m econ.cli check *"
         - ".venv/bin/python -m econ.cli dev validate *"
+        - ".venv/bin/python -m econ.cli agents render *"
+        - ".venv/bin/python -m econ.cli agents check *"
         - ".venv/bin/python -m econ.cli --help *"
         - "git diff *"
         - "git status *"
         - "git log *"
         - "git show *"
-      deny:
-        # The implementer may never change the rules of the game.
-        - { action: edit, resource: "specs/**", effect: deny }
-        - { action: edit, resource: "data/**", effect: deny }
-        - { action: edit, resource: "registry/**", effect: deny }
-        - { action: edit, resource: "eval/**", effect: deny }
-        - { action: edit, resource: "sandbox/**", effect: deny }
-        - { action: edit, resource: "src/econ/evaluate.py", effect: deny }
-        - { action: edit, resource: "src/econ/critics.py", effect: deny }
-        - { action: edit, resource: "src/econ/diagnostics.py", effect: deny }
-        - { action: edit, resource: "src/econ/loop.py", effect: deny }
-        - { action: edit, resource: "src/econ/lockbox.py", effect: deny }
-        - { action: edit, resource: "src/econ/vintage.py", effect: deny }
-        - { action: edit, resource: "src/econ/checks.py", effect: deny }
-        - { action: edit, resource: "config/dev_policy.yaml", effect: deny }
-        - { action: edit, resource: "config/dev_agents.yaml", effect: deny }
-        - { action: edit, resource: ".claude/**", effect: deny }
-        - { action: edit, resource: ".mcp.json", effect: deny }
 
   reviewer:
     description: Blind code review of the commit diff and test evidence. Cannot edit code.

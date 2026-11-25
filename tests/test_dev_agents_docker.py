@@ -104,20 +104,37 @@ def test_pm_can_ask_questions_but_cannot_edit_source():
     assert "tasks/ready/**" not in edit_allows
 
 
-def test_implementer_cannot_edit_protected_paths():
+def test_implementer_can_edit_protected_paths_under_experiment():
     rendered = {
-        path.name: text for path, text in __import__("econ.agents", fromlist=["render_dev_all"]).render_dev_all().items()
+        path.name: text
+        for path, text in __import__(
+            "econ.agents", fromlist=["render_dev_all"]
+        ).render_dev_all().items()
     }
     text = rendered["dev-implementer.md"]
     front = yaml.safe_load(text.split("---")[1])
+    rules = front["permissions"]
+    edit_allows = {
+        rule["resource"]
+        for rule in rules
+        if rule["action"] == "edit" and rule["effect"] == "allow"
+    }
+    # Risk-3 experiment: the implementer may edit protected paths, but the
+    # global safety denies must remain.
+    assert "**" in edit_allows
     denies = {
         (rule["action"], rule["resource"])
-        for rule in front["permissions"]
+        for rule in rules
         if rule["effect"] == "deny"
     }
-    assert ("edit", "specs/**") in denies
-    assert ("edit", "src/econ/evaluate.py") in denies
-    assert ("edit", "config/dev_policy.yaml") in denies
+    assert ("edit", ".git/**") in denies
+    assert ("edit", "specs/**") not in denies
+    shell_allows = {
+        rule["resource"]
+        for rule in rules
+        if rule["action"] == "shell" and rule["effect"] == "allow"
+    }
+    assert any("agents render" in item for item in shell_allows)
 
 
 def test_dev_variants_resolve_or_catalog_is_missing():

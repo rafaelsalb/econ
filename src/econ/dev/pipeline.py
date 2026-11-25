@@ -197,18 +197,24 @@ class DevPipeline:
             risk=task.risk,
             shadow=self.shadow,
             auto_merge=self.auto_merge,
+            risk_3_auto=self.policy.auto_merge.allows_risk_3,
             executor=self.executor,
         )
 
-        if task.risk >= 3:
+        if task.risk > self.policy.auto_merge.max_risk or (
+            task.risk == 3 and not self.policy.auto_merge.allows_risk_3
+        ):
+            reason = (
+                "risk 3 changes the scientific contract and requires human sign-off"
+                if task.risk == 3
+                else f"risk {task.risk} exceeds auto-merge max "
+                f"{self.policy.auto_merge.max_risk}"
+            )
             return self._finish(
                 task,
                 artifacts,
                 "escalated",
-                {
-                    "reason": "risk 3 changes the scientific contract and requires human sign-off",
-                    "human_required": True,
-                },
+                {"reason": reason, "human_required": True},
             )
 
         try:
@@ -645,6 +651,15 @@ class DevPipeline:
             raise AgentProtocolError(f"verifier returned invalid verdict: {verdict!r}")
         return payload
 
+    def _science_guard_blocks(self, task: Task) -> bool:
+        """Whether a guard verdict is a hard stop.
+
+        For a risk-3 task under the explicit experiment override, the guard's
+        findings are recorded but do not stop the run. Risk 0-2 and risk 3 with
+        the safety switches restored keep the original hard block.
+        """
+        return not (task.risk == 3 and self.policy.auto_merge.allows_risk_3)
+
     def _run_science_guard(
         self,
         worktree: Worktree,
@@ -652,12 +667,22 @@ class DevPipeline:
         artifacts: RunArtifacts,
         round_no: int,
     ) -> dict:
+        if task.risk == 3 and self.policy.auto_merge.allows_risk_3:
+            boundary = (
+                "Risk-3 auto-merge is enabled for this run. A protected path is "
+                "expected and is advisory. Block only a changed lockbox, "
+                "modified registry history, a deleted lockbox, or a weakened "
+                "validation/evaluation rule."
+            )
+        else:
+            boundary = (
+                "A protected path or any weakening of the validation/lockbox/"
+                "registry rules is a block."
+            )
         packet = (
             f"# Scientific integrity review, round {round_no}\n\n"
             f"Task: {task.id} — {task.title}\n\n"
-            "Check protected paths and the scientific contract. A protected "
-            "path or any weakening of the validation/lockbox/registry rules is "
-            "a block."
+            f"Check protected paths and the scientific contract. {boundary}"
         )
         self._write_packet(worktree, task, packet, round_no=round_no)
         payload = self._agent(
@@ -953,9 +978,19 @@ class DevPipeline:
                     )
                     artifacts.write_json("out/science_guard.json", guard)
                     if guard.get("verdict") != "clear":
-                        return stop(
-                            "science guard blocked the patch",
-                            findings=_review_findings(guard),
+                        if self._science_guard_blocks(task):
+                            return stop(
+                                "science guard blocked the patch",
+                                findings=_review_findings(guard),
+                            )
+                        artifacts.append_event(
+                            "science_guard_advisory",
+                            round=round_no,
+                            verdict=guard.get("verdict"),
+                            note=(
+                                "risk 3 auto-merge: guard findings were "
+                                "recorded but do not block"
+                            ),
                         )
 
                 artifacts.append_event(
@@ -1009,7 +1044,7 @@ class DevPipeline:
                 "reason": f"risk {task.risk} exceeds auto-merge max "
                 f"{self.policy.auto_merge.max_risk}",
             }
-        if task.risk == 3:
+        if task.risk == 3 and not self.policy.auto_merge.allows_risk_3:
             return {"allowed": False, "reason": "risk 3 requires human sign-off"}
         if decision.get("human_required"):
             return {"allowed": False, "reason": "a gate requires human review"}

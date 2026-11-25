@@ -4,6 +4,10 @@ status: proposed
 risk: 0
 priority: 20
 created: '2026-11-24'
+depends_on:
+  - DEV-0010
+  - DEV-0012
+  - DEV-0018
 goal: |
   Document the console series in `README.md` and `docs/DEV_TEAM.md`.
 

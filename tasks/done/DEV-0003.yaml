@@ -1,6 +1,6 @@
 id: DEV-0003
 title: Add the read-only /forecasts view with an inline SVG chart
-status: escalated
+status: done
 risk: 2
 priority: 50
 created: '2026-11-24'
@@ -100,6 +100,7 @@ limits:
   wall_seconds: 2400
 source:
   kind: local
+depends_on: []
 notes: 'Second of two sequential tasks split from DEV-0001. Run only after DEV-0002
 
   has merged: this task assumes src/econ/web.py, the templates, and
@@ -117,5 +118,9 @@ notes: 'Second of two sequential tasks split from DEV-0001. Run only after DEV-0
   new branch (fan, no quantiles, single point, empty).
 
 
-  2026-11-24: escalated: gates did not pass after the review budget'
+  2026-11-24: escalated: gates did not pass after the review budget
+
+  2026-11-25: done: merged manually after human review; task size cap 320 waived (364
+  changed lines <= policy risk-2 cap 400). Post-gates: red_green, coverage_delta,
+  lockbox, registry_append_only all passed; full suite 222 passed on the rebased branch.'
 retries: 0

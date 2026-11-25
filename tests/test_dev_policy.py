@@ -63,6 +63,16 @@ def test_policy_config_matches_code_default():
     assert policy.protected == list(DEFAULT_PROTECTED)
 
 
+def test_risk_three_experiment_is_enabled_in_config():
+    from econ.dev.policy import load_policy
+
+    policy = load_policy(REPO_ROOT)
+    assert policy.auto_merge.max_risk == 3
+    assert policy.auto_merge.risk_3 == "auto"
+    assert policy.auto_merge.allows_risk_3 is True
+    assert policy.auto_merge.reviewers[3] == 2
+
+
 def test_validate_task_uses_the_policy_protected_list():
     # DEFAULT_PROTECTED is the floor; a repo policy may extend it (for example
     # with a Makefile) and validate_task must flag low-risk tasks that name

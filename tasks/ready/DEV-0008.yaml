@@ -1,6 +1,6 @@
 id: DEV-0008
 title: Add the read-only task board and task detail pages
-status: escalated
+status: ready
 risk: 2
 priority: 90
 created: '2026-11-24'
@@ -89,11 +89,14 @@ scope:
 limits:
   max_review_rounds: 2
   max_usd: 5.0
-  max_changed_files: 7
-  max_diff_lines: 380
+  max_changed_files: 9
+  max_diff_lines: 400
   wall_seconds: 2400
 source:
   kind: local
+depends_on:
+- DEV-0007
+- DEV-0016
 notes: 'Run only after DEV-0007 and DEV-0016 have merged. This slice assumes the app
 
   factory, read-model helpers, base template, and temp-repo fixture exist.
@@ -125,5 +128,10 @@ notes: 'Run only after DEV-0007 and DEV-0016 have merged. This slice assumes the
 
 
   2026-11-25: escalated: implementer produced no changes; previous failure: pre gates
-  failed: scope, size'
+  failed: scope, size
+
+
+  2026-11-25: re-queued after the first run created its own readmodels.py because
+  DEV-0016 had not merged. The preserved branch is dev/DEV-0008-7af7b475 at 8d44bfe;
+  do not commit probe tests.'
 retries: 0

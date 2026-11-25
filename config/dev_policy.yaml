@@ -6,7 +6,8 @@ version: 1
 
 branch: main
 
-# Changes touching these paths are outside the autonomous merge policy. They
+# Changes touching these paths require `risk: 3`. With `risk_3: auto` and
+# `max_risk: 3` (the current experiment) they can auto-merge; otherwise they
 # require a human sign-off even when every automated gate is green.
 protected:
   - "specs/**"
@@ -39,30 +40,36 @@ protected:
   - "dev/evals/canary/**"
 
 auto_merge:
-  # Risk 0-2 can merge automatically when every gate passes.
-  max_risk: 2
+  # Risk 0-3 can merge automatically when every gate passes. This repository
+  # has opted into risk-3 auto-merge as an experiment: risk_3 must be "auto"
+  # and max_risk must be 3. Set risk_3: human or max_risk: 2 to restore the
+  # original "escalate before a worktree" behavior.
+  max_risk: 3
   risk_2_max_changed_files: 12
   risk_2_max_diff_lines: 400
   # Independent reviews required by risk tier. Risk 0/1 merges on gates plus
-  # the blind clean-tree verifier; LLM reviewers are a risk-2 control.
+  # the blind clean-tree verifier; risk 2 and risk 3 require two reviewers.
+  # The science guard runs for risk >= 2; under risk-3 auto-merge its block is
+  # recorded as advisory rather than terminating the run.
   reviewers:
     0: 0
     1: 0
     2: 2
+    3: 2
   second_reviewer_runtime: opencode
   second_reviewer_model: opencode-go/gpt-6-luna
   # Merge-critical paths: a diff touching one forces human sign-off at merge
-  # time regardless of tier or size. Blast radius beats diff size. Defense in
-  # depth under the protected set; extensible to deliberately-unprotected
-  # paths (e.g. Makefile) if the owner ever wants merge-time review there.
+  # time regardless of tier or size. Blast radius beats diff size. Under the
+  # risk-3 experiment this is advisory for risk-3 tasks; it still forces human
+  # sign-off for risk 0-2.
   critical_paths:
     - "src/econ/dev/**"
     - ".github/workflows/**"
     - "tests/dev_support.py"
     - "tasks/templates/task.yaml"
     - "dev/evals/canary/**"
-  # Risk 3 is never auto-merged.
-  risk_3: human
+  # Risk 3 auto-merge requires both this override and max_risk: 3.
+  risk_3: auto
 
 budget:
   daily_usd: 20.0

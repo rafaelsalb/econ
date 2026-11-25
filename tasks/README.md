@@ -39,8 +39,10 @@ Rules:
 - Acceptance criteria are executable commands, never prose. Shell metacharacters
   are rejected so an imported issue cannot smuggle a second command.
 - `scope.allow` must name the paths. `**` is rejected.
-- If the change needs a protected path, set `risk: 3`; the scheduler escalates it
-  for human sign-off instead of implementing it autonomously.
+- If the change needs a protected path, set `risk: 3`. The default policy
+  escalates it for human sign-off; this repository has enabled
+  `auto_merge.risk_3: auto` with `max_risk: 3`, so a risk-3 task runs like risk 2.
+  Restoring either switch escalates it instead.
 - `depends_on` lists predecessor task ids. A dependent may be promoted before
   its predecessor runs (staging is allowed); the scheduler holds it until every
   dependency is `done` (merged). `shadow`, `escalated`, `failed`, `active`, and

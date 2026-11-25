@@ -159,27 +159,31 @@ Evidence:
 | 4 | Parallel execution, Docker executor, scheduled workflows, release bot | two-task parallel test; `econ-agent:latest` rebuilt with git; 4 workflows; `v0.2.0` release |
 
 The pipeline enforces red-green tests, scope, secrets, dependency sign-off,
-lockbox hashes, registry append-only, and a risk-tiered merge policy. Risk 3
-changes are always escalated. The protected set covers the science contract
-(`specs/`, data, gates, lockbox, sandbox) and the referee itself:
-`src/econ/dev/**`, `.github/workflows/**`, `tests/dev_support.py`,
-`tasks/templates/task.yaml`, `dev/evals/canary/**` — the controller, the CI
-that independently verifies auto-merges, and the canary suite cannot be
-changed by the pipeline they judge (`tests/test_dev_policy.py`).
+lockbox hashes, registry append-only, and a risk-tiered merge policy. In the
+default policy risk 3 changes escalate; this repository has enabled the risk-3
+experiment (`auto_merge.risk_3: auto`, `max_risk: 3`), so protected tasks run
+and auto-merge and the science guard is advisory. The protected set covers the
+science contract (`specs/`, data, gates, lockbox, sandbox) and the referee
+itself: `src/econ/dev/**`, `.github/workflows/**`, `tests/dev_support.py`,
+`tasks/templates/task.yaml`, `dev/evals/canary/**`. `tests/test_dev_policy.py`
+keeps the classification boundary and the experiment switches honest.
 
 The human front door is the interactive `dev-pm` agent plus `/dev/propose`;
 it writes a validated contract to `tasks/proposed/`. `econ dev promote` is the
-separate human promotion step into `tasks/ready/`; no agent can promote or run
-the controller itself. One honest exception: `github.auto_promote: true`
-(owner decision, 2026-11-24) lets the scheduler promote complete contracts
-from trusted GitHub authors on each tick, without a human click.
+separate human promotion step into `tasks/ready/`; no agent can promote. The
+controller can run risk-3 tasks under the experiment. One honest exception:
+`github.auto_promote: true` (owner decision, 2026-11-24) lets the scheduler
+promote complete contracts from trusted GitHub authors on each tick, without a
+human click.
 
 What this system is: automated engineering chores under policy — tests,
 refactors, tooling, docs, and small non-protected behavior changes, with the
-mechanical gates as authority. What it is not: a researcher. Model revisions
-stay on each card's pre-registered revision ladder and the critic loop; the
-specs, validation window, lockbox, registry, and ensemble selection are risk 3
-and human-gated, and no dev-agent path can alter a scientific verdict.
+mechanical gates as authority — plus, in this repository, the explicit risk-3
+experiment that lets the controller change protected paths. What it is not: a
+researcher. Model revisions stay on each card's pre-registered revision ladder
+and the critic loop; the lockbox and registry gates remain mechanical stops,
+but the experiment deliberately trades the old "no dev-agent path can alter a
+scientific verdict" guarantee for autonomy.
 
 Live verification on 2026-11-24: `DEV-9500` ran in a disposable clone with the
 real `dev-*` agents (no fake runner). The lead planned, the implementer wrote

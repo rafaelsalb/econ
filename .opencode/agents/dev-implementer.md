@@ -16,22 +16,7 @@ permissions:
   resource: .dev/**
   effect: allow
 - action: edit
-  resource: src/**
-  effect: allow
-- action: edit
-  resource: tests/**
-  effect: allow
-- action: edit
-  resource: docs/**
-  effect: allow
-- action: edit
-  resource: config/**
-  effect: allow
-- action: edit
-  resource: Makefile
-  effect: allow
-- action: edit
-  resource: README.md
+  resource: '**'
   effect: allow
 - action: shell
   resource: ls *
@@ -67,6 +52,12 @@ permissions:
   resource: python -m econ.cli dev validate *
   effect: allow
 - action: shell
+  resource: python -m econ.cli agents render *
+  effect: allow
+- action: shell
+  resource: python -m econ.cli agents check *
+  effect: allow
+- action: shell
   resource: python -m econ.cli --help *
   effect: allow
 - action: shell
@@ -77,6 +68,12 @@ permissions:
   effect: allow
 - action: shell
   resource: .venv/bin/python -m econ.cli dev validate *
+  effect: allow
+- action: shell
+  resource: .venv/bin/python -m econ.cli agents render *
+  effect: allow
+- action: shell
+  resource: .venv/bin/python -m econ.cli agents check *
   effect: allow
 - action: shell
   resource: .venv/bin/python -m econ.cli --help *
@@ -191,54 +188,6 @@ permissions:
   effect: deny
 - action: shell
   resource: chown *
-  effect: deny
-- action: edit
-  resource: specs/**
-  effect: deny
-- action: edit
-  resource: data/**
-  effect: deny
-- action: edit
-  resource: registry/**
-  effect: deny
-- action: edit
-  resource: eval/**
-  effect: deny
-- action: edit
-  resource: sandbox/**
-  effect: deny
-- action: edit
-  resource: src/econ/evaluate.py
-  effect: deny
-- action: edit
-  resource: src/econ/critics.py
-  effect: deny
-- action: edit
-  resource: src/econ/diagnostics.py
-  effect: deny
-- action: edit
-  resource: src/econ/loop.py
-  effect: deny
-- action: edit
-  resource: src/econ/lockbox.py
-  effect: deny
-- action: edit
-  resource: src/econ/vintage.py
-  effect: deny
-- action: edit
-  resource: src/econ/checks.py
-  effect: deny
-- action: edit
-  resource: config/dev_policy.yaml
-  effect: deny
-- action: edit
-  resource: config/dev_agents.yaml
-  effect: deny
-- action: edit
-  resource: .claude/**
-  effect: deny
-- action: edit
-  resource: .mcp.json
   effect: deny
 ---
 

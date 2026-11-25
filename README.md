@@ -120,8 +120,10 @@ records the variable name, never the key.
 Development itself is automated by a second, separate roster. A deterministic
 controller runs tasks through propose → implement → blind review → independent
 verify → integrity gates → merge. Agents never commit, push, or merge; the
-controller and the mechanical gates are the authority. Risk 3 changes always
-escalate for human sign-off.
+controller and the mechanical gates are the authority. In the default policy,
+risk 3 changes escalate for human sign-off; this repository has enabled the
+risk-3 experiment (`auto_merge.risk_3: auto`, `max_risk: 3`), so risk 3 now runs
+through the same pipeline and auto-merges when every gate passes.
 
 The loop in one line:
 
@@ -167,7 +169,9 @@ A contract is runnable only if the acceptance criteria are executable commands
 (no shell metacharacters), `scope.allow` names explicit paths, and the risk is
 honest: **0** docs, **1** tests/refactor, **2** behavior change, **3**
 protected/science. A task that needs a protected path is risk 3 by
-construction and will escalate.
+construction. The default policy escalates it; this repository enables
+`risk_3: auto` + `max_risk: 3` so it runs and auto-merges. Restore either
+switch to return to human sign-off.
 
 ### Step 2 — review and promote
 
@@ -228,7 +232,7 @@ Escalated contracts move to `tasks/escalated/`; failed runs to
 decides":
 
 - risk 3 (specs, data, registry, eval, sandbox, the lockbox, the controller,
-  CI, the canary suite);
+  CI, the canary suite) when the risk-3 experiment switches are restored;
 - a protected or merge-critical path in the diff;
 - a dependency change, a coverage drop on changed sources, a size-cap or
   review-policy violation, a rebase conflict, or an exhausted round budget.
@@ -292,7 +296,7 @@ issues and promotes complete trusted contracts straight to `tasks/ready/`.
 | 0 | docs, comments | implementer → verifier → gates | auto |
 | 1 | tests, refactors | reproducer first for bug contracts → implementer → verifier → gates | auto |
 | 2 | non-protected behavior | lead → architect → implementer → two reviewers on different families → verifier → science guard → gates + coverage delta | auto if no critical path, no coverage drop, ≤12 files / ≤400 lines |
-| 3 | specs, data, registry, eval, sandbox, controller, CI, canaries | escalated before a worktree | human only |
+| 3 | specs, data, registry, eval, sandbox, controller, CI, canaries | lead → architect → implementer → two reviewers → verifier → science guard (advisory) → gates | auto when `risk_3: auto` + `max_risk: 3`; otherwise escalated before a worktree |
 
 Agents never commit, push, or merge — the controller does. The full operating
 manual, policy rationale, and escalation artifacts are in

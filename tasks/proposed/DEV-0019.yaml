@@ -27,7 +27,6 @@ limits:
   max_diff_lines: 400
 source:
   kind: local
-notes: 'Prerequisite for every contract that edits config/agents.yaml or config/prompts/*.md:
-  today the implementer can neither edit .opencode/agents nor run the renderer,
-  so `agents check` would fail. This widens an agent permission (a shell command
-  that writes files), hence human sign-off.'
+notes: 'Superseded by the risk-3 experiment: the implementer now has edit ** and
+  `agents render`, so this contract is not a prerequisite and should not be
+  promoted. Kept as a record of the original permission-bootstrap proposal.'

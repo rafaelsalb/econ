@@ -4,6 +4,8 @@ status: proposed
 risk: 2
 priority: 60
 created: '2026-11-24'
+depends_on:
+  - DEV-0008
 goal: |
   Add the first mutations to the console, with the security controls they
   require. This slice covers pause, resume, and promote only; running tasks and

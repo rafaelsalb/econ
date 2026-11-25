@@ -140,11 +140,13 @@ The development team automates **engineering chores under policy**: tests,
 refactors, tooling, CI, docs, and small behavior changes in non-protected
 code, with gates as the authority and agents advisory. It does not do
 research. Model revisions go through each card's pre-registered revision
-ladder and the critic loop; specs, the validation window, the lockbox, the
-registry, and ensemble selection are risk 3 and human-gated. No development
-agent can alter a scientific verdict, and no dev-agent path reaches the
-lockbox or the registry history. The ceiling is deliberate: a disciplined
-junior engineer with perfect auditability, not a co-researcher.
+ladder and the critic loop. In the default policy, specs, the validation
+window, the lockbox, the registry, and ensemble selection are risk 3 and
+human-gated. This repository has enabled the risk-3 experiment, so the
+controller can now run and auto-merge changes to those paths; the mechanical
+lockbox and registry-append-only gates still stop a changed ledger. That is a
+deliberate trade of the old "no development agent can alter a scientific
+verdict" property for autonomy, and should be read that way.
 
 ## Task contract
 
@@ -175,8 +177,11 @@ needs a protected path is risk 3.
 Risk tiers: 0 docs, 1 tests/refactor, 2 behavior, 3 protected/science. The
 protected set includes the referee itself — `src/econ/dev/**`,
 `.github/workflows/**`, `tests/dev_support.py`, `tasks/templates/task.yaml`,
-`dev/evals/canary/**` — so the pipeline cannot silently rewrite the controller,
-the CI that verifies auto-merges, or the canaries that calibrate it.
+`dev/evals/canary/**`. In the default policy that keeps the pipeline from
+rewriting the controller, the CI that verifies auto-merges, or the canaries
+that calibrate it. This repository has enabled the risk-3 experiment, so that
+guarantee is deliberately off; the remaining lockbox/registry/dependency gates
+and the review chain are the boundary.
 
 ## State machine
 
@@ -238,7 +243,9 @@ the base commit proves nothing.
 - risk 2: two independent approvals on different models, no critical path,
   no coverage drop on changed sources; the ≤12-file / ≤400-line caps are a
   secondary guard, not the blast-radius rule;
-- risk 3: always escalated for human sign-off; never auto-merged.
+- risk 3: same pipeline with two reviewers. The science guard runs but is
+  advisory under `risk_3: auto` + `max_risk: 3`; restoring either switch
+  escalates before a worktree.
 
 The controller enforces this from structured gate results, not from prose.
 
@@ -335,11 +342,16 @@ the default `GITHUB_TOKEN` with `contents: write` and `issues: write`.
 
 ## What is deliberately not automated
 
-- Changing `specs/`, validation gates, data semantics, the lockbox, or the
-  sandbox boundary. A risk 3 task is escalated.
-- Reopening the lockbox or rewriting `registry/`.
+- Reopening the lockbox or rewriting `registry/`. The mechanical lockbox hash
+  and registry append-only gates remain stops even in the risk-3 experiment.
 - Release pushes without a human workflow dispatch.
 - Accepting a task whose acceptance criteria are prose.
+- Changing `specs/`, validation gates, data semantics, the lockbox boundary,
+  or the controller is risk 3. The default policy escalates it; this repository
+  has enabled the experiment, so those tasks now run through the same pipeline.
+  The model revision ladder and critic loop remain the route for research
+  changes.
 
-Those are the rules of the game; automating them away would invalidate the
-research claims.
+The lockbox, registry history, prose acceptance, and release dispatch remain
+the rules of the game. The risk-3 experiment is the explicit exception; its
+results must be read with that caveat.

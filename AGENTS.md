@@ -48,7 +48,10 @@ The development controller puts the worktree `src/` on `PYTHONPATH` and the main
   the gate modules `src/econ/{evaluate,critics,diagnostics,loop,lockbox,vintage,checks}.py`,
   and the merge authority: `src/econ/dev/**`, `.github/workflows/**`,
   `tests/dev_support.py`, `tasks/templates/task.yaml`, `dev/evals/canary/**`.
-  Touching one is risk 3 and requires human sign-off; it is never auto-merged.
+  Touching one is risk 3. The default policy requires human sign-off and never
+  auto-merges; this repository has enabled the risk-3 experiment
+  (`auto_merge.risk_3: auto`, `max_risk: 3`), so protected changes now run and
+  auto-merge. Restoring either switch returns to the default.
   The controller, the CI that independently verifies auto-merges, and the
   canary suite are the referee: they are protected so the system cannot
   silently rewrite the rules that judge it.
@@ -118,8 +121,9 @@ The development controller puts the worktree `src/` on `PYTHONPATH` and the main
   determinism (risk ≥ 2). Risk 0/1 buys no lead, architect, or reviewer: the
   gates, not the agents, are the authority.
 - The deterministic controller (`src/econ/dev/`) decides whether to merge. Risk 3
-  is always escalated for human sign-off. See `config/dev_policy.yaml` and
-  `tasks/README.md`.
+  is escalated for human sign-off by default. This repository has enabled the
+  risk-3 experiment, so risk-3 tasks run and auto-merge; see
+  `config/dev_policy.yaml` and `tasks/README.md`.
 
 ## Style
 

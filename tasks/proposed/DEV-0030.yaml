@@ -4,6 +4,8 @@ status: proposed
 risk: 2
 priority: 55
 created: '2026-11-24'
+depends_on:
+  - DEV-0029
 goal: '`econ findings task <id> --kind bug` writes a proposed contract with source
   kind bug into tasks/proposed for a confirmed finding, using the next free id and
   leaving acceptance and scope for the human to review. It refuses unconfirmed findings

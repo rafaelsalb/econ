@@ -2,31 +2,40 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 
 class AutoMergeConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    max_risk: int = Field(default=2, ge=0, le=2)
+    # The numeric cap. Risk 3 additionally requires risk_3="auto": the two
+    # switches together are the explicit experiment override.
+    max_risk: int = Field(default=2, ge=0, le=3)
     risk_2_max_changed_files: int = 12
     risk_2_max_diff_lines: int = 400
-    # Reviewers are a risk-2 control. Risk 0/1 merges on gates plus the blind
-    # clean-tree verifier; buying an LLM review for a one-file patch is
-    # ceremony. Unknown tiers fail safe to one review.
-    reviewers: dict[int, int] = Field(default_factory=lambda: {0: 0, 1: 0, 2: 2})
+    # Independent LLM reviews required by tier. Risk 3 gets two independent
+    # reviewers plus the science guard; the guard's block is advisory only
+    # when the repo has explicitly opted into risk-3 auto-merge.
+    reviewers: dict[int, int] = Field(
+        default_factory=lambda: {0: 0, 1: 0, 2: 2, 3: 2}
+    )
     # Must stay a different model family from the roster's first reviewer, and
     # in sync with config/dev_agents.yaml's reviewer_alt entry. The runtime is
     # part of the identity: the same model string can mean different things to
     # OpenCode and Claude.
     second_reviewer_runtime: str = "opencode"
     second_reviewer_model: str = "opencode-go/gpt-6-luna"
-    risk_3: str = "human"
+    # "human" preserves the original safety property: risk 3 escalates before
+    # a worktree. "auto" is the experiment override and still requires
+    # max_risk >= 3. Setting either switch back restores the old behavior.
+    risk_3: Literal["human", "auto"] = "human"
     # Merge-critical paths: a diff that touches one forces human sign-off at
     # merge time even when the task tier would allow auto-merge. Blast radius
     # beats diff size — five lines in the referee are riskier than five
     # hundred in a pad file. Defense in depth under the protected set, and
-    # extensible to paths the owner deliberately left unprotected.
+    # extensible to paths the owner deliberately left unprotected. The
+    # risk-3 experiment makes this advisory for risk-3 tasks.
     critical_paths: list[str] = Field(
         default_factory=lambda: [
             "src/econ/dev/**",
@@ -36,6 +45,11 @@ class AutoMergeConfig(BaseModel):
             "dev/evals/canary/**",
         ]
     )
+
+    @property
+    def allows_risk_3(self) -> bool:
+        """True only when both explicit experiment switches are on."""
+        return self.max_risk >= 3 and self.risk_3 == "auto"
 
 
 class BudgetConfig(BaseModel):

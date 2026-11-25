@@ -4,6 +4,8 @@ status: proposed
 risk: 2
 priority: 44
 created: '2026-11-24'
+depends_on:
+  - DEV-0031
 goal: The modeler is removed from the research roster, and `agents render` deletes
   generated files for agents no longer in the roster, limited to its own prefix.
   Ladder design before freeze belongs to the theorist.

@@ -1,0 +1,112 @@
+id: DEV-0013
+title: Add the local OpenCode client for the dev-pm authoring session
+status: active
+risk: 2
+priority: 40
+created: '2026-11-24'
+goal: "Add `src/econ/webui/opencode.py`, a small client for the local OpenCode V2\n\
+  HTTP API. It is the only network boundary in the console and it exists so\nthe authoring\
+  \ chat can run the real `dev-pm` agent, including its `question`\nforms, without\
+  \ changing the agent prompt or permissions.\n\nService discovery: `discover_service()`\
+  \ returns `(base_url, password)`.\n`ECON_OPENCODE_URL` and `ECON_OPENCODE_PASSWORD`\
+  \ win when set. Otherwise the\nURL comes from the first `http://` line printed by\n\
+  `opencode service status` (fixed argv, no shell, 10 second timeout), and the\npassword\
+  \ comes from `ECON_OPENCODE_SERVICE_FILE` or\n`~/.config/opencode/service.json`\
+  \ (the `password` key). A missing service or\nfile raises `OpenCodeUnavailable`\
+  \ with an actionable message. Never include\nthe password in an exception, log line,\
+  \ or `repr`.\n\n`OpenCodeClient(base_url, password, repo, *, transport=None, timeout=30.0)`\n\
+  uses `httpx.Client` with Basic auth `(\"opencode\", password)` and exposes:\n\n\
+  - `session(session_id)` -> the `data` object from `GET /api/session/{id}`;\n- `create_session(title=\"\
+  Authoring\")` -> the new session id, posting\n  `{\"location\": {\"directory\":\
+  \ str(repo)}, \"agent\": \"dev-pm\", \"title\": title}`\n  to `POST /api/session`;\
+  \ do not send a `permissions` or `model` override;\n- `prompt(session_id, text)`\
+  \ -> `POST /api/session/{id}/prompt` with\n  `{\"text\": text, \"resume\": true,\
+  \ \"delivery\": \"queue\"}`;\n- `messages(session_id)` -> the `data` list from\n\
+  \  `GET /api/session/{id}/message`;\n- `forms(session_id)` -> the `data` list from\
+  \ `GET /api/session/{id}/form`;\n- `reply_form(session_id, form_id, answer)` ->\n\
+  \  `POST /api/session/{id}/form/{form_id}/reply` with `{\"answer\": answer}`,\n\
+  \  where `answer` is a mapping of field key to string, number, boolean, or\n  string\
+  \ list;\n- `permissions(session_id)` -> the `data` list from\n  `GET /api/session/{id}/permission`;\n\
+  - `reply_permission(session_id, request_id, decision)` ->\n  `POST /api/session/{id}/permission/{request_id}/reply`\
+  \ with\n  `{\"decision\": decision}`, where decision is `once`, `always`, or `reject`;\n\
+  - `interrupt(session_id)` -> `POST /api/session/{id}/interrupt`;\n- `events(session_id)`\
+  \ -> an iterator over `GET /api/event` SSE lines,\n  decoding each `data:` JSON\
+  \ object and yielding only events for the\n  requested session. Match `data.sessionID`\
+  \ for ordinary events and\n  `data.form.sessionID` for `form.created`/`form.replied`;\
+  \ ignore comments,\n  heartbeats, non-JSON lines, and other sessions. The stream\
+  \ is volatile:\n  callers must re-fetch messages after a reconnect instead of assuming\n\
+  \  every event was delivered.\n\nNon-2xx responses raise `OpenCodeUnavailable` with\
+  \ the method, path, and\nstatus only; do not echo a response body or headers. Define\
+  \ an\n`OpenCodeAPI` protocol with these methods so the chat layer can be tested\n\
+  with a fake client. No routes, templates, or writes in this slice.\n"
+acceptance:
+- python -m pytest tests/test_webui_opencode.py -q
+- python -m econ.cli check
+scope:
+  allow:
+  - src/econ/webui/opencode.py
+  - tests/test_webui_opencode.py
+  deny:
+  - specs/**
+  - data/**
+  - registry/**
+  - eval/**
+  - sandbox/**
+  - reports/**
+  - config/**
+  - src/econ/dev/**
+  - src/econ/web.py
+  - .github/**
+  - tests/dev_support.py
+  - tasks/**
+  - dev/evals/canary/**
+  - pyproject.toml
+limits:
+  max_review_rounds: 2
+  max_usd: 5.0
+  max_changed_files: 2
+  max_diff_lines: 320
+  wall_seconds: 2400
+source:
+  kind: local
+depends_on:
+- DEV-0007
+notes: 'Run only after the console shell has merged; this module is independent of
+
+  the pipeline and can land before DEV-0014.
+
+
+  `httpx` is already a declared dependency; do not edit `pyproject.toml`. The
+
+  OpenCode V2 API is documented at `https://opencode.ai/docs/api`; the local
+
+  server prints its URL with `opencode service status`, and the service file
+
+  is mode 0600. Do not start, stop, or restart the service from this module.
+
+  Do not pass the password to a subprocess, a template, or an exception.
+
+
+  Tests must use `httpx.MockTransport`, not a real socket. Cover: Basic auth
+
+  header, the exact create-session body including the repo location and
+
+  `dev-pm`, the prompt body, message/list shapes, form reply, permission
+
+  reply, interrupt, an SSE stream with one matching and one foreign session,
+
+  a `form.created` event whose session id is nested under `data.form`, a 401
+
+  that raises without the password in the message, env overrides, the
+
+  service-file fallback, and a missing-service error. Assert `repr(client)`
+
+  never contains the password.
+
+
+  Keep this module free of FastAPI and Jinja imports so it can be tested and
+
+  reused without the web app.
+
+  '
+retries: 0

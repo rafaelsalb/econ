@@ -4,6 +4,8 @@ status: ready
 risk: 2
 priority: 80
 created: '2026-11-24'
+depends_on:
+  - DEV-0008
 goal: "Extend the console from DEV-0007/0008 with a read-only run inspector at\n`/runs/{task_id}`\
   \ for the latest run under `runs/dev/tasks/<task_id>/`.\n\nPut artifact parsing\
   \ in a new `src/econ/webui/runview.py` so the later\ntranscript and stream slices\

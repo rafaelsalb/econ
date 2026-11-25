@@ -4,6 +4,8 @@ status: proposed
 risk: 2
 priority: 78
 created: '2026-11-24'
+depends_on:
+  - DEV-0021
 goal: A new module src/econ/findings.py validates critic results. Each defect needs
   an id, a code D1-D7, a severity, a claim, a file and line (or the input file it
   refers to) and a way to check it. The validator returns readable problems and

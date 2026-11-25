@@ -156,10 +156,13 @@ def test_claude_command_is_restricted_and_scoped(tmp_path):
     allow = policy["settings"]["permissions"]["allow"]
     deny = policy["settings"]["permissions"]["deny"]
     root = worktree.resolve()
-    assert f"Edit(//{root}/src/**)" in allow
+    assert f"Edit(//{root}/**)" in allow
     assert "Bash(python -m pytest *)" in allow
-    assert f"Edit(//{root}/config/dev_policy.yaml)" in deny
-    assert f"Edit(//{root}/.claude/**)" in deny
+    assert "Bash(python -m econ.cli agents render *)" in allow
+    # The risk-3 experiment lifts the protected-path denies for the implementer;
+    # the global safety denies must remain.
+    assert f"Edit(//{root}/config/dev_policy.yaml)" not in deny
+    assert f"Edit(//{root}/.git/**)" in deny
     assert "Read(~/.claude/**)" in deny
     assert "WebFetch" not in policy["tools"]
 
