@@ -49,15 +49,19 @@ class GitHubPRClient:
         "baseRefName,baseRefOid,reviews,statusCheckRollup,title,body,author"
     )
 
-    def __init__(self, repo: Path, executable: str = "gh"):
+    def __init__(self, repo: Path, executable: str = "gh", slug: str | None = None):
         self.repo = repo
         self.executable = executable
+        self.slug = slug or None
 
     def _run(
         self, args: list[str], *, check: bool = True
     ) -> subprocess.CompletedProcess[str]:
+        command = [self.executable, *args]
+        if self.slug:
+            command.extend(["--repo", self.slug])
         proc = subprocess.run(
-            [self.executable, *args],
+            command,
             cwd=self.repo,
             capture_output=True,
             text=True,
@@ -372,7 +376,7 @@ def publish_pr(
         result["status"] = "preview"
         return result
 
-    client = client or GitHubPRClient(repo)
+    client = client or GitHubPRClient(repo, slug=policy.github.repo or None)
     if push:
         try:
             _push_branch(repo, worktree, policy)

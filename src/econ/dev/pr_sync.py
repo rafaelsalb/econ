@@ -233,7 +233,7 @@ def sync_pr(
     )
     if not lock.acquire():
         raise SyncError("another sync-pr process holds the lock")
-    client = client or GitHubPRClient(repo)
+    client = client or GitHubPRClient(repo, slug=policy.github.repo or None)
     cursor = load_cursor(repo, policy)
     seen = _processed(cursor)
     processed: list[dict] = []
@@ -443,6 +443,17 @@ def sync_pr(
             {"ts": utcnow(), "event": "sync_pr", **result},
         )
         return result
+    except Exception as exc:  # noqa: BLE001
+        _append_log(
+            repo,
+            policy,
+            {
+                "ts": utcnow(),
+                "event": "sync_pr_failed",
+                "error": f"{type(exc).__name__}: {exc}",
+            },
+        )
+        raise
     finally:
         lock.release()
 

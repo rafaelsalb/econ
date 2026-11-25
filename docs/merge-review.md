@@ -220,10 +220,12 @@ A public repository must use the poller or GitHub-hosted CI instead.
 ## Observability
 
 `econ dev report` reports queue length (tasks in `awaiting_review`), PR and
-local merges, waiver rate, reviewer disagreement, average time to merge, sync
-cursor lag, rollback rate, and reviewer calibration (agent verdict vs the
-human's accept/reject). `econ dev report --write` persists the dashboard.
-Every sync appends to `runs/dev/sync.log`.
+local merges, waiver rate, reviewer disagreement, average time to first review
+and to merge, sync cursor lag, sync failures, rollback rate, and reviewer
+calibration (agent verdict vs the human's accept/reject). A cursor older than
+three poll intervals is marked `STALE`; failed syncs are appended to
+`runs/dev/sync.log` as `sync_pr_failed` and counted in the dashboard.
+`econ dev report --write` persists the dashboard.
 
 ## Failure modes
 

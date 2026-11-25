@@ -112,6 +112,31 @@ def review_metrics(repo: Path, *, now: datetime | None = None) -> dict:
         started_at = _parse_ts(state.get("started_at"))
         if merged_at and started_at:
             latencies.append((merged_at - started_at).total_seconds() / 3600)
+    first_review_latencies: list[float] = []
+    for pr_path in (repo / "runs" / "dev" / "tasks").glob("*/pr.json"):
+        pr = read_json(pr_path, {}) or {}
+        state = read_json(pr_path.parent / "state.json", {}) or {}
+        started_at = _parse_ts(state.get("started_at"))
+        submitted = [
+            _parse_ts(review.get("submittedAt"))
+            for review in pr.get("reviews") or []
+            if isinstance(review, dict)
+        ]
+        submitted = [value for value in submitted if value is not None]
+        if started_at and submitted:
+            first_review_latencies.append(
+                (min(submitted) - started_at).total_seconds() / 3600
+            )
+    sync_failures = 0
+    sync_log = repo / "runs" / "dev" / "sync.log"
+    if sync_log.exists():
+        for line in sync_log.read_text().splitlines()[-200:]:
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if row.get("event") == "sync_pr_failed":
+                sync_failures += 1
     policy = load_policy(repo)
     try:
         lag = cursor_lag_seconds(load_cursor(repo, policy), now=current)
@@ -161,6 +186,12 @@ def review_metrics(repo: Path, *, now: datetime | None = None) -> dict:
         if latencies
         else 0.0,
         "max_time_to_merge_hours": round(max(latencies), 2) if latencies else 0.0,
+        "avg_time_to_first_review_hours": round(
+            sum(first_review_latencies) / len(first_review_latencies), 2
+        )
+        if first_review_latencies
+        else 0.0,
+        "sync_failures": sync_failures,
         "sync_cursor_lag_seconds": round(lag, 1) if lag is not None else None,
         "sync_cursor_lag_hours": round(lag / 3600, 2) if lag is not None else None,
         # A cursor older than three poll intervals is stale; this is the
@@ -252,6 +283,9 @@ def dashboard_markdown(repo: Path) -> str:
         f"| Waiver rate | {m['review']['waiver_rate']:.1%} |",
         f"| Reviewer disagreement | {m['review']['reviewer_disagreement_rate']:.1%} |",
         f"| Average time to merge | {m['review']['avg_time_to_merge_hours']:.2f} h |",
+        f"| Average time to first review | "
+        f"{m['review']['avg_time_to_first_review_hours']:.2f} h |",
+        f"| Sync failures (last 200 log lines) | {m['review']['sync_failures']} |",
         f"| Sync cursor lag | "
         + (
             f"{m['review']['sync_cursor_lag_hours']:.2f} h"

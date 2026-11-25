@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from econ.dev.pr import (
     codeowners_for,
     pr_labels,
@@ -432,3 +434,25 @@ def test_task_branch_and_check_helpers():
     assert checks_green([]) is True
     assert checks_green(None) is False
     assert checks_green([{"conclusion": "FAILURE"}]) is False
+
+
+def test_sync_failure_is_logged_and_releases_the_lock(tmp_path):
+    repo, worktree = _sync_repo(tmp_path)
+    policy = default_policy()
+
+    class Broken(FakePRClient):
+        def view(self, number: int) -> dict:
+            raise RuntimeError("api down")
+
+    with pytest.raises(RuntimeError, match="api down"):
+        sync_pr(repo, policy, number=42, client=Broken())
+    log = (repo / "runs" / "dev" / "sync.log").read_text()
+    assert "sync_pr_failed" in log
+    # The lock was released in the finally block.
+    result = sync_pr(
+        repo,
+        policy,
+        number=42,
+        client=FakePRClient({42: _row(worktree.branch)}),
+    )
+    assert result["processed"]

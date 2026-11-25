@@ -173,6 +173,20 @@ def test_review_metrics_track_queue_latency_waivers_and_cursor(tmp_path):
             }
         )
     )
+    (run_dir / "pr.json").write_text(
+        json.dumps(
+            {
+                "number": 42,
+                "reviews": [
+                    {
+                        "state": "APPROVED",
+                        "submittedAt": "2026-11-25T11:00:00+00:00",
+                        "author": {"login": "alice"},
+                    }
+                ],
+            }
+        )
+    )
     approvals = repo / "runs" / "dev" / "approvals.jsonl"
     approvals.write_text(
         json.dumps(_approval("apr_a", "DEV-0001", decision="merge_with_waiver", waiver=True))
@@ -193,6 +207,7 @@ def test_review_metrics_track_queue_latency_waivers_and_cursor(tmp_path):
     assert m["waiver_rate"] == 0.5
     assert m["reviewer_disagreement_rate"] == 0.5
     assert m["avg_time_to_merge_hours"] == 2.0
+    assert m["avg_time_to_first_review_hours"] == 1.0
     assert m["sync_cursor_lag_seconds"] == 3600.0
     assert m["sync_cursor_stale"] is False
     assert m["rollbacks"] == 1
