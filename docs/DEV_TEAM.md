@@ -241,8 +241,9 @@ run approved → review packet → evidence hash → local captain or GitHub PR
   local merge path so two writers cannot merge it.
 
 Risk routing: risk 0/1 and clean risk 2 use the local channel; risk 3,
-protected/critical paths, a waiver, a coverage drop, a reviewer split, a size
-overage, and stacked dependencies use a PR. The `risk_3: auto` experiment lets
+protected/critical paths, a waiver, a coverage drop, a reviewer split, and a
+size overage use a PR. A dependency does not by itself force a PR; when a task
+is PR-routed, its PR is stacked on the dependency branch (`Depends on: #<pr>`). The `risk_3: auto` experiment lets
 the pipeline run risk 3; `risk_3_merge: pr` keeps the merge human-approved.
 
 The full decision tree, approval rules, GitHub branch-protection checklist,
@@ -286,7 +287,8 @@ the base commit proves nothing.
   secondary guard, not the blast-radius rule;
 - risk 3: same pipeline with two reviewers. The science guard runs but is
   advisory under `risk_3: auto` + `max_risk: 3`; restoring either switch
-  escalates before a worktree.
+  escalates before a worktree. `risk_3_merge: pr` keeps the merge itself on
+  the PR/merge-queue path with a human Code Owner approval.
 
 The controller enforces this from structured gate results, not from prose.
 

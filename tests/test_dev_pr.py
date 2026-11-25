@@ -385,6 +385,15 @@ def test_closed_unmerged_pr_returns_the_task_to_escalated(tmp_path):
     assert not (repo / "runs" / "dev" / "pr-sync.json").exists()
 
 
+def test_merged_pr_without_a_human_approval_is_not_synced(tmp_path):
+    repo, worktree = _sync_repo(tmp_path)
+    policy = default_policy()
+    client = FakePRClient({42: _row(worktree.branch, reviews=[])})
+    result = sync_pr(repo, policy, number=42, client=client)
+    assert "without a recorded human approval" in result["skipped"][0]["reason"]
+    assert TaskStore(repo).load("DEV-0007").status == "awaiting_review"
+
+
 def test_open_pr_keeps_the_task_awaiting_review(tmp_path):
     repo, worktree = _sync_repo(tmp_path)
     policy = default_policy()

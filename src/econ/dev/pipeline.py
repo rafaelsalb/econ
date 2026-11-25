@@ -373,6 +373,15 @@ def merge_task(
     store = TaskStore(repo)
     task = store.load(task_id)
     artifacts = RunArtifacts(repo, task.id).ensure()
+    if task.status == "done":
+        attestation = artifacts.read_json("merge-attestation.json", None)
+        if attestation:
+            return {
+                **attestation,
+                "status": "done",
+                "run_dir": str(artifacts.run_dir),
+            }
+        raise MergeError(f"{task.id}: task is done but has no merge attestation")
     state = artifacts.load_state()
     path = state.get("worktree")
     if not path or not Path(path).exists():

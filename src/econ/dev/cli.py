@@ -178,7 +178,6 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     review.add_argument("task", help="task id")
     review.add_argument("--json", action="store_true")
     review.add_argument("--format", choices=["json", "markdown"], default=None)
-    review.add_argument("--channel", choices=["local", "pr"], default=None)
 
     approve = sp.add_parser(
         "approve", help="record a scoped human approval for a review packet"
@@ -718,7 +717,14 @@ def _pending_worktree(repo: Path, task: Task) -> Worktree | None:
 
 def _review_packet(repo: Path, task: Task, *, channel: str | None = None) -> dict:
     policy = load_policy(repo)
-    artifacts = RunArtifacts(repo, task.id).ensure()
+    artifacts = RunArtifacts(repo, task.id)
+    if not artifacts.decision_path.exists() and not (
+        artifacts.run_dir / "patch.diff"
+    ).exists():
+        raise SystemExit(
+            f"{task.id}: no run artifacts to review; run the task first"
+        )
+    artifacts.ensure()
     packet = build_review_packet(
         task,
         artifacts.run_dir,
@@ -732,7 +738,7 @@ def _review_packet(repo: Path, task: Task, *, channel: str | None = None) -> dic
 def _review(args: argparse.Namespace) -> None:
     repo = _repo()
     task = _store().load(args.task)
-    packet = _review_packet(repo, task, channel=args.channel)
+    packet = _review_packet(repo, task)
     run_dir = repo / "runs" / "dev" / "tasks" / task.id
     decision = json.loads((run_dir / "decision.json").read_text()) if (
         run_dir / "decision.json"

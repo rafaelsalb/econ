@@ -265,6 +265,15 @@ def sync_pr(
                 row.get("mergeCommit"), dict
             ) else row.get("mergeCommit")
             if merged_at:
+                if not merge_commit:
+                    skipped.append(
+                        {
+                            "pr": pr_number,
+                            "task": task_id,
+                            "reason": "merged PR has no merge commit",
+                        }
+                    )
+                    continue
                 base = str(row.get("baseRefName") or "")
                 if base != policy.branch:
                     skipped.append(
@@ -303,6 +312,15 @@ def sync_pr(
                         }
                     )
                     continue
+                if existing_attestation.get("merged_commit"):
+                    skipped.append(
+                        {
+                            "pr": pr_number,
+                            "task": task_id,
+                            "reason": "task already has a different merge attestation",
+                        }
+                    )
+                    continue
                 packet = load_review_packet(run_dir)
                 if packet is None:
                     packet = write_review_packet(
@@ -312,6 +330,15 @@ def sync_pr(
                 approval = _record_pr_approval(
                     repo, task, packet, row, policy
                 )
+                if task.risk >= 2 and approval is None:
+                    skipped.append(
+                        {
+                            "pr": pr_number,
+                            "task": task_id,
+                            "reason": "merged without a recorded human approval",
+                        }
+                    )
+                    continue
                 from .pipeline import (
                     _gate_report_sha256,
                     _full_suite_label,

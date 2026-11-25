@@ -13,7 +13,7 @@ from .models import Task
 from .policy import DevPolicy
 from .review import render_pr_body
 from .tasks import TaskStore
-from .workspace import GitError, Worktree, current_branch, git, is_clean
+from .workspace import GitError, Worktree, git
 
 
 class PRError(RuntimeError):
@@ -297,7 +297,15 @@ def codeowners_for(files: list[str], path: Path) -> list[str]:
 
 
 def _dependency_pr(repo: Path, task: Task) -> dict | None:
+    store = TaskStore(repo)
     for dependency in task.depends_on:
+        try:
+            if store.load(dependency).status == "done":
+                # The dependency already merged; GitHub retargeted or deleted
+                # the branch, so the new PR belongs on the base branch.
+                continue
+        except FileNotFoundError:
+            continue
         payload = read_json(
             repo / "runs" / "dev" / "tasks" / dependency / "pr.json", None
         )
@@ -391,12 +399,14 @@ def publish_pr(
         result.update({"number": number, "url": detail.get("url") or existing.get("url")})
         result["updated"] = True
     else:
+        # Labels are added after creation so a missing repository label does
+        # not prevent the PR from opening; the runbook creates the labels.
         created = client.create(
             title=result["title"],
             body=body,
             base=target_base,
             head=worktree.branch,
-            labels=labels,
+            labels=[],
         )
         result.update({"number": created["number"], "url": created["url"]})
         result["updated"] = False
@@ -434,12 +444,3 @@ def publish_pr(
     store.save(current, status="awaiting_review")
     return result
 
-
-def clean_checkout(repo: Path, policy: DevPolicy) -> tuple[bool, str]:
-    """Whether a local `--pull` is safe: clean tree, on the base branch."""
-    branch = current_branch(repo)
-    if branch != policy.branch:
-        return False, f"code_pull: skipped (branch {branch}, not {policy.branch})"
-    if not is_clean(repo):
-        return False, "code_pull: skipped (dirty tree)"
-    return True, ""

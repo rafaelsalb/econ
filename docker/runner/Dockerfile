@@ -12,6 +12,7 @@ RUN apt-get update \
         ca-certificates \
         curl \
         git \
+        gh \
         python3 \
         python3-pip \
         python3-venv \
@@ -19,6 +20,13 @@ RUN apt-get update \
     && mkdir -p /opt/runner /actions-runner \
     && cp -a /actions-runner/. /opt/runner/ \
     && chown -R runner:runner /actions-runner /opt/runner
+
+# The workflow runs `python3 -m econ.cli dev sync-pr`; install the project
+# dependencies. PYTHONPATH=/workspace/src supplies the mounted source, so the
+# editable code path here is only a dependency install target.
+COPY pyproject.toml README.md /opt/econ/
+COPY src /opt/econ/src
+RUN python3 -m pip install --no-cache-dir --break-system-packages -e /opt/econ
 
 COPY docker/runner/entrypoint.sh /usr/local/bin/econ-runner
 RUN chmod 0755 /usr/local/bin/econ-runner

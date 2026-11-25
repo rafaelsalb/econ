@@ -15,7 +15,7 @@ services:
     user: "1000:1000"
     working_dir: /workspace
     volumes:
-      - /home/rafael-albuquerque/repos/econ:/workspace
+      - ${ECON_REPO:-/home/rafael-albuquerque/repos/econ}:/workspace
       - ${ECON_CONFIG_DIR:-/home/rafael-albuquerque/.config/econ}:/config:ro
     environment:
       GH_TOKEN_FILE: /config/gh-token

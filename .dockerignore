@@ -3,8 +3,14 @@
 .dev
 .opencode
 runs
-reports/dev_dashboard.html
+reports
+tasks
+specs
+data
+eval
+registry
+docs
+tests
 **/__pycache__
 **/*.pyc
 .pytest_cache
-data/raw

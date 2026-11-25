@@ -165,10 +165,17 @@ is not a substitute. Configure:
    installation tokens and no `administration` permission.
 6. The bot may enable auto-merge; the human approval and required checks
    trigger the merge.
+7. Create the labels once in the repository: `dev:risk-2`, `dev:risk-3`,
+   `needs-human-signoff`, `science-review`, and `waiver:size`.
+8. The local gate and CI run the same command, `make gate`; a local green run
+   is never a substitute for the required check.
 
 Labels: `dev:risk-2`, `dev:risk-3`, `needs-human-signoff`, `waiver:<gate>`,
 `science-review`. Blind reviewer findings are posted as an
-`agent-generated` PR comment; they are evidence, not an approval.
+`agent-generated` PR comment; they are evidence, not an approval. A
+PR-routed task with an unmerged dependency uses the dependency branch as its
+base and declares `Depends on: #<pr>`; after the dependency merges, the base
+is `main`.
 
 ## Local sync
 

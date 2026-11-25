@@ -78,9 +78,14 @@ def test_merge_captain_attests_merges_and_cleans_up(tmp_path):
     assert index[-1]["merged_commit"] == result["merged_commit"]
     assert index[-1]["channel"] == "local"
     # The approval is single-use.
-    from econ.dev.approvals import mark_approval_used, used_approval_ids
+    from econ.dev.approvals import used_approval_ids
 
     assert approval.approval_id in used_approval_ids(repo)
+    # A retry is idempotent: it returns the existing attestation, not a new
+    # merge and not an error.
+    again = merge_task(repo, "DEV-0001", policy=policy)
+    assert again["merged_commit"] == result["merged_commit"]
+    assert again["status"] == "done"
 
 
 def test_approval_for_a_different_evidence_hash_is_refused(tmp_path):

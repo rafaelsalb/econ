@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
-from .artifacts import read_json, utcnow
+from .artifacts import read_json
 from .models import Task
 from .policy import DevPolicy, NON_WAIVABLE_GATES, protected_hits
 
@@ -511,8 +511,6 @@ def route_channel(task: Task, packet: dict, policy: DevPolicy) -> str:
     if task.risk >= 3:
         return "pr" if policy.auto_merge.risk_3_merge == "pr" else "local"
     rules = set(policy.auto_merge.pr_required_when)
-    if task.depends_on:
-        return "pr"
     if "risk_3" in rules and task.risk >= 3:
         return "pr"
     gate_map = packet.get("_gates_by_name") or {}
@@ -883,6 +881,3 @@ def render_packet_markdown(packet: dict) -> str:
     lines += ["", "## PR body", "", render_pr_body(packet)]
     return "\n".join(lines)
 
-
-def generated_at() -> str:
-    return utcnow()

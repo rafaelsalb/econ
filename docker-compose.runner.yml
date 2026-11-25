@@ -23,7 +23,7 @@ services:
       RUNNER_UID: "1001"
       RUNNER_GID: "1001"
     volumes:
-      - /home/rafael-albuquerque/repos/econ:/workspace
+      - ${ECON_REPO:-/home/rafael-albuquerque/repos/econ}:/workspace
       - runner-config:/actions-runner
       - runner-work:/tmp/runner/work
     security_opt:
