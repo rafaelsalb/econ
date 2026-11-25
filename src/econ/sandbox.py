@@ -25,6 +25,10 @@ from .agents import (
 SANDBOX_ROOT = config.RUNS / "sandbox"
 OPENCODE_BIN = Path.home() / ".opencode" / "bin" / "opencode"
 AUTH_FILE = Path.home() / ".local" / "share" / "opencode" / "auth.json"
+# Paths whose contents report lockbox results. Research inputs must not reach
+# them. LOCKBOX_FILES are matched case-insensitively, as are directory names.
+LOCKBOX_DIRS = ("registry", "eval", "reports")
+LOCKBOX_FILES = ("docs/status.md", "docs/method.md")
 
 
 @dataclass
@@ -75,6 +79,26 @@ def _sha(path: Path) -> str:
     return h.hexdigest()
 
 
+def _refuse_lockbox(label: str, src: Path, repo: Path) -> None:
+    """Raise if `src` is, or contains (following symlinks), a lockbox-reporting path."""
+
+    def check(path: Path) -> None:
+        resolved = path.resolve()
+        if not resolved.is_relative_to(repo):
+            return
+        rel = resolved.relative_to(repo).as_posix()
+        if rel.split("/", 1)[0].lower() in LOCKBOX_DIRS or rel.lower() in LOCKBOX_FILES:
+            raise ValueError(
+                f"input {label!r} is or contains {rel!r}, which reports lockbox "
+                "results and is refused for research agents"
+            )
+
+    check(src)
+    for top, dirs, files in os.walk(src, followlinks=True):
+        for name in (*dirs, *files):
+            check(Path(top, name))
+
+
 def project_workspace(
     run_id: str,
     role: str,
@@ -83,8 +107,8 @@ def project_workspace(
 ) -> Workspace:
     """Copy a minimal, role-specific view of the repo into an isolated inbox.
 
-    Symlinks are resolved and rejected if they leave the repository. The role
-    never receives eval/, the registry, or the lockbox unless explicitly listed.
+    Symlinks are resolved and rejected if they leave the repository. Inputs that
+    are, or contain, lockbox-reporting paths are refused before anything is copied.
     """
     invocation_id = f"{role}-{uuid.uuid4().hex[:8]}"
     root = SANDBOX_ROOT / run_id / invocation_id
@@ -92,6 +116,19 @@ def project_workspace(
     outbox = root / "out"
     home = root / "home"
     logs = root / "logs"
+    # Validate every input before creating anything, so a refusal leaves no workspace.
+    repo = config.ROOT.resolve()
+    sources: dict[str, Path] = {}
+    for dest, source in (inputs or {}).items():
+        src = Path(source)
+        if not src.is_absolute():
+            src = config.ROOT / src
+        src = src.resolve()
+        if not src.is_relative_to(repo):
+            raise ValueError(f"input escapes repository: {src}")
+        _refuse_lockbox(str(source), src, repo)
+        sources[dest] = src
+
     for p in (
         inbox,
         outbox,
@@ -103,13 +140,7 @@ def project_workspace(
     ):
         p.mkdir(parents=True, exist_ok=True)
 
-    for dest, source in (inputs or {}).items():
-        src = Path(source)
-        if not src.is_absolute():
-            src = config.ROOT / src
-        src = src.resolve()
-        if not src.is_relative_to(config.ROOT.resolve()):
-            raise ValueError(f"input escapes repository: {src}")
+    for dest, src in sources.items():
         target = inbox / dest
         target.parent.mkdir(parents=True, exist_ok=True)
         if src.is_dir():
