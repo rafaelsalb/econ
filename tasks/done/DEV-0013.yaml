@@ -1,6 +1,6 @@
 id: DEV-0013
 title: Add the local OpenCode client for the dev-pm authoring session
-status: active
+status: done
 risk: 2
 priority: 40
 created: '2026-11-24'
@@ -108,5 +108,6 @@ notes: 'Run only after the console shell has merged; this module is independent 
 
   reused without the web app.
 
-  '
+
+  2026-11-25: done: '
 retries: 0
