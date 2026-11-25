@@ -5,6 +5,8 @@
 /data/ @rafaelsalb
 /registry/ @rafaelsalb
 /eval/ @rafaelsalb
+/reports/final_report.md @rafaelsalb
+/reports/lockbox_report.md @rafaelsalb
 /src/econ/evaluate.py @rafaelsalb
 /src/econ/critics.py @rafaelsalb
 /src/econ/diagnostics.py @rafaelsalb
@@ -15,3 +17,16 @@
 /sandbox/ @rafaelsalb
 /config/dev_policy.yaml @rafaelsalb
 /config/dev_agents.yaml @rafaelsalb
+
+# The merge authority: the controller, CI, gate harness, task template, canary
+# calibration, and CODEOWNERS itself. The bot cannot silently rewrite the rules
+# that judge it; these paths always need a human Code Owner approval.
+/.github/CODEOWNERS @rafaelsalb
+/.github/workflows/ @rafaelsalb
+/src/econ/dev/ @rafaelsalb
+/tests/dev_support.py @rafaelsalb
+/tasks/templates/task.yaml @rafaelsalb
+/dev/evals/canary/ @rafaelsalb
+/docker/ @rafaelsalb
+/docker-compose.sync.yml @rafaelsalb
+/docker-compose.runner.yml @rafaelsalb

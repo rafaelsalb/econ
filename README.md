@@ -222,10 +222,38 @@ econ dev report --digest --days 7
 ```
 
 Each run directory holds `decision.json`, `gates-pre.json`, `gates-post.json`,
-`patch.diff`, `events.jsonl`, and `cost.json`. Statuses: `done`, `shadow`,
-`escalated`, `failed`, `awaiting_merge`.
+`patch.diff`, `events.jsonl`, `cost.json`, and — after a review — a
+`review-packet.json`/`.md` plus a `merge-attestation.json`. Statuses: `done`,
+`shadow`, `escalated`, `failed`, `awaiting_merge`, `awaiting_review`. A task in
+`awaiting_review` has an open PR and no local merge; the PR/merge queue is its
+only writer until `econ dev sync-pr` reconciles it.
 
-### Step 6 — handle escalations
+### Step 6 — review, approve, and merge
+
+The merge captain removes the hand-written checklist from the last mile:
+
+```bash
+econ dev review DEV-0003 --format markdown  # deterministic packet + evidence hash
+econ dev approve DEV-0003 --evidence <hash>  # scoped human approval
+econ dev merge DEV-0003                     # rebase → full gate → attest → merge
+```
+
+For the PR channel, the same packet becomes the PR body and attention list:
+
+```bash
+econ dev pr DEV-0003 --dry-run              # inspect the exact PR locally
+econ dev pr DEV-0003
+econ dev sync-pr --all --repo /workspace     # Docker poller calls this
+```
+
+The decision tree, approval rules, PR controls, Docker poller/runner, and
+failure modes are in [`docs/merge-review.md`](docs/merge-review.md). Published
+containers run the poller (default) or the optional self-hosted runner:
+
+```bash
+docker compose -f docker-compose.sync.yml up -d
+docker compose -f docker-compose.runner.yml --profile runner up -d
+```
 
 Escalated contracts move to `tasks/escalated/`; failed runs to
 `tasks/failed/`. An escalation means a gate or the policy said "a human
@@ -237,11 +265,11 @@ decides":
 - a dependency change, a coverage drop on changed sources, a size-cap or
   review-policy violation, a rebase conflict, or an exhausted round budget.
 
-Read `decision.json` and the gate reports, then choose: accept the patch
-(apply/merge it yourself) or reject it and fix the contract — smaller scope,
-better acceptance, or split it. Never loosen a gate to make a task pass.
-Re-queue by correcting the contract, setting `status: ready`, and moving it
-into `tasks/ready/`.
+Read `decision.json`, `review-packet.md`, and the gate reports, then choose:
+accept the patch with a scoped approval (or a PR), or reject it and fix the
+contract — smaller scope, better acceptance, or split it. Never loosen a gate
+to make a task pass. Re-queue by correcting the contract, setting
+`status: ready`, and moving it into `tasks/ready/`.
 
 ### Step 7 — change models, prompts, and gates
 
@@ -295,12 +323,13 @@ issues and promotes complete trusted contracts straight to `tasks/ready/`.
 |---|---|---|---|
 | 0 | docs, comments | implementer → verifier → gates | auto |
 | 1 | tests, refactors | reproducer first for bug contracts → implementer → verifier → gates | auto |
-| 2 | non-protected behavior | lead → architect → implementer → two reviewers on different families → verifier → science guard → gates + coverage delta | auto if no critical path, no coverage drop, ≤12 files / ≤400 lines |
-| 3 | specs, data, registry, eval, sandbox, controller, CI, canaries | lead → architect → implementer → two reviewers → verifier → science guard (advisory) → gates | auto when `risk_3: auto` + `max_risk: 3`; otherwise escalated before a worktree |
+| 2 | non-protected behavior | lead → architect → implementer → two reviewers on different families → verifier → science guard → gates + coverage delta | auto if no critical path, no coverage drop, ≤12 files / ≤400 lines; otherwise a GitHub PR |
+| 3 | specs, data, registry, eval, sandbox, controller, CI, canaries | lead → architect → implementer → two reviewers → verifier → science guard (advisory) → gates | pipeline runs when `risk_3: auto` + `max_risk: 3`, but the merge is a GitHub PR with a human Code Owner approval |
 
-Agents never commit, push, or merge — the controller does. The full operating
-manual, policy rationale, and escalation artifacts are in
-`docs/DEV_TEAM.md`.
+Agents never commit, push, or merge — the deterministic controller does, and
+the merge captain only fast-forwards an evidence hash a human approved. The
+full operating manual, policy rationale, escalation artifacts, and the merge
+decision tree are in `docs/DEV_TEAM.md` and `docs/merge-review.md`.
 
 ## Quickstart
 

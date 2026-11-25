@@ -234,3 +234,19 @@ def test_new_task_payload_carries_dependencies():
     )
     assert payload["depends_on"] == ["DEV-0000"]
 
+
+
+def test_awaiting_review_is_a_status_directory_and_blocks_dependencies(tmp_path):
+    from econ.dev.deps import blocking_reason, index
+
+    repo = make_repo(tmp_path / "repo")
+    task = demo_task("DEV-0001").model_copy(update={"status": "awaiting_review"})
+    add_task(repo, task)
+    assert (repo / "tasks" / "awaiting_review" / "DEV-0001.yaml").exists()
+    assert not (repo / "tasks" / "ready" / "DEV-0001.yaml").exists()
+    dependent = demo_task("DEV-0002").model_copy(
+        update={"depends_on": ["DEV-0001"]}
+    )
+    reason = blocking_reason(dependent, index([task, dependent]))
+    assert reason is not None
+    assert "awaiting_review" in reason

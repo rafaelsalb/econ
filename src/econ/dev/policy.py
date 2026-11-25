@@ -30,6 +30,29 @@ class AutoMergeConfig(BaseModel):
     # a worktree. "auto" is the experiment override and still requires
     # max_risk >= 3. Setting either switch back restores the old behavior.
     risk_3: Literal["human", "auto"] = "human"
+    # Even when the pipeline may run and auto-merge a risk-3 task, the merge
+    # captain can still route it through a GitHub PR. "pr" is the safe default:
+    # the experiment buys autonomy for the run, not for the merge.
+    risk_3_merge: Literal["local", "pr"] = "pr"
+    # Conditions that force the PR channel instead of a local fast-forward.
+    pr_required_when: list[str] = Field(
+        default_factory=lambda: [
+            "risk_3",
+            "protected_path",
+            "critical_path",
+            "waiver",
+            "coverage_drop",
+            "reviewer_split",
+            "size_over_task_cap",
+        ]
+    )
+    # The only gates a human may waive. The complement is enforced in code by
+    # NON_WAIVABLE_GATES; an approval can never turn a blocking scientific or
+    # scope gate into a merge.
+    waivable_gates: list[str] = Field(
+        default_factory=lambda: ["size", "coverage_delta"]
+    )
+    approval_ttl_hours: int = Field(default=24, ge=1, le=24 * 30)
     # Merge-critical paths: a diff that touches one forces human sign-off at
     # merge time even when the task tier would allow auto-merge. Blast radius
     # beats diff size — five lines in the referee are riskier than five
@@ -111,6 +134,25 @@ class GitHubConfig(BaseModel):
     auto_promote: bool = False
     trusted_authors: list[str] = Field(default_factory=list)
     comment: bool = True
+    # PR backend. The bot is the author, never the implementer, and the
+    # repository owner is a CODEOWNER for every protected path.
+    repo: str = ""
+    bot: str = "econ-dev-bot"
+    labels: list[str] = Field(
+        default_factory=lambda: ["dev:risk-2", "dev:risk-3", "needs-human-signoff"]
+    )
+    codeowners: bool = True
+    merge_queue: bool = True
+    remote: str = "origin"
+
+
+class SyncConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    poll_interval_seconds: int = Field(default=300, ge=30)
+    cursor: str = "runs/dev/pr-sync.json"
+    pull_code_when_clean: bool = False
+    log: str = "runs/dev/sync.log"
+    lock_seconds: int = Field(default=600, ge=30)
 
 
 class ExecutorConfig(BaseModel):
@@ -124,6 +166,30 @@ class ExecutorConfig(BaseModel):
     timeout_s: int = 1200
     user: str = "1000:1000"
 
+
+# Gates a human approval must never waive, regardless of configuration. This is
+# a hard floor: `waivable_gates` can only choose from the complement.
+NON_WAIVABLE_GATES: frozenset[str] = frozenset(
+    {
+        "protected",
+        "critical_paths",
+        "scope",
+        "secrets",
+        "acceptance",
+        "full_tests",
+        "red_green",
+        "lockbox",
+        "registry_append_only",
+        "patch",
+        "patch_apply",
+        "tests_present",
+        "no_forbidden_paths",
+        "econ_check",
+        "agents_check",
+        "dev_agents_check",
+        "dev_validate",
+    }
+)
 
 DEFAULT_PROTECTED: tuple[str, ...] = (
     "specs/**",
@@ -152,9 +218,13 @@ DEFAULT_PROTECTED: tuple[str, ...] = (
     # tests/test_dev_policy.py fails on drift.
     "src/econ/dev/**",
     ".github/workflows/**",
+    ".github/CODEOWNERS",
     "tests/dev_support.py",
     "tasks/templates/task.yaml",
     "dev/evals/canary/**",
+    "docker/**",
+    "docker-compose.sync.yml",
+    "docker-compose.runner.yml",
 )
 
 
@@ -167,7 +237,12 @@ class DevPolicy(BaseModel):
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     gates: GatesConfig = Field(default_factory=GatesConfig)
     github: GitHubConfig = Field(default_factory=GitHubConfig)
+    sync: SyncConfig = Field(default_factory=SyncConfig)
     executor: ExecutorConfig = Field(default_factory=ExecutorConfig)
+
+    def waivable(self, gate: str) -> bool:
+        """True only when policy allows a waiver and the gate is not a floor."""
+        return gate in self.auto_merge.waivable_gates and gate not in NON_WAIVABLE_GATES
 
 
 def policy_path(root: Path) -> Path:

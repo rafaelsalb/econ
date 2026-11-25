@@ -16,6 +16,7 @@ TASK_DIRS = (
     "proposed",
     "ready",
     "active",
+    "awaiting_review",
     "done",
     "escalated",
     "failed",

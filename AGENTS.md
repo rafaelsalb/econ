@@ -47,7 +47,9 @@ The development controller puts the worktree `src/` on `PYTHONPATH` and the main
   `reports/lockbox_report.md`, `config/dev_policy.yaml`, `config/dev_agents.yaml`,
   the gate modules `src/econ/{evaluate,critics,diagnostics,loop,lockbox,vintage,checks}.py`,
   and the merge authority: `src/econ/dev/**`, `.github/workflows/**`,
-  `tests/dev_support.py`, `tasks/templates/task.yaml`, `dev/evals/canary/**`.
+  `.github/CODEOWNERS`, `tests/dev_support.py`, `tasks/templates/task.yaml`,
+  `dev/evals/canary/**`, `docker/**`, `docker-compose.sync.yml`,
+  `docker-compose.runner.yml`.
   Touching one is risk 3. The default policy requires human sign-off and never
   auto-merges; this repository has enabled the risk-3 experiment
   (`auto_merge.risk_3: auto`, `max_risk: 3`), so protected changes now run and

@@ -266,6 +266,14 @@ class Worktree:
     def rebase_onto(self, target: str = "main") -> tuple[bool, str]:
         proc = git(["rebase", target], self.path, check=False)
         if proc.returncode == 0:
+            # The reviewed diff is the task's own change, not whatever landed
+            # on the target since the worktree was created. Re-basing the
+            # reference to the new target tip keeps diff_sha256 stable across
+            # a clean rebase (and keeps the gates scoped to the task).
+            try:
+                self.base = rev_parse(self.path, target)
+            except GitError:
+                pass
             return True, ""
         git(["rebase", "--abort"], self.path, check=False)
         return False, tail(proc.stderr or proc.stdout)

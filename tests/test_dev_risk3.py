@@ -84,6 +84,11 @@ def test_merge_decision_allows_risk_three_only_when_enabled(tmp_path):
     task = _risk_three_task()
     outcome = _approved_outcome(repo)
 
+    # The experiment lets the pipeline run risk 3, not merge it locally.
+    assert pipeline._merge_decision(outcome, task)["allowed"] is False
+    assert "GitHub PR" in pipeline._merge_decision(outcome, task)["reason"]
+
+    policy.auto_merge.risk_3_merge = "local"
     assert pipeline._merge_decision(outcome, task)["allowed"] is True
 
     policy.auto_merge.risk_3 = "human"

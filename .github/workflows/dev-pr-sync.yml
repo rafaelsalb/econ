@@ -1,0 +1,28 @@
+name: dev-pr-sync
+
+# Optional self-hosted runner path: reconcile a merged development PR into the
+# local ledger immediately. The Docker poller in docker-compose.sync.yml is the
+# default; this workflow is opt-in and only for a private repository.
+#
+# Security: the job does not checkout PR-head code. It runs one fixed command
+# against the already-mounted /workspace checkout, with a read-only token.
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  sync:
+    if: github.event.pull_request.merged == true
+    runs-on: [self-hosted, linux, x64, econ-local]
+    timeout-minutes: 10
+    steps:
+      - name: Reconcile the merged PR into the local ledger
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PYTHONPATH: /workspace/src
+        run: cd /workspace && python3 -m econ.cli dev sync-pr "$PR" --repo /workspace

@@ -6,9 +6,17 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from .artifacts import write_json
+from .artifacts import read_json, write_json
 
-STATUS_ORDER = ["done", "shadow", "escalated", "failed", "awaiting_merge", "active"]
+STATUS_ORDER = [
+    "done",
+    "shadow",
+    "escalated",
+    "failed",
+    "awaiting_review",
+    "awaiting_merge",
+    "active",
+]
 
 
 def load_index(repo: Path) -> list[dict]:
@@ -42,6 +50,133 @@ def canary_status(repo: Path) -> dict:
         "passed": sum(1 for row in results if row.get("ok")),
         "failed": sum(1 for row in results if not row.get("ok")),
         "results": results,
+    }
+
+
+def load_attestations(repo: Path) -> list[dict]:
+    out: list[dict] = []
+    for path in sorted((repo / "runs" / "dev" / "tasks").glob("*/merge-attestation.json")):
+        payload = read_json(path, None)
+        if isinstance(payload, dict):
+            out.append(payload)
+    return out
+
+
+def _parse_ts(text: str | None) -> datetime | None:
+    if not text:
+        return None
+    try:
+        value = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def review_metrics(repo: Path, *, now: datetime | None = None) -> dict:
+    """Merge-review observability: queue, latency, waivers, calibration.
+
+    All inputs are deterministic files: merge attestations, the append-only
+    approval ledger, review packets, the sync cursor, and the task store.
+    """
+    from .approvals import load_approvals
+    from .pr_sync import cursor_lag_seconds, load_cursor
+    from .policy import load_policy
+
+    current = now or datetime.now(timezone.utc)
+    attestations = load_attestations(repo)
+    approvals = load_approvals(repo)
+    rows = load_index(repo)
+    queue_dir = repo / "tasks" / "awaiting_review"
+    queue_length = len(list(queue_dir.glob("*.yaml"))) if queue_dir.exists() else 0
+    merge_rows = [row for row in rows if row.get("merged_commit")]
+    splits = [row for row in merge_rows if row.get("reviewer_split")]
+    merged_total = len(merge_rows) or len(attestations)
+    merged_pr = sum(1 for row in attestations if row.get("channel") == "pr")
+    merged_local = sum(1 for row in attestations if row.get("channel") == "local")
+    waiver_approvals = [item for item in approvals if item.waivers]
+    merge_approvals = [
+        item for item in approvals if item.decision in {"merge", "merge_with_waiver"}
+    ]
+    latencies: list[float] = []
+    for attestation in attestations:
+        merged_at = _parse_ts(attestation.get("merged_at"))
+        state = read_json(
+            repo
+            / "runs"
+            / "dev"
+            / "tasks"
+            / str(attestation.get("task_id"))
+            / "state.json",
+            {},
+        ) or {}
+        started_at = _parse_ts(state.get("started_at"))
+        if merged_at and started_at:
+            latencies.append((merged_at - started_at).total_seconds() / 3600)
+    policy = load_policy(repo)
+    try:
+        lag = cursor_lag_seconds(load_cursor(repo, policy), now=current)
+    except Exception:  # noqa: BLE001
+        lag = None
+    rollbacks = sum(1 for row in rows if row.get("rolled_back"))
+    calibration_total = 0
+    calibration_agree = 0
+    for path in (repo / "runs" / "dev" / "tasks").glob("*/review-packet.json"):
+        packet = read_json(path, {}) or {}
+        task_id = str(packet.get("task_id") or "")
+        decision = read_json(path.parent / "decision.json", {}) or {}
+        human = decision.get("approval_id")
+        if not human:
+            continue
+        approval = next(
+            (item for item in approvals if item.approval_id == human), None
+        )
+        if approval is None or approval.decision not in {
+            "merge",
+            "merge_with_waiver",
+            "reject",
+            "requeue",
+        }:
+            continue
+        verdicts = {
+            str(review.get("verdict")) for review in packet.get("reviews") or []
+        }
+        human_accept = approval.decision in {"merge", "merge_with_waiver"}
+        agent_accept = "changes_requested" not in verdicts
+        calibration_total += 1
+        calibration_agree += int(human_accept == agent_accept)
+    return {
+        "queue_length": queue_length,
+        "merges": len(attestations),
+        "pr_merges": merged_pr,
+        "local_merges": merged_local,
+        "waiver_rate": round(len(waiver_approvals) / len(merge_approvals), 3)
+        if merge_approvals
+        else 0.0,
+        "waivers": len(waiver_approvals),
+        "reviewer_disagreement_rate": round(len(splits) / merged_total, 3)
+        if merged_total
+        else 0.0,
+        "reviewer_splits": len(splits),
+        "avg_time_to_merge_hours": round(sum(latencies) / len(latencies), 2)
+        if latencies
+        else 0.0,
+        "max_time_to_merge_hours": round(max(latencies), 2) if latencies else 0.0,
+        "sync_cursor_lag_seconds": round(lag, 1) if lag is not None else None,
+        "sync_cursor_lag_hours": round(lag / 3600, 2) if lag is not None else None,
+        # A cursor older than three poll intervals is stale; this is the
+        # alertable condition for a stopped poller or an expired token.
+        "sync_cursor_stale": bool(
+            lag is not None
+            and lag > max(3 * policy.sync.poll_interval_seconds, 3600)
+        ),
+        "rollbacks": rollbacks,
+        "rollback_rate": round(rollbacks / merged_total, 3) if merged_total else 0.0,
+        "reviewer_calibration": {
+            "samples": calibration_total,
+            "agreement_rate": round(calibration_agree / calibration_total, 3)
+            if calibration_total
+            else 0.0,
+        },
     }
 
 
@@ -81,6 +216,7 @@ def metrics(repo: Path) -> dict:
         "max_step_utilization": round(max_utilization, 3),
         "recent": rows[-15:],
         "canaries": canary_status(repo),
+        "review": review_metrics(repo),
     }
 
 
@@ -105,6 +241,29 @@ def dashboard_markdown(repo: Path) -> str:
         f"| Step-limited runs | {m['step_limited']} |",
         f"| Highest step utilization | {m['max_step_utilization']:.0%} |",
         f"| Recorded model cost | ${m['cost_usd']:.2f} |",
+        "",
+        "## Merge review",
+        "",
+        "| Metric | Value |",
+        "|---|---:|",
+        f"| Awaiting review (queue) | {m['review']['queue_length']} |",
+        f"| PR merges | {m['review']['pr_merges']} |",
+        f"| Local merges | {m['review']['local_merges']} |",
+        f"| Waiver rate | {m['review']['waiver_rate']:.1%} |",
+        f"| Reviewer disagreement | {m['review']['reviewer_disagreement_rate']:.1%} |",
+        f"| Average time to merge | {m['review']['avg_time_to_merge_hours']:.2f} h |",
+        f"| Sync cursor lag | "
+        + (
+            f"{m['review']['sync_cursor_lag_hours']:.2f} h"
+            + (" (STALE)" if m["review"].get("sync_cursor_stale") else "")
+            if m["review"].get("sync_cursor_lag_hours") is not None
+            else "no cursor"
+        )
+        + " |",
+        f"| Rollback rate | {m['review']['rollback_rate']:.1%} |",
+        f"| Reviewer calibration | "
+        f"{m['review']['reviewer_calibration']['agreement_rate']:.1%} "
+        f"({m['review']['reviewer_calibration']['samples']} samples) |",
         "",
         "## By risk",
         "",
@@ -184,6 +343,9 @@ th, td {{ text-align: left; border-bottom: 1px solid #8884; padding: .45rem .5re
   <div class="card"><span>First-pass</span><b>{m['first_pass_rate']:.0%}</b></div>
   <div class="card"><span>Autonomy</span><b>{m['autonomy_rate']:.0%}</b></div>
   <div class="card"><span>Canaries</span><b>{m['canaries']['passed']}/{m['canaries']['total']}</b></div>
+  <div class="card"><span>Awaiting review</span><b>{m['review']['queue_length']}</b></div>
+  <div class="card"><span>Waiver rate</span><b>{m['review']['waiver_rate']:.0%}</b></div>
+  <div class="card"><span>Time to merge</span><b>{m['review']['avg_time_to_merge_hours']:.1f}h</b></div>
   <div class="card"><span>Step-limited</span><b>{m['step_limited']}</b></div>
   <div class="card"><span>Max steps</span><b>{m['max_step_utilization']:.0%}</b></div>
   <div class="card"><span>Cost</span><b>${m['cost_usd']:.2f}</b></div>

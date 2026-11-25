@@ -9,21 +9,29 @@ import sys
 from pathlib import Path
 
 from .. import config
-from .artifacts import write_json
+from .approvals import ApprovalError, create_approval
+from .artifacts import RunArtifacts, write_json
 from .canary import run_canaries, run_smoke, validate_canaries
 from .deps import blocked_tasks, pending_dependency_problems
 from .locks import PauseSwitch
 from .maintenance import run_maintenance
 from .models import Task, limit_warnings, validate_task
-from .pipeline import DevPipeline
+from .pipeline import DevPipeline, MergeError, merge_task
 from .policy import load_policy, policy_path
+from .pr import PRError, publish_pr
+from .pr_sync import SyncError, sync_pr
 from .release import release, read_version
 from .report import dashboard_markdown, daily_digest, metrics, write_dashboard
+from .review import (
+    build_review_packet,
+    render_packet_markdown,
+    write_review_packet,
+)
 from .runner import runner_for
 from .scheduler import DevScheduler
 from .sync import GitHubSyncError, sync_pull, sync_push
 from .tasks import TaskStore, new_task_payload, promote_task
-from .workspace import current_branch, is_clean
+from .workspace import Worktree, current_branch, is_clean
 
 
 def _json(payload) -> None:
@@ -164,6 +172,61 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     maintenance.add_argument("--skip-tests", action="store_true")
     maintenance.add_argument("--json", action="store_true")
 
+    review = sp.add_parser(
+        "review", help="build the deterministic merge-review packet"
+    )
+    review.add_argument("task", help="task id")
+    review.add_argument("--json", action="store_true")
+    review.add_argument("--format", choices=["json", "markdown"], default=None)
+    review.add_argument("--channel", choices=["local", "pr"], default=None)
+
+    approve = sp.add_parser(
+        "approve", help="record a scoped human approval for a review packet"
+    )
+    approve.add_argument("task", help="task id")
+    approve.add_argument("--evidence", required=True, help="evidence hash")
+    approve.add_argument(
+        "--waive",
+        action="append",
+        default=[],
+        metavar="GATE",
+        help="waive a requested gate (repeatable)",
+    )
+    approve.add_argument("--reason", default="", help="approval and waiver reason")
+    approve.add_argument(
+        "--decision",
+        choices=["merge", "merge_with_waiver", "reject", "requeue"],
+        default=None,
+    )
+    approve.add_argument(
+        "--approver",
+        default=None,
+        help="human identity; defaults to ECON_APPROVER or git user.email",
+    )
+    approve.add_argument("--ttl-hours", type=int, default=None)
+    approve.add_argument("--json", action="store_true")
+
+    merge = sp.add_parser(
+        "merge", help="run the local merge captain for an approved task"
+    )
+    merge.add_argument("task", help="task id")
+    merge.add_argument("--json", action="store_true")
+
+    pr = sp.add_parser("pr", help="push the branch and open/update a GitHub PR")
+    pr.add_argument("task", help="task id")
+    pr.add_argument("--dry-run", action="store_true", help="render the PR locally")
+    pr.add_argument("--base", default=None)
+    pr.add_argument("--json", action="store_true")
+
+    syncpr = sp.add_parser(
+        "sync-pr", help="reconcile merged/closed/open PRs into local state"
+    )
+    syncpr.add_argument("pr_number", nargs="?", type=int, help="PR number")
+    syncpr.add_argument("--all", action="store_true")
+    syncpr.add_argument("--repo", default=None, help="repository root")
+    syncpr.add_argument("--pull", action="store_true")
+    syncpr.add_argument("--json", action="store_true")
+
     p.set_defaults(func=dispatch)
 
 
@@ -203,6 +266,16 @@ def dispatch(args: argparse.Namespace) -> None:
         _promote(args)
     elif action == "maintenance":
         _maintenance(args)
+    elif action == "review":
+        _review(args)
+    elif action == "approve":
+        _approve(args)
+    elif action == "merge":
+        _merge(args)
+    elif action == "pr":
+        _pr(args)
+    elif action == "sync-pr":
+        _sync_pr(args)
     else:
         raise SystemExit(f"unknown dev action: {action}")
 
@@ -379,6 +452,9 @@ def _status(args: argparse.Namespace) -> None:
     ) or "(none)"
     print(f"blocked: {blocked}")
     print(f"active: {', '.join(status['active']) or '(none)'}")
+    print(
+        f"awaiting_review: {', '.join(status.get('awaiting_review') or []) or '(none)'}"
+    )
     print(f"lock: {status['lock']}")
     print(f"budget: {status['budget']}")
 
@@ -623,6 +699,211 @@ def _maintenance(args: argparse.Namespace) -> None:
         print(f"report: {info['report']}")
     if not info["ok"]:
         raise SystemExit(1)
+
+
+def _pending_worktree(repo: Path, task: Task) -> Worktree | None:
+    artifacts = RunArtifacts(repo, task.id)
+    state = artifacts.load_state()
+    path = state.get("worktree")
+    if not path or not Path(path).exists():
+        return None
+    return Worktree(
+        repo=repo,
+        path=Path(path),
+        branch=str(state.get("branch") or ""),
+        base=str(state.get("base") or ""),
+        task_id=task.id,
+    )
+
+
+def _review_packet(repo: Path, task: Task, *, channel: str | None = None) -> dict:
+    policy = load_policy(repo)
+    artifacts = RunArtifacts(repo, task.id).ensure()
+    packet = build_review_packet(
+        task,
+        artifacts.run_dir,
+        worktree=_pending_worktree(repo, task),
+        policy=policy,
+        channel=channel,
+    )
+    return write_review_packet(artifacts.run_dir, packet)
+
+
+def _review(args: argparse.Namespace) -> None:
+    repo = _repo()
+    task = _store().load(args.task)
+    packet = _review_packet(repo, task, channel=args.channel)
+    run_dir = repo / "runs" / "dev" / "tasks" / task.id
+    decision = json.loads((run_dir / "decision.json").read_text()) if (
+        run_dir / "decision.json"
+    ).exists() else {}
+    decision.update(
+        {
+            "merge_channel": packet["channel"],
+            "attention_points": packet["attention_points"],
+            "evidence_hash": packet["evidence_hash"],
+            "proposed_decision": packet["proposed_decision"],
+            "review_packet": str(run_dir / "review-packet.json"),
+        }
+    )
+    write_json(run_dir / "decision.json", decision)
+    if args.json or args.format == "json":
+        _json(packet)
+        return
+    if args.format == "markdown":
+        print(render_packet_markdown(packet))
+        return
+    print(
+        f"task={packet['task_id']} risk={packet['risk']} "
+        f"channel={packet['channel']} decision={packet['proposed_decision']}"
+    )
+    print(f"evidence={packet['evidence_hash']}")
+    print(
+        "attention="
+        + str(sum(1 for point in packet["attention_points"] if point["severity"] == "blocker"))
+        + " blocker(s), "
+        + str(len(packet["attention_points"]))
+        + " total"
+    )
+    print(f"packet={run_dir / 'review-packet.json'}")
+    print(f"markdown={run_dir / 'review-packet.md'}")
+
+
+def _approver(args: argparse.Namespace) -> str:
+    if args.approver:
+        return str(args.approver)
+    if os.environ.get("ECON_APPROVER"):
+        return str(os.environ["ECON_APPROVER"])
+    proc = subprocess.run(
+        ["git", "config", "user.email"],
+        cwd=_repo(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    email = proc.stdout.strip()
+    if email:
+        return f"local:{email}"
+    raise SystemExit(
+        "an approval needs a human identity: pass --approver or set ECON_APPROVER"
+    )
+
+
+def _approve(args: argparse.Namespace) -> None:
+    repo = _repo()
+    task = _store().load(args.task)
+    run_dir = repo / "runs" / "dev" / "tasks" / task.id
+    packet = (
+        json.loads((run_dir / "review-packet.json").read_text())
+        if (run_dir / "review-packet.json").exists()
+        else _review_packet(repo, task)
+    )
+    if args.evidence != packet.get("evidence_hash"):
+        raise SystemExit(
+            "stale evidence hash: the review packet is "
+            f"{packet.get('evidence_hash')}; re-run `econ dev review {task.id}`"
+        )
+    try:
+        approval = create_approval(
+            repo,
+            task,
+            packet,
+            approver=_approver(args),
+            policy=load_policy(repo),
+            ttl_hours=args.ttl_hours,
+            waive=args.waive,
+            reason=args.reason,
+            decision=args.decision,
+            run_dir=run_dir,
+        )
+    except ApprovalError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json:
+        _json(approval.model_dump(mode="json"))
+        return
+    print(f"approval={approval.approval_id} task={approval.task_id}")
+    print(f"evidence={approval.evidence_hash}")
+    print(f"expires={approval.expires_at} approver={approval.approver}")
+    if approval.waivers:
+        print(
+            "waivers="
+            + ", ".join(
+                f"{waiver.gate} ({waiver.reason})" for waiver in approval.waivers
+            )
+        )
+    print(f"ledger={repo / 'runs' / 'dev' / 'approvals.jsonl'}")
+
+
+def _merge(args: argparse.Namespace) -> None:
+    try:
+        attestation = merge_task(_repo(), args.task)
+    except MergeError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json:
+        _json(attestation)
+        return
+    print(
+        f"task={attestation['task_id']} status={attestation.get('status')} "
+        f"merged={attestation.get('merged_commit')} "
+        f"channel={attestation.get('channel')}"
+    )
+    if attestation.get("status") != "done":
+        raise SystemExit(1)
+
+
+def _pr(args: argparse.Namespace) -> None:
+    repo = _repo()
+    task = _store().load(args.task)
+    packet = _review_packet(repo, task)
+    try:
+        result = publish_pr(
+            repo,
+            task,
+            packet,
+            load_policy(repo),
+            dry_run=args.dry_run,
+            base=args.base,
+            worktree=_pending_worktree(repo, task),
+        )
+    except PRError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json:
+        _json(result)
+        return
+    print(
+        f"task={result['task_id']} pr={result.get('number')} "
+        f"base={result['baseRefName']} head={result['headRefName']} "
+        f"dry_run={result['dry_run']}"
+    )
+    print("labels=" + ", ".join(result["labels"]))
+    if result.get("url"):
+        print(f"url={result['url']}")
+
+
+def _sync_pr(args: argparse.Namespace) -> None:
+    repo = Path(args.repo).resolve() if args.repo else _repo()
+    try:
+        result = sync_pr(
+            repo,
+            load_policy(repo),
+            number=args.pr_number,
+            all_prs=args.all,
+            pull=args.pull,
+        )
+    except SyncError as exc:
+        raise SystemExit(str(exc)) from exc
+    if args.json:
+        _json(result)
+        return
+    print(
+        f"processed={len(result['processed'])} skipped={len(result['skipped'])} "
+        f"cursor={result.get('cursor')}"
+    )
+    for row in result["processed"]:
+        print(
+            f"  PR #{row['pr']} {row.get('task')} merged={row.get('merged_commit')}"
+        )
+    print(result["code_pull"])
 
 
 def _new(args: argparse.Namespace) -> None:

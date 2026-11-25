@@ -208,6 +208,47 @@ READY → PLAN → IMPLEMENT → REVIEW → VERIFY → POST-GATES → INTEGRITY 
   review fix, and split the task rather than tightening the budget below the
   natural size of the change.
 
+## Merge review and the last mile
+
+The run is not the merge. An approved run produces a deterministic review
+packet; a separate captain decides the channel and executes the merge:
+
+```
+run approved → review packet → evidence hash → local captain or GitHub PR
+                │                              │
+                │                              ├─ local: rebase, full gate,
+                │                              │   fast-forward, attest
+                │                              └─ PR: Code Owner approval,
+                │                                  required check, merge queue
+                └─ runs/dev/tasks/<ID>/review-packet.{json,md}
+```
+
+- `econ dev review` reads the run artifacts, computes the task/diff/policy
+  hashes, normalizes gate statuses, extracts and ranks attention points, and
+  writes `review-packet.json`/`.md`. It does not decide the merge.
+- `econ dev approve` records a human approval bound to the evidence hash. The
+  approval is append-only, single-use, expiring, and scoped to the gates the
+  packet requested. Non-waivable gates ignore an approval.
+- `econ dev merge` verifies the approval, rebases, reruns the full gate,
+  re-checks the evidence hash, fast-forwards, writes
+  `merge-attestation.json`, moves the task to `done`, appends the index, and
+  removes the worktree. A rebase conflict or gate delta re-escalates.
+- `econ dev pr` pushes the branch and opens/updates a GitHub PR whose body is
+  rendered from the packet, with attention points first. `--dry-run` writes the
+  exact body locally.
+- `econ dev sync-pr` reconciles merged/closed/open PRs into local state with a
+  cursor and lock. A PR-routed task is `awaiting_review`; it is skipped by the
+  local merge path so two writers cannot merge it.
+
+Risk routing: risk 0/1 and clean risk 2 use the local channel; risk 3,
+protected/critical paths, a waiver, a coverage drop, a reviewer split, a size
+overage, and stacked dependencies use a PR. The `risk_3: auto` experiment lets
+the pipeline run risk 3; `risk_3_merge: pr` keeps the merge human-approved.
+
+The full decision tree, approval rules, GitHub branch-protection checklist,
+Docker poller/runner, observability metrics, and failure modes are in
+[`merge-review.md`](merge-review.md).
+
 ## Gates
 
 | Gate | What it proves |
@@ -266,6 +307,12 @@ econ dev resume
 econ dev status
 econ dev report --write                    # reports/dev_dashboard.{md,html}
 econ dev report --digest --days 1
+econ dev review DEV-0001 --format markdown # deterministic merge-review packet
+econ dev approve DEV-0001 --evidence <hash>  # scoped human approval
+econ dev merge DEV-0001                    # local captain: gate, attest, merge
+econ dev pr DEV-0001 --dry-run             # render the exact PR, no network
+econ dev pr DEV-0001                       # push and open/update the PR
+econ dev sync-pr --all --repo /workspace    # reconcile merged/closed PRs
 econ dev sync --pull --promote             # GitHub issues → task contracts
 econ dev sync --push                       # status back to issues
 econ dev canary --run --fake               # held-out pipeline evaluation

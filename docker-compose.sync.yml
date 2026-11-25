@@ -1,0 +1,45 @@
+# Default local sync: a Docker poller, not a systemd unit.
+#
+#   docker compose -f docker-compose.sync.yml up -d
+#
+# The token is a fine-grained PAT / GitHub App token with read-only PR and
+# check access, mounted from the host at /config/gh-token. No Docker socket,
+# no privileged mode, no host network. `restart: unless-stopped` is the
+# supervisor; Docker log rotation and the healthcheck are the operations.
+services:
+  dev-sync:
+    build:
+      context: .
+      dockerfile: docker/sync/Dockerfile
+    restart: unless-stopped
+    user: "1000:1000"
+    working_dir: /workspace
+    volumes:
+      - /home/rafael-albuquerque/repos/econ:/workspace
+      - ${ECON_CONFIG_DIR:-/home/rafael-albuquerque/.config/econ}:/config:ro
+    environment:
+      GH_TOKEN_FILE: /config/gh-token
+      SYNC_INTERVAL_SECONDS: "300"
+      REPO: /workspace
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/econ
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 1g
+    cpus: 1.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import econ"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 15s

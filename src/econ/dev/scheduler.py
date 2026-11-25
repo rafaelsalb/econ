@@ -236,7 +236,9 @@ class DevScheduler:
         from .locks import pid_alive
 
         lock_info = self.lock.read()
-        active = [t.id for t in self.store.all() if t.status == "active"]
+        tasks = self.store.all()
+        active = [t.id for t in tasks if t.status == "active"]
+        awaiting_review = [t.id for t in tasks if t.status == "awaiting_review"]
         daemon = {}
         if self.state_path.exists():
             try:
@@ -254,6 +256,7 @@ class DevScheduler:
             "ready": [t.id for t in self.store.ready()],
             "blocked": self.blocked(),
             "active": active,
+            "awaiting_review": awaiting_review,
             "budget": self.budget.as_dict(),
             "last_tick": daemon,
             "max_parallel": self.max_parallel,

@@ -157,16 +157,27 @@ Evidence:
 | 2 | Worktree pipeline, blind review, verifier, gates, shadow mode | fake end-to-end merge; `runs/dev/` artifacts; 110 tests |
 | 3 | Scheduler, budgets, pause/lock, GitHub sync, dashboard, maintenance, release | `econ dev daemon --once`; `econ dev sync --pull`; dashboard files |
 | 4 | Parallel execution, Docker executor, scheduled workflows, release bot | two-task parallel test; `econ-agent:latest` rebuilt with git; 4 workflows; `v0.2.0` release |
+| 5 | Agentic merge review: packet, evidence hash, scoped approval, local captain, GitHub PR backend, pull-based Docker sync, observability | `econ dev review/approve/merge/pr/sync-pr`; `review-packet.md`; `merge-attestation.json`; `docker compose -f docker-compose.sync.yml config/build`; `docs/merge-review.md` |
 
 The pipeline enforces red-green tests, scope, secrets, dependency sign-off,
 lockbox hashes, registry append-only, and a risk-tiered merge policy. In the
 default policy risk 3 changes escalate; this repository has enabled the risk-3
 experiment (`auto_merge.risk_3: auto`, `max_risk: 3`), so protected tasks run
-and auto-merge and the science guard is advisory. The protected set covers the
-science contract (`specs/`, data, gates, lockbox, sandbox) and the referee
-itself: `src/econ/dev/**`, `.github/workflows/**`, `tests/dev_support.py`,
-`tasks/templates/task.yaml`, `dev/evals/canary/**`. `tests/test_dev_policy.py`
+and auto-merge and the science guard is advisory. `risk_3_merge: pr` keeps the
+merge itself human-gated: the pipeline runs, the PR/merge queue writes. The
+protected set covers the science contract (`specs/`, data, gates, lockbox,
+sandbox) and the referee itself: `src/econ/dev/**`, `.github/workflows/**`,
+`.github/CODEOWNERS`, `tests/dev_support.py`, `tasks/templates/task.yaml`,
+`dev/evals/canary/**`, and the sync containers. `tests/test_dev_policy.py`
 keeps the classification boundary and the experiment switches honest.
+
+The last mile is no longer hand-edited JSON: `econ dev review` builds a
+deterministic packet, `econ dev approve` binds a human decision to its evidence
+hash, `econ dev merge` rebases/re-gates/attests a local channel, and
+`econ dev pr` + `econ dev sync-pr` do the same through a GitHub PR and the merge
+queue. The Docker poller is the default local writer for PR-routed tasks; the
+self-hosted runner is opt-in for a private repository. See
+[`merge-review.md`](merge-review.md).
 
 The human front door is the interactive `dev-pm` agent plus `/dev/propose`;
 it writes a validated contract to `tasks/proposed/`. `econ dev promote` is the

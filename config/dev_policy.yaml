@@ -35,9 +35,16 @@ protected:
   # changing them is risk 3 exactly like the science gates.
   - "src/econ/dev/**"
   - ".github/workflows/**"
+  # CODEOWNERS is part of the merge authority: it decides who may approve.
+  - ".github/CODEOWNERS"
   - "tests/dev_support.py"
   - "tasks/templates/task.yaml"
   - "dev/evals/canary/**"
+  # Container definitions run the sync poller/runner and hold the merge
+  # ledger path; treat them like the rest of the merge authority.
+  - "docker/**"
+  - "docker-compose.sync.yml"
+  - "docker-compose.runner.yml"
 
 auto_merge:
   # Risk 0-3 can merge automatically when every gate passes. This repository
@@ -70,6 +77,24 @@ auto_merge:
     - "dev/evals/canary/**"
   # Risk 3 auto-merge requires both this override and max_risk: 3.
   risk_3: auto
+  # The experiment lets the pipeline run risk 3; it does not let the local
+  # captain merge it. Risk-3 merges still go through a GitHub PR and the merge
+  # queue, where a human approval is required.
+  risk_3_merge: pr
+  # Conditions that route the merge through a PR instead of a local
+  # fast-forward, even when the run itself auto-merged nothing.
+  pr_required_when:
+    - risk_3
+    - protected_path
+    - critical_path
+    - waiver
+    - coverage_drop
+    - reviewer_split
+    - size_over_task_cap
+  # The only gates a scoped human approval may waive. The hard floor in
+  # src/econ/dev/policy.py (NON_WAIVABLE_GATES) cannot be overridden here.
+  waivable_gates: [size, coverage_delta]
+  approval_ttl_hours: 24
 
 budget:
   daily_usd: 20.0
@@ -120,6 +145,22 @@ github:
   auto_promote: true
   trusted_authors: ["rafaelsalb"]
   comment: true
+  # PR backend: the bot authors the PR; a human Code Owner approves it.
+  repo: "rafaelsalb/econ"
+  bot: "econ-dev-bot"
+  labels: ["dev:risk-2", "dev:risk-3", "needs-human-signoff"]
+  codeowners: true
+  merge_queue: true
+  remote: "origin"
+
+# Pull-based local reconciliation for PR-routed tasks. The Docker poller runs
+# `econ dev sync-pr --all`; the cursor is written only after a successful sync.
+sync:
+  poll_interval_seconds: 300
+  cursor: "runs/dev/pr-sync.json"
+  pull_code_when_clean: false
+  log: "runs/dev/sync.log"
+  lock_seconds: 600
 
 executor:
   default: local

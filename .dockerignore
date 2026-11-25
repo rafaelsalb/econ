@@ -1,0 +1,10 @@
+.git
+.venv
+.dev
+.opencode
+runs
+reports/dev_dashboard.html
+**/__pycache__
+**/*.pyc
+.pytest_cache
+data/raw

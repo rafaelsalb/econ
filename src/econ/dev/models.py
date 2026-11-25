@@ -14,6 +14,7 @@ STATUSES = (
     "proposed",
     "ready",
     "active",
+    "awaiting_review",
     "done",
     "escalated",
     "failed",
@@ -23,6 +24,9 @@ STATUS_DIRS = {
     "proposed": "proposed",
     "ready": "ready",
     "active": "active",
+    # A PR-routed task has an open pull request and no local merge. The PR /
+    # merge queue is the single writer until `econ dev sync-pr` reconciles it.
+    "awaiting_review": "awaiting_review",
     "done": "done",
     "escalated": "escalated",
     "failed": "failed",
@@ -89,7 +93,14 @@ class Task(BaseModel):
     id: str
     title: str = Field(min_length=1)
     status: Literal[
-        "proposed", "ready", "active", "done", "escalated", "failed", "shadow"
+        "proposed",
+        "ready",
+        "active",
+        "awaiting_review",
+        "done",
+        "escalated",
+        "failed",
+        "shadow",
     ] = "proposed"
     risk: int = Field(ge=0, le=3)
     priority: int = Field(default=50, ge=0, le=100)
@@ -190,6 +201,67 @@ def _patterns_touch(left: str, right: str) -> bool:
     from .paths import overlap
 
     return overlap(left, right)
+
+
+class Waiver(BaseModel):
+    """A scoped exception to one waivable gate.
+
+    A waiver is only valid for the evidence hash it was approved against, and
+    only for a gate in `auto_merge.waivable_gates`. The reason is mandatory:
+    an unexplained exception is indistinguishable from a bypass.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    gate: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+    current: int | float | None = None
+    limit: int | float | None = None
+    policy_cap: int | None = None
+
+
+class Approval(BaseModel):
+    """A human decision bound to one evidence hash.
+
+    `approvals.jsonl` is append-only. An approval is single-use and becomes
+    invalid when the evidence hash, the diff, or the gate verdicts change.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    approval_id: str = Field(pattern=r"^apr_[A-Za-z0-9]+$")
+    task_id: str
+    approver: str = Field(min_length=1)
+    created_at: str
+    expires_at: str
+    evidence_hash: str = Field(min_length=16)
+    commit: str | None = None
+    diff_sha256: str = Field(min_length=16)
+    decision: Literal["merge", "merge_with_waiver", "reject", "requeue"]
+    waivers: list[Waiver] = Field(default_factory=list)
+    reason: str = ""
+
+
+class MergeAttestation(BaseModel):
+    """The durable record that a task reached `main`.
+
+    `merged_by` distinguishes a local captain merge from a human-owned PR
+    merge. `approval_id` is null only for the risk 0/1 local channel, where the
+    policy does not require a human approval.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    task_id: str
+    merged_commit: str
+    base: str
+    channel: Literal["local", "pr"]
+    pr_number: int | None = None
+    pr_url: str | None = None
+    approval_id: str | None = None
+    evidence_hash: str | None = None
+    gate_report_sha256: str | None = None
+    full_suite: str = ""
+    merged_at: str
+    merged_by: str
+    rollback: str
 
 
 class TaskValidationError(ValueError):

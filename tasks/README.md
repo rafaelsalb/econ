@@ -8,7 +8,7 @@ Required fields:
 ```yaml
 id: DEV-0001
 title: ...
-status: proposed        # proposed | ready | active | done | escalated | failed | shadow
+status: proposed        # proposed | ready | active | awaiting_review | done | escalated | failed | shadow
 risk: 1                 # 0 docs, 1 tests/refactor, 2 behavior, 3 protected/science
 priority: 50
 created: 2026-11-24
@@ -88,3 +88,19 @@ econ dev run --task DEV-0001
 econ dev run --task DEV-0001 --shadow
 econ dev daemon --once
 ```
+
+## Merge review and `awaiting_review`
+
+A run that escalates can be reviewed and merged without hand-editing JSON:
+
+```bash
+econ dev review DEV-0001 --format markdown   # deterministic packet + evidence hash
+econ dev approve DEV-0001 --evidence <hash>  # human identity required
+econ dev merge DEV-0001                      # local channel only
+```
+
+Risk-3, protected, waiver, coverage-drop, reviewer-split, stacked, and any
+risk-2-over-cap task is routed to a GitHub PR instead. `econ dev pr` authors the
+PR from the same packet, and the task sits in `tasks/awaiting_review/` until
+`econ dev sync-pr` reconciles the merge. `awaiting_review` satisfies no
+dependency; only `done` does. See [`docs/merge-review.md`](../docs/merge-review.md).

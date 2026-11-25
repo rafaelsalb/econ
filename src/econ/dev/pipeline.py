@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import date
@@ -9,13 +11,24 @@ from typing import Any
 
 import yaml
 
+from .approvals import (
+    latest_approval,
+    mark_approval_used,
+    read_run_approval,
+    validate_approval,
+)
 from .artifacts import RunArtifacts, utcnow
 from .budget import BudgetLedger
 from .deps import blocking_reason, index as task_index
 from .gates import GateReport, GateRunner
 from .locks import FileLock
-from .models import Task, validate_task
+from .models import Approval, MergeAttestation, Task, validate_task
 from .policy import DevPolicy
+from .review import (
+    build_review_packet,
+    route_channel,
+    write_review_packet,
+)
 from .runner import AgentResult, AgentRunner
 from .tasks import TaskStore
 from .workspace import (
@@ -30,6 +43,10 @@ from .workspace import (
 
 class AgentProtocolError(RuntimeError):
     pass
+
+
+class MergeError(RuntimeError):
+    """The merge captain refused a merge before touching `main`."""
 
 
 def step_limit_message(role: str, steps: int, limit: int) -> str:
@@ -141,6 +158,338 @@ def _require_fields(role: str, payload: dict, fields: set[str]) -> None:
         raise AgentProtocolError(
             f"{role} artifact has role={payload.get('role')!r}"
         )
+
+
+def _full_suite_label(report: GateReport) -> str:
+    gate = report.find("full_tests")
+    if gate is None:
+        return "not recorded"
+    if not gate.ok:
+        return "fail"
+    text = str((gate.evidence or {}).get("stdout_tail") or "")
+    match = re.search(r"(\d+) passed", text)
+    if match:
+        return f"{match.group(1)} passed"
+    return "pass"
+
+
+def _gate_report_sha256(report: GateReport) -> str:
+    payload = json.dumps(report.as_dict(), sort_keys=True, default=str)
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def build_attestation(
+    *,
+    task: Task,
+    merged_commit: str,
+    base: str,
+    channel: str,
+    full_suite: str,
+    gate_report_sha256: str,
+    evidence_hash: str | None = None,
+    approval_id: str | None = None,
+    pr_number: int | None = None,
+    pr_url: str | None = None,
+    merged_by: str = "econ-dev-bot",
+) -> MergeAttestation:
+    return MergeAttestation(
+        task_id=task.id,
+        merged_commit=merged_commit,
+        base=base,
+        channel=channel,  # type: ignore[arg-type]
+        pr_number=pr_number,
+        pr_url=pr_url,
+        approval_id=approval_id,
+        evidence_hash=evidence_hash,
+        gate_report_sha256=gate_report_sha256,
+        full_suite=full_suite,
+        merged_at=utcnow(),
+        merged_by=merged_by,
+        rollback=f"revert {merged_commit}",
+    )
+
+
+def _write_done_state(
+    repo: Path,
+    task: Task,
+    artifacts: RunArtifacts,
+    *,
+    merged_commit: str,
+    attestation: MergeAttestation,
+    extra: dict | None = None,
+) -> None:
+    decision = artifacts.read_json("decision.json", {}) or {}
+    decision.update(
+        {
+            "status": "done",
+            "reason": decision.get("reason") or "merged",
+            "merged_commit": merged_commit,
+            "merge_status": "merged",
+            "merge_channel": attestation.channel,
+            "pr_number": attestation.pr_number,
+            "pr_url": attestation.pr_url,
+            "approval_id": attestation.approval_id,
+            "evidence_hash": attestation.evidence_hash,
+            "merged_at": attestation.merged_at,
+            "merged_by": attestation.merged_by,
+            **(extra or {}),
+        }
+    )
+    artifacts.write_json("decision.json", decision)
+    artifacts.write_json("merge-attestation.json", attestation.model_dump(mode="json"))
+    artifacts.update_state(
+        status="done", merged_commit=merged_commit, finished_at=attestation.merged_at
+    )
+    artifacts.append_event(
+        "merged",
+        commit=merged_commit,
+        channel=attestation.channel,
+        pr=attestation.pr_number,
+    )
+    state = artifacts.load_state()
+    artifacts.append_index(
+        {
+            "ts": attestation.merged_at,
+            "task_id": task.id,
+            "status": "done",
+            "risk": task.risk,
+            "shadow": False,
+            "rounds": int(state.get("round") or decision.get("rounds") or 0),
+            "cost_usd": float(artifacts.cost().get("total_usd", 0.0)),
+            "reason": decision.get("reason", ""),
+            "merged_commit": merged_commit,
+            "channel": attestation.channel,
+            "pr_number": attestation.pr_number,
+            "merged_at": attestation.merged_at,
+            "started_at": state.get("started_at"),
+            "waivers": [waiver.gate for waiver in _approval_waivers(repo, task.id, attestation.approval_id)],
+            "reviewer_split": bool(decision.get("reviewer_split")),
+            "rolled_back": False,
+            "run_dir": str(artifacts.run_dir),
+        }
+    )
+    notes = (task.notes + "\n" if task.notes else "") + (
+        f"{date.today().isoformat()}: done: merged {merged_commit} via "
+        f"{attestation.channel}"
+    )
+    store = TaskStore(repo)
+    store.save(task.model_copy(update={"notes": notes}), status="done")
+    outcome = artifacts.read_json("outcome.json", {}) or {}
+    outcome.update(
+        {
+            "task_id": task.id,
+            "status": "done",
+            "decision": decision,
+            "run_dir": str(artifacts.run_dir),
+            "worktree": None,
+            "commit": merged_commit,
+        }
+    )
+    artifacts.write_json("outcome.json", outcome)
+
+
+def _approval_waivers(repo: Path, task_id: str, approval_id: str | None) -> list:
+    if not approval_id:
+        return []
+    from .approvals import load_approvals
+
+    for approval in load_approvals(repo):
+        if approval.approval_id == approval_id and approval.task_id == task_id:
+            return approval.waivers
+    return []
+
+
+def _record_merge_escalation(
+    repo: Path,
+    task: Task,
+    artifacts: RunArtifacts,
+    reason: str,
+    *,
+    findings: list[dict] | None = None,
+) -> dict:
+    decision = artifacts.read_json("decision.json", {}) or {}
+    decision.update(
+        {
+            "task_id": task.id,
+            "status": "escalated",
+            "reason": reason,
+            "human_required": True,
+            "merge_status": "blocked",
+        }
+    )
+    if findings:
+        decision["findings"] = findings
+    artifacts.write_json("decision.json", decision)
+    artifacts.update_state(status="escalated", finished_at=utcnow())
+    artifacts.append_event("merge_escalated", reason=reason)
+    state = artifacts.load_state()
+    artifacts.append_index(
+        {
+            "ts": utcnow(),
+            "task_id": task.id,
+            "status": "escalated",
+            "risk": task.risk,
+            "shadow": False,
+            "rounds": int(state.get("round") or 0),
+            "cost_usd": float(artifacts.cost().get("total_usd", 0.0)),
+            "reason": reason,
+            "merged_commit": None,
+            "run_dir": str(artifacts.run_dir),
+        }
+    )
+    store = TaskStore(repo)
+    notes = (task.notes + "\n" if task.notes else "") + (
+        f"{date.today().isoformat()}: escalated: {reason}"
+    )
+    store.save(task.model_copy(update={"notes": notes}), status="escalated")
+    outcome = artifacts.read_json("outcome.json", {}) or {}
+    outcome.update(
+        {
+            "task_id": task.id,
+            "status": "escalated",
+            "decision": decision,
+            "run_dir": str(artifacts.run_dir),
+        }
+    )
+    artifacts.write_json("outcome.json", outcome)
+    return decision
+
+
+def merge_task(
+    repo: Path,
+    task_id: str,
+    *,
+    policy: DevPolicy | None = None,
+) -> dict:
+    """Local merge captain: verify approval, rebase, re-gate, merge, attest.
+
+    This is the deterministic last mile. It never edits source; it can only
+    fast-forward `main` to a branch whose evidence hash a human approved.
+    """
+    from .policy import load_policy
+
+    repo = repo.resolve()
+    policy = policy or load_policy(repo)
+    store = TaskStore(repo)
+    task = store.load(task_id)
+    artifacts = RunArtifacts(repo, task.id).ensure()
+    state = artifacts.load_state()
+    path = state.get("worktree")
+    if not path or not Path(path).exists():
+        raise MergeError(f"{task.id}: no pending worktree to merge")
+    worktree = Worktree(
+        repo=repo,
+        path=Path(path),
+        branch=str(state["branch"]),
+        base=str(state["base"]),
+        task_id=task.id,
+    )
+    packet = write_review_packet(
+        artifacts.run_dir,
+        build_review_packet(task, artifacts.run_dir, worktree=worktree, policy=policy),
+    )
+    approval = read_run_approval(artifacts.run_dir) or latest_approval(repo, task.id)
+    if approval is None:
+        raise MergeError(
+            f"{task.id}: no approval for evidence {packet['evidence_hash']}; "
+            "run `econ dev approve` first"
+        )
+    problems = validate_approval(approval, task=task, packet=packet, policy=policy, repo=repo)
+    if problems:
+        raise MergeError("approval invalid: " + "; ".join(problems))
+    channel = route_channel(task, packet, policy)
+    if channel == "pr":
+        raise MergeError(
+            f"{task.id}: policy routes this task through the PR channel; "
+            "use `econ dev pr` and the merge queue"
+        )
+    lock = FileLock(repo / "runs" / "dev" / ".merge.lock", stale_seconds=3600)
+    if not lock.acquire():
+        raise MergeError("merge queue is locked by another process")
+    try:
+        ok, error = worktree.rebase_onto(policy.branch)
+        if not ok:
+            return _record_merge_escalation(
+                repo,
+                task,
+                artifacts,
+                "rebase conflict: " + error,
+            )
+        report = GateRunner(repo, task, worktree, artifacts, policy).run_full()
+        artifacts.write_json("gates-merge.json", report.as_dict())
+        approved_gates = {waiver.gate for waiver in approval.waivers}
+        failing = [
+            gate
+            for gate in report.gates
+            if (not gate.ok or gate.human_required)
+            and gate.name not in approved_gates
+        ]
+        if failing:
+            names = ", ".join(gate.name for gate in failing)
+            return _record_merge_escalation(
+                repo,
+                task,
+                artifacts,
+                "merge gate failed: " + names,
+                findings=_gate_findings(report),
+            )
+        refreshed = build_review_packet(
+            task,
+            artifacts.run_dir,
+            worktree=worktree,
+            policy=policy,
+            post_report=report.as_dict(),
+        )
+        write_review_packet(artifacts.run_dir, refreshed)
+        if refreshed["evidence_hash"] != approval.evidence_hash:
+            return _record_merge_escalation(
+                repo,
+                task,
+                artifacts,
+                "approval is stale: the evidence hash changed after the re-run",
+            )
+        base = rev_parse(repo, policy.branch)
+        merged = merge_ff(repo, worktree.branch, policy.branch)
+        attestation = build_attestation(
+            task=task,
+            merged_commit=merged,
+            base=base,
+            channel="local",
+            full_suite=_full_suite_label(report),
+            gate_report_sha256=_gate_report_sha256(report),
+            evidence_hash=approval.evidence_hash,
+            approval_id=approval.approval_id,
+            merged_by="human",
+        )
+        mark_approval_used(repo, approval, merged_commit=merged)
+        decision = artifacts.read_json("decision.json", {}) or {}
+        decision["reviewer_split"] = _has_reviewer_split(decision, artifacts)
+        artifacts.write_json("decision.json", decision)
+        _write_done_state(
+            repo, task, artifacts, merged_commit=merged, attestation=attestation
+        )
+        worktree.remove(delete_branch=True)
+        return {
+            **attestation.model_dump(mode="json"),
+            "status": "done",
+            "run_dir": str(artifacts.run_dir),
+        }
+    except GitError as exc:
+        return _record_merge_escalation(
+            repo, task, artifacts, f"merge failed: {exc}"
+        )
+    finally:
+        lock.release()
+
+
+def _has_reviewer_split(decision: dict, artifacts: RunArtifacts) -> bool:
+    reviews = decision.get("reviews") or []
+    if not reviews:
+        from .review import reviewer_payloads
+
+        reviews = reviewer_payloads(artifacts.run_dir, decision)
+    verdicts = {str(review.get("verdict")) for review in reviews}
+    return "approve" in verdicts and "changes_requested" in verdicts
 
 
 class DevPipeline:
@@ -1036,7 +1385,14 @@ class DevPipeline:
             raise
 
     # -- decision / merge --------------------------------------------------
-    def _merge_decision(self, outcome: Outcome, task: Task) -> dict:
+    def _merge_decision(
+        self,
+        outcome: Outcome,
+        task: Task,
+        *,
+        approval: Approval | None = None,
+        packet: dict | None = None,
+    ) -> dict:
         decision = outcome.decision
         if task.risk > self.policy.auto_merge.max_risk:
             return {
@@ -1046,6 +1402,11 @@ class DevPipeline:
             }
         if task.risk == 3 and not self.policy.auto_merge.allows_risk_3:
             return {"allowed": False, "reason": "risk 3 requires human sign-off"}
+        if task.risk == 3 and self.policy.auto_merge.risk_3_merge == "pr":
+            return {
+                "allowed": False,
+                "reason": "risk 3 merge requires a GitHub PR and human approval",
+            }
         if decision.get("human_required"):
             return {"allowed": False, "reason": "a gate requires human review"}
         changed = len(decision.get("changed_files") or [])
@@ -1072,6 +1433,17 @@ class DevPipeline:
                 "allowed": False,
                 "reason": f"{approvals} approve review(s); {required} required",
             }
+        approved_gates: set[str] = set()
+        if approval is not None and packet is not None:
+            problems = validate_approval(
+                approval, task=task, packet=packet, policy=self.policy
+            )
+            if problems:
+                return {
+                    "allowed": False,
+                    "reason": "approval invalid: " + "; ".join(problems),
+                }
+            approved_gates = {waiver.gate for waiver in approval.waivers}
         for gate_key in ("pre_gates", "gates"):
             gate_info = decision.get(gate_key) or {}
             if not gate_info:
@@ -1079,10 +1451,16 @@ class DevPipeline:
                     "allowed": False,
                     "reason": f"missing {gate_key} evidence",
                 }
-            if not gate_info.get("ok") or gate_info.get("human_required"):
+            failing = {
+                str(gate.get("name"))
+                for gate in gate_info.get("gates") or []
+                if not gate.get("ok") or gate.get("human_required")
+            }
+            if failing and not failing <= approved_gates:
+                remaining = ", ".join(sorted(failing - approved_gates))
                 return {
                     "allowed": False,
-                    "reason": f"{gate_key} do not allow auto-merge",
+                    "reason": f"{gate_key} do not allow auto-merge: {remaining}",
                 }
         return {"allowed": True, "reason": "policy allows auto-merge"}
 
@@ -1136,12 +1514,41 @@ class DevPipeline:
                     outcome,
                     "merge gate failed: " + reasons,
                 )
+            packet = write_review_packet(
+                artifacts.run_dir,
+                build_review_packet(
+                    task,
+                    artifacts.run_dir,
+                    worktree=worktree,
+                    policy=self.policy,
+                    post_report=report.as_dict(),
+                ),
+            )
+            base = rev_parse(self.repo, self.policy.branch)
             merged = merge_ff(self.repo, worktree.branch, self.policy.branch)
+            attestation = build_attestation(
+                task=task,
+                merged_commit=merged,
+                base=base,
+                channel="local",
+                full_suite=_full_suite_label(report),
+                gate_report_sha256=_gate_report_sha256(report),
+                evidence_hash=packet["evidence_hash"],
+                merged_by="econ-dev-bot",
+            )
+            artifacts.write_json(
+                "merge-attestation.json", attestation.model_dump(mode="json")
+            )
             artifacts.append_event(
                 "merged", branch=worktree.branch, commit=merged
             )
             outcome.decision["merged_commit"] = merged
             outcome.decision["merge_status"] = "merged"
+            outcome.decision["merge_channel"] = "local"
+            outcome.decision["evidence_hash"] = packet["evidence_hash"]
+            outcome.decision["reviewer_split"] = _has_reviewer_split(
+                outcome.decision, artifacts
+            )
             worktree.remove(delete_branch=True)
             outcome.worktree = None
             return self._finish(task, artifacts, "done", outcome.decision, outcome=outcome)
@@ -1205,6 +1612,17 @@ class DevPipeline:
                 "max_step_utilization": float(steps.get("max_utilization", 0.0)),
                 "reason": decision.get("reason", ""),
                 "merged_commit": decision.get("merged_commit"),
+                "channel": decision.get("merge_channel"),
+                "pr_number": decision.get("pr_number"),
+                "merged_at": decision.get("merged_at"),
+                "started_at": artifacts.load_state().get("started_at"),
+                "waivers": [
+                    str(waiver.get("gate"))
+                    for waiver in decision.get("waivers") or []
+                    if isinstance(waiver, dict)
+                ],
+                "reviewer_split": bool(decision.get("reviewer_split")),
+                "rolled_back": False,
                 "run_dir": str(artifacts.run_dir),
             }
         )

@@ -2,9 +2,15 @@ from __future__ import annotations
 
 import json
 import subprocess
+from datetime import datetime, timezone
 
 from econ.dev.canary import write_canary_report
-from econ.dev.report import dashboard_markdown, metrics, write_dashboard
+from econ.dev.report import (
+    dashboard_markdown,
+    metrics,
+    review_metrics,
+    write_dashboard,
+)
 from econ.dev.release import bump_version, read_version, release
 
 from dev_support import git, make_repo
@@ -91,6 +97,148 @@ def test_canary_results_are_persisted_in_the_dashboard(tmp_path):
     md = dashboard_markdown(repo)
     assert "Held-out canaries" in md
     assert "CANARY-002" in md
+
+
+def _approval(
+    approval_id: str,
+    task_id: str,
+    *,
+    decision: str = "merge",
+    waiver: bool = False,
+) -> dict:
+    return {
+        "approval_id": approval_id,
+        "task_id": task_id,
+        "approver": "github:alice",
+        "created_at": "2026-11-25T10:00:00+00:00",
+        "expires_at": "2026-11-26T10:00:00+00:00",
+        "evidence_hash": "e" * 64,
+        "diff_sha256": "d" * 64,
+        "decision": decision,
+        "waivers": (
+            [{"gate": "size", "reason": "policy cap 400"}]
+            if waiver
+            else []
+        ),
+        "reason": "",
+    }
+
+
+def test_review_metrics_track_queue_latency_waivers_and_cursor(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    _append(
+        repo,
+        [
+            {
+                "task_id": "DEV-0001",
+                "status": "done",
+                "risk": 2,
+                "merged_commit": "a",
+                "channel": "pr",
+                "reviewer_split": True,
+                "rolled_back": False,
+            },
+            {
+                "task_id": "DEV-0002",
+                "status": "done",
+                "risk": 1,
+                "merged_commit": "b",
+                "channel": "local",
+                "reviewer_split": False,
+                "rolled_back": True,
+            },
+        ],
+    )
+    run_dir = repo / "runs" / "dev" / "tasks" / "DEV-0001"
+    run_dir.mkdir(parents=True)
+    (run_dir / "state.json").write_text(
+        json.dumps({"started_at": "2026-11-25T10:00:00+00:00"})
+    )
+    (run_dir / "merge-attestation.json").write_text(
+        json.dumps(
+            {
+                "task_id": "DEV-0001",
+                "merged_commit": "a",
+                "base": "b",
+                "channel": "pr",
+                "pr_number": 42,
+                "pr_url": "https://github.com/example/econ/pull/42",
+                "approval_id": "apr_a",
+                "evidence_hash": "e" * 64,
+                "gate_report_sha256": "f" * 64,
+                "full_suite": "1 passed",
+                "merged_at": "2026-11-25T12:00:00+00:00",
+                "merged_by": "human",
+                "rollback": "revert a",
+            }
+        )
+    )
+    approvals = repo / "runs" / "dev" / "approvals.jsonl"
+    approvals.write_text(
+        json.dumps(_approval("apr_a", "DEV-0001", decision="merge_with_waiver", waiver=True))
+        + "\n"
+        + json.dumps(_approval("apr_b", "DEV-0002"))
+        + "\n"
+    )
+    (repo / "runs" / "dev" / "pr-sync.json").write_text(
+        json.dumps({"cursor": {"merged_at": "2026-11-25T11:00:00+00:00", "pr_number": 42}})
+    )
+    queue = repo / "tasks" / "awaiting_review"
+    queue.mkdir(parents=True)
+    (queue / "DEV-0009.yaml").write_text("id: DEV-0009\n")
+    now = datetime(2026, 11, 25, 12, 0, tzinfo=timezone.utc)
+    m = review_metrics(repo, now=now)
+    assert m["queue_length"] == 1
+    assert m["pr_merges"] == 1
+    assert m["waiver_rate"] == 0.5
+    assert m["reviewer_disagreement_rate"] == 0.5
+    assert m["avg_time_to_merge_hours"] == 2.0
+    assert m["sync_cursor_lag_seconds"] == 3600.0
+    assert m["sync_cursor_stale"] is False
+    assert m["rollbacks"] == 1
+    assert m["rollback_rate"] == 0.5
+    older = datetime(2026, 11, 25, 14, 0, tzinfo=timezone.utc)
+    assert review_metrics(repo, now=older)["sync_cursor_stale"] is True
+    markdown = dashboard_markdown(repo)
+    assert "## Merge review" in markdown
+    assert "Awaiting review (queue) | 1" in markdown
+
+
+def test_reviewer_calibration_compares_agent_and_human_decisions(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    approvals = repo / "runs" / "dev" / "approvals.jsonl"
+    approvals.parent.mkdir(parents=True)
+    approvals.write_text(
+        json.dumps(_approval("apr_a", "DEV-0001")) + "\n"
+        + json.dumps(_approval("apr_b", "DEV-0002", decision="merge")) + "\n"
+    )
+    agree_dir = repo / "runs" / "dev" / "tasks" / "DEV-0001"
+    agree_dir.mkdir(parents=True)
+    (agree_dir / "review-packet.json").write_text(
+        json.dumps(
+            {
+                "task_id": "DEV-0001",
+                "reviews": [{"role": "reviewer", "verdict": "approve"}],
+            }
+        )
+    )
+    (agree_dir / "decision.json").write_text(json.dumps({"approval_id": "apr_a"}))
+    disagree_dir = repo / "runs" / "dev" / "tasks" / "DEV-0002"
+    disagree_dir.mkdir(parents=True)
+    (disagree_dir / "review-packet.json").write_text(
+        json.dumps(
+            {
+                "task_id": "DEV-0002",
+                "reviews": [
+                    {"role": "reviewer", "verdict": "changes_requested"}
+                ],
+            }
+        )
+    )
+    (disagree_dir / "decision.json").write_text(json.dumps({"approval_id": "apr_b"}))
+    calibration = review_metrics(repo)["reviewer_calibration"]
+    assert calibration["samples"] == 2
+    assert calibration["agreement_rate"] == 0.5
 
 
 def test_release_dry_run_and_real(tmp_path):
