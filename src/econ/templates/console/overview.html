@@ -1,6 +1,30 @@
 {% extends "console/base.html" %}
 {% block content %}
     <h1>econ console</h1>
-    <p>Local console for the development pipeline.</p>
+    {% if not o.repo %}<p>No repository is configured for this console.</p>{% else %}
+    <p>Repository: <code>{{ o.repo }}</code></p>
+    {% if o.problems %}<section id="problems"><h2>Problems</h2><ul>{% for p in o.problems %}<li>{{ p }}</li>{% endfor %}</ul></section>{% endif %}
+    <section id="pause"><h2>Pause</h2>
+        {% if o.pause.paused %}<p>Paused: {{ o.pause.reason or "no reason recorded" }}</p>{% else %}<p>Running.</p>{% endif %}
+    </section>
+    <section id="lock"><h2>Daemon lock</h2>
+        {% if o.lock %}<p>Held by pid {{ o.lock.holder or "unknown" }} ({{ "stale" if o.lock.stale else "live" }}).</p><pre>{{ o.lock.payload }}</pre>{% else %}<p>Not held.</p>{% endif %}
+    </section>
+    <section id="budget"><h2>Budget today ({{ o.budget.date }})</h2>
+        <p>Spent ${{ "%.2f"|format(o.budget.spent) }} of ${{ "%.2f"|format(o.budget.daily) }}; remaining ${{ "%.2f"|format(o.budget.remaining) }}.</p>
+        {% if o.budget.stale %}<p>The budget file is from an earlier date, so it is reading as zero.</p>{% endif %}
+    </section>
+    <section id="queue"><h2>Ready queue</h2>
+        {% if o.queue %}<table><tr><th>id</th><th>title</th><th>priority</th><th>risk</th><th>created</th></tr>
+        {% for t in o.queue %}<tr><td>{{ t.id }}</td><td>{{ t.title }}</td><td>{{ t.priority }}</td><td>{{ t.risk }}</td><td>{{ t.created }}</td></tr>{% endfor %}
+        </table>{% else %}<p>No ready tasks.</p>{% endif %}
+    </section>
+    <section id="canaries"><h2>Canaries</h2><p>{{ o.canaries.passed }}/{{ o.canaries.total }} passed.</p></section>
+    <section id="outcomes"><h2>Last {{ o.outcomes|length }} outcomes</h2>
+        {% if o.outcomes %}<table><tr><th>task</th><th>status</th><th>risk</th><th>rounds</th><th>reason</th><th>cost (USD)</th></tr>
+        {% for r in o.outcomes %}<tr><td>{{ r.task_id }}</td><td>{{ r.status }}</td><td>{{ r.risk }}</td><td>{{ r.rounds }}</td><td>{{ r.reason }}</td><td>{{ r.cost_usd }}</td></tr>{% endfor %}
+        </table>{% else %}<p>No outcomes recorded.</p>{% endif %}
+    </section>
+    {% endif %}
     <p>The task board, run inspector, and authoring chat arrive in later contracts.</p>
 {% endblock %}
