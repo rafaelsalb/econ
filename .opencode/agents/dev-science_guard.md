@@ -2,7 +2,7 @@
 description: Guards the scientific contract, protected paths, lockbox, registry append-only
   rule, and determinism.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode-go/claude-haiku-5-5#high
 hidden: false
 steps: 32
 permissions:

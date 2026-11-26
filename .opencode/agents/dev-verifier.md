@@ -2,7 +2,7 @@
 description: Independent acceptance and regression verification on the patch, not
   the agent worktree.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode/claude-sonnet-5-5#high
 hidden: false
 steps: 40
 permissions:

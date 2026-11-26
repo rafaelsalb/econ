@@ -1,7 +1,7 @@
 ---
 description: Blind code review of the commit diff and test evidence. Cannot edit code.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode-go/claude-haiku-5-5#high
 hidden: false
 steps: 32
 permissions:

@@ -18,11 +18,20 @@ defaults:
   #     runtime: claude
   #     claude_model: haiku
   #     claude_effort: high
+  #
+  # Every role runs a Claude model: Haiku or Sonnet only. Two thirds run on
+  # the OpenCode runtime (opencode-go/claude-haiku-5-5, plus Sonnet via the
+  # `opencode` provider where the divergence rules require it); one third on
+  # the native Claude runtime (claude_model haiku/sonnet). Effort is
+  # proportional to the former non-Claude variant (max -> max, xhigh ->
+  # xhigh, high -> high/medium, null -> low). Budget control dominates:
+  # Haiku for the volume roles, Sonnet only where reasoning or model-family
+  # diversity pays for itself.
   runtime: opencode
-  model: opencode-go/deepseek-v4.1-flash
-  variant: max
+  model: opencode-go/claude-haiku-5-5
+  variant: high
   claude_model: haiku
-  claude_effort: high
+  claude_effort: medium
   mode: subagent
   hidden: false
   # Per-turn model-step cap. On the last step OpenCode removes tools and asks
@@ -49,8 +58,8 @@ agents:
     description: Software lead; turns a task contract into a plan and dispatches the team. Never edits code.
     prompt: config/prompts/dev/lead.md
     mode: primary
-    model: opencode-go/deepseek-v4.1-flash
-    variant: max
+    model: opencode-go/claude-haiku-5-5
+    variant: high
     steps: 40
     permissions:
       read: ["**"]
@@ -84,7 +93,11 @@ agents:
     description: Product manager; interviews the human, drafts and validates a proposed task contract, then hands off to the deterministic controller. Never edits code or merges.
     prompt: config/prompts/dev/pm.md
     mode: primary
-    model: opencode-go/deepseek-v4.1-flash
+    # The Claude runner is headless and cannot use the question tool; the PM's
+    # job is interviewing the human, so this role stays on the interactive
+    # OpenCode runtime (Claude Haiku via the opencode-go provider).
+    runtime: opencode
+    model: opencode-go/claude-haiku-5-5
     variant: max
     steps: 60
     permissions:
@@ -108,8 +121,13 @@ agents:
   architect:
     description: Design and impact analysis for risk 2 and 3 tasks; read-only except for the design artifact.
     prompt: config/prompts/dev/architect.md
-    model: opencode-go/deepseek-v4.1-flash
-    variant: max
+    # Design work for risk 2/3 is where a stronger Claude model pays for
+    # itself; medium effort tracks the former high variant.
+    runtime: claude
+    claude_model: sonnet
+    claude_effort: medium
+    model: opencode-go/claude-haiku-5-5
+    variant: high
     steps: 32
     permissions:
       read: ["**"]
@@ -122,13 +140,14 @@ agents:
   implementer:
     description: Writes the smallest code and test patch that satisfies the acceptance criteria.
     prompt: config/prompts/dev/implementer.md
-    # The pipeline runs the implementer on Claude Haiku at xhigh. The OpenCode
-    # selector remains populated for interactive sessions.
+    # The pipeline runs the implementer on Claude Haiku. The OpenCode
+    # selector remains populated for interactive sessions. Effort high
+    # (trimmed from xhigh) keeps the busiest role inside budget.
     runtime: claude
-    model: opencode-go/gpt-6-luna
+    model: opencode-go/claude-haiku-5-5
     variant: xhigh
     claude_model: haiku
-    claude_effort: xhigh
+    claude_effort: high
     steps: 60
     permissions:
       read: ["**"]
@@ -155,8 +174,8 @@ agents:
   reviewer:
     description: Blind code review of the commit diff and test evidence. Cannot edit code.
     prompt: config/prompts/dev/reviewer.md
-    model: opencode-go/deepseek-v4.1-flash
-    variant: max
+    model: opencode-go/claude-haiku-5-5
+    variant: high
     steps: 32
     permissions:
       read: ["**"]
@@ -171,8 +190,11 @@ agents:
   reviewer_alt:
     description: Second independent reviewer on a different model family, used for risk 2 auto-merges.
     prompt: config/prompts/dev/reviewer_alt.md
+    # Sonnet on the OpenCode runtime (the `opencode` provider is the Sonnet
+    # gateway; opencode-go carries Haiku only). Different family from the
+    # Haiku first reviewer; the policy pin in dev_policy.yaml must match.
     runtime: opencode
-    model: opencode-go/gpt-6-luna
+    model: opencode/claude-sonnet-5-5
     variant: xhigh
     steps: 32
     permissions:
@@ -189,11 +211,11 @@ agents:
     description: Independent acceptance and regression verification on the patch, not the agent worktree.
     prompt: config/prompts/dev/verifier.md
     # The verifier is the real second opinion for risk 0/1: careful and
-    # skeptical, on a different family from the implementer. The mechanical
-    # gates carry the actual verification authority.
-    runtime: opencode
-    model: opencode-go/deepseek-v4.1-flash
-    variant: max
+    # skeptical, on a different family from the implementer (Sonnet here vs
+    # the Claude Haiku implementer). The mechanical gates carry the actual
+    # verification authority.
+    model: opencode/claude-sonnet-5-5
+    variant: high
     steps: 40
     permissions:
       read: ["**"]
@@ -214,8 +236,9 @@ agents:
   science_guard:
     description: Guards the scientific contract, protected paths, lockbox, registry append-only rule, and determinism.
     prompt: config/prompts/dev/science_guard.md
-    model: opencode-go/deepseek-v4.1-flash
-    variant: max
+    runtime: claude
+    claude_model: haiku
+    claude_effort: high
     steps: 32
     permissions:
       read: ["**"]
@@ -232,8 +255,8 @@ agents:
   scribe:
     description: Documents approved changes; docs only, no code and no protected paths.
     prompt: config/prompts/dev/scribe.md
-    model: opencode-go/glm-5.3-flash
-    variant: null
+    model: opencode-go/claude-haiku-5-5
+    variant: low
     steps: 24
     permissions:
       read: ["**"]
@@ -247,8 +270,9 @@ agents:
   triage:
     description: Turns a GitHub issue into a runnable task contract and classifies risk.
     prompt: config/prompts/dev/triage.md
-    model: opencode-go/glm-5.3-flash
-    variant: null
+    runtime: opencode
+    model: opencode-go/claude-haiku-5-5
+    variant: low
     steps: 24
     permissions:
       read: ["**"]
@@ -260,8 +284,11 @@ agents:
   reproducer:
     description: Turns a bug report into a minimal failing test before implementation.
     prompt: config/prompts/dev/reproducer.md
-    model: opencode-go/deepseek-v4.1-flash
-    variant: max
+    runtime: claude
+    claude_model: haiku
+    claude_effort: medium
+    model: opencode-go/claude-haiku-5-5
+    variant: high
     steps: 36
     permissions:
       read: ["**"]

@@ -64,7 +64,7 @@ auto_merge:
     2: 2
     3: 2
   second_reviewer_runtime: opencode
-  second_reviewer_model: opencode-go/gpt-6-luna
+  second_reviewer_model: opencode/claude-sonnet-5-5
   # Merge-critical paths: a diff touching one forces human sign-off at merge
   # time regardless of tier or size. Blast radius beats diff size. Under the
   # risk-3 experiment this is advisory for risk-3 tasks; it still forces human

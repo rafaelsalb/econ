@@ -1,7 +1,7 @@
 ---
 description: Turns a bug report into a minimal failing test before implementation.
 mode: subagent
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode-go/claude-haiku-5-5#high
 hidden: false
 steps: 36
 permissions:

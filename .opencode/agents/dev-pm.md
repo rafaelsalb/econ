@@ -3,7 +3,7 @@ description: Product manager; interviews the human, drafts and validates a propo
   task contract, then hands off to the deterministic controller. Never edits code
   or merges.
 mode: primary
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode-go/claude-haiku-5-5#max
 hidden: false
 steps: 60
 permissions:

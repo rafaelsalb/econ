@@ -1,7 +1,7 @@
 ---
 description: Documents approved changes; docs only, no code and no protected paths.
 mode: subagent
-model: opencode-go/glm-5.3-flash
+model: opencode-go/claude-haiku-5-5#low
 hidden: false
 steps: 24
 permissions:

@@ -2,7 +2,7 @@
 description: Writes the smallest code and test patch that satisfies the acceptance
   criteria.
 mode: subagent
-model: opencode-go/gpt-6-luna#xhigh
+model: opencode-go/claude-haiku-5-5#xhigh
 hidden: false
 steps: 60
 permissions:

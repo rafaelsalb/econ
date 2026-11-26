@@ -1,7 +1,7 @@
 ---
 description: Turns a GitHub issue into a runnable task contract and classifies risk.
 mode: subagent
-model: opencode-go/glm-5.3-flash
+model: opencode-go/claude-haiku-5-5#low
 hidden: false
 steps: 24
 permissions:

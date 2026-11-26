@@ -2,7 +2,7 @@
 description: Software lead; turns a task contract into a plan and dispatches the team.
   Never edits code.
 mode: primary
-model: opencode-go/deepseek-v4.1-flash#max
+model: opencode-go/claude-haiku-5-5#high
 hidden: false
 steps: 40
 permissions:
