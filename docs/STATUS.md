@@ -233,6 +233,14 @@ unchanged.
 
 ## Next
 
+**Lockbox status.** The lockbox has been read (opened once, 2026-11-24). Some
+v1.1 card ideas are lockbox-informed: the Monetarist P-star revision below is
+motivated directly by the lockbox result. Which other v1.1 items were shaped by
+it is not recorded here. Because the lockbox has been read, it cannot serve as a
+clean out-of-sample test for these v1.1 ideas; a lockbox score on a v1.1 card is
+a diagnostic, not a verdict. A clean test needs data that neither the v1.1
+design nor the lockbox has touched, pre-registered before estimation.
+
 - v1.1 New Keynesian card: real-time gap, lower/estimated `r*`, FX only if
   identified, shock-based Taylor-principle test, episode-level value added.
 - v1.1 Monetarist: pre-register a two-regime P-star (or drop the sign

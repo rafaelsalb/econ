@@ -22,10 +22,12 @@ visible.
 |---|---|---|
 | Estimation | Expanding from 2005-01 (series-dependent) | Model fitting |
 | Validation | 2010-01..2019-12 | Critic loop, model selection |
-| Lockbox | 2020-01..2026-10 | Final evaluation only, sealed |
+| Lockbox | 2020-01..2026-10 | Final evaluation only; read once (2026-11-24) |
 
 The validation window contains 120 monthly origins. The lockbox is not used by
-the loop, the report, or any model-selection decision.
+the loop, the report, or any model-selection decision. It has been read, and
+some v1.1 card ideas are lockbox-informed (see `docs/STATUS.md`, Next). It
+therefore cannot serve as a clean out-of-sample test for v1.1.
 
 ## Benchmarks
 
@@ -273,7 +275,8 @@ same `run_id`. The curated data manifest records the parquet hash.
 - Pseudo-vintages remove publication-timing look-ahead but not revision
   look-ahead.
 - Validation targets are purged at the window end; the lockbox was opened
-  exactly once and is sealed.
+  exactly once and remains sealed. It has been read, so it is not a clean
+  out-of-sample test for v1.1 card ideas, which are partly lockbox-informed.
 - Equation-by-equation OLS ignores simultaneity.
 - The HP gap is two-sided within the estimation sample and is re-estimated at
   each origin; endpoint estimates are biased. It is not a true one-sided
