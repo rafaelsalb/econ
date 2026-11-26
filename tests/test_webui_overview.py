@@ -82,6 +82,14 @@ def test_bad_task_files_are_reported_on_the_page_not_raised(tmp_path):
     assert "<td>DEV-0011</td>" not in page
 
 
+def test_ready_dir_task_with_another_status_is_reported_and_not_queued(tmp_path):
+    repo = make_repo(tmp_path)
+    write_task(repo, "DEV-0014", status="done").rename(repo / "tasks" / "ready" / "DEV-0014.yaml")
+    page = _page(repo)
+    assert "DEV-0014.yaml" in page and "does not belong in tasks/ready/" in page
+    assert "<td>DEV-0014</td>" not in page
+
+
 def test_unreadable_policy_is_reported_and_page_still_renders(tmp_path):
     repo = make_repo(tmp_path)
     write_file(repo, "config/dev_policy.yaml", "budget: [1, 2]\n")

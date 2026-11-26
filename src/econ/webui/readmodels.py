@@ -100,6 +100,8 @@ def validate_task_files(repo: Path, policy: DevPolicy) -> tuple[list[Task], list
         else:
             if found:
                 problems.append(f"{path.name}: {'; '.join(found)}")
+            elif task.status != "ready":  # TaskStore.load_path enforces the same rule
+                problems.append(f"{path.name}: status {task.status!r} does not belong in tasks/ready/")
             else:
                 tasks.append(task)
     return tasks, problems
