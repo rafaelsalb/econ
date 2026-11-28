@@ -37,7 +37,32 @@ class Panel:
             and (self.obs["release_date"] >= self.obs["period_end"]).all()
         )
 
+    def has_reference_years(self, series_id: str) -> bool:
+        """Several values per survey date, one for each reference year."""
+        if "extra" not in self.obs:
+            return False
+        extra = self.obs.loc[self.obs["series_id"] == series_id, "extra"]
+        return extra.fillna("").astype(str).str.strip().replace("", None).nunique() > 1
+
+    def latest_by_year(self, series_id: str) -> tuple[pd.Timestamp, dict[int, float]]:
+        """The newest visible survey of an annual series, by reference year."""
+        g = self.obs[self.obs["series_id"] == series_id]
+        if g.empty:
+            raise KeyError(f"series {series_id} not available at {self.origin}")
+        survey = g["ref_date"].max()
+        g = g[g["ref_date"] == survey].sort_values("vintage_date")
+        values = {
+            int(float(extra)): float(value)
+            for extra, value in zip(g["extra"], g["value"])
+            if str(extra).strip() not in {"", "nan"}
+        }
+        return pd.Timestamp(survey), values
+
     def _raw(self, series_id: str) -> pd.DataFrame:
+        if self.has_reference_years(series_id):
+            raise ValueError(
+                f"{series_id} has one value per reference year; use latest_by_year"
+            )
         if series_id not in self._cache:
             g = self.obs[self.obs["series_id"] == series_id]
             if g.empty:

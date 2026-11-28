@@ -219,9 +219,16 @@ def create_app() -> FastAPI:
         series_list = []
         for series_id, spec in catalog.items():
             try:
-                latest_period, latest_value = panel.latest(series_id)
-                period_text = str(latest_period)
-                value_text = _display_value(latest_value)
+                if panel.has_reference_years(series_id):
+                    survey, by_year = panel.latest_by_year(series_id)
+                    period_text = str(survey.date())
+                    value_text = ", ".join(
+                        f"{year}: {_display_value(v)}" for year, v in sorted(by_year.items())
+                    )
+                else:
+                    latest_period, latest_value = panel.latest(series_id)
+                    period_text = str(latest_period)
+                    value_text = _display_value(latest_value)
             except KeyError:
                 period_text = value_text = "—"
             series_list.append(
@@ -236,15 +243,22 @@ def create_app() -> FastAPI:
 
         selected_spec = catalog[series]
         try:
-            history_series = (
-                panel.quarterly(series)
-                if selected_spec.freq == "Q"
-                else panel.monthly(series)
-            )
-            history = [
-                {"period": str(period), "value": _display_value(value)}
-                for period, value in history_series.items()
-            ]
+            if panel.has_reference_years(series):
+                _, by_year = panel.latest_by_year(series)
+                history = [
+                    {"period": f"reference year {year}", "value": _display_value(v)}
+                    for year, v in sorted(by_year.items())
+                ]
+            else:
+                history_series = (
+                    panel.quarterly(series)
+                    if selected_spec.freq == "Q"
+                    else panel.monthly(series)
+                )
+                history = [
+                    {"period": str(period), "value": _display_value(value)}
+                    for period, value in history_series.items()
+                ]
         except KeyError:
             history = []
 
