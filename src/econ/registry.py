@@ -189,6 +189,15 @@ def read_forecasts() -> pd.DataFrame:
     return df
 
 
+def run_manifests() -> dict[str, dict]:
+    """Ledger entries by run id; the last line wins for a repeated id."""
+    path = config.REGISTRY / "runs.jsonl"
+    if not path.exists():
+        return {}
+    entries = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return {entry["run_id"]: entry for entry in entries}
+
+
 def read_manifest(run_id: str) -> dict:
     path = config.RUNS / run_id / "manifest.json"
     return json.loads(path.read_text())

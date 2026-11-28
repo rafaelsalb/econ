@@ -14,7 +14,7 @@ import pandas as pd
 from . import config
 from .evaluate import attach_realized, evaluate
 from .ingest import load_observations
-from .registry import read_forecasts
+from .registry import read_forecasts, run_manifests
 
 SCHOOLS = ["new_keynesian", "monetarist", "fiscal_ftpl", "pk_sfc"]
 BENCHMARKS = [
@@ -35,17 +35,61 @@ ENSEMBLE_IDS = [
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
 
 
-def latest_per_model(df: pd.DataFrame, until: date | None = None) -> pd.DataFrame:
-    """Rows of each model's most recently produced run.
+def terminal_variants() -> dict[str, str]:
+    """The variant each school's decision file names as terminal."""
+    out = {}
+    for model_id in SCHOOLS:
+        path = config.SPECS / f"{model_id}.decision.json"
+        if path.exists():
+            terminal = json.loads(path.read_text()).get("terminal") or {}
+            out[model_id] = terminal.get("variant", "R1")
+    return out
 
-    `until` is applied before choosing the run: otherwise a newer run that lies
-    wholly after the evaluation window (the lockbox) wins and then filters away.
+
+def _is_official(manifest: dict | None, model_id: str, until: date, variant: str | None) -> bool:
+    """Full window ending at `until`, the terminal variant, no other overrides."""
+    if manifest is None:  # nothing in the ledger to judge it by
+        return True
+    run = manifest.get("config", {})
+    lockbox = until >= date.fromisoformat(config.LOCKBOX_START)
+    start = config.LOCKBOX_START if lockbox else config.VALIDATION_START
+    if run.get("start") != start or run.get("end") != str(until):
+        return False
+    kwargs = dict((run.get("model_kwargs") or {}).get(model_id, {}))
+    ran = kwargs.pop("variant", "R1")
+    # The lockbox ran every model with its defaults, whatever the loop chose.
+    return not kwargs and (variant is None or lockbox or ran == variant)
+
+
+def latest_per_model(
+    df: pd.DataFrame,
+    until: date | None = None,
+    *,
+    manifests: dict[str, dict] | None = None,
+    variants: dict[str, str] | None = None,
+) -> pd.DataFrame:
+    """Rows of each model's official run.
+
+    With `until`, a run counts only if it covers the whole window ending there
+    and ran the variant named in the model's decision file; the newest such run
+    wins. Rows after `until` are dropped before choosing, or a lockbox run would
+    win and then filter away.
     """
     if until is not None and not df.empty:
         df = df[pd.to_datetime(df["ref_date"]).dt.date <= until]
     if df.empty:
         return df
     meta = df[["model_id", "run_id", "produced_at"]].drop_duplicates().copy()
+    if until is not None:
+        manifests = run_manifests() if manifests is None else manifests
+        variants = terminal_variants() if variants is None else variants
+        keep = [
+            _is_official(manifests.get(run_id), model_id, until, variants.get(model_id))
+            for model_id, run_id in zip(meta["model_id"], meta["run_id"])
+        ]
+        meta = meta[keep]
+        if meta.empty:
+            return df.iloc[0:0]
     meta["produced_at"] = pd.to_datetime(meta["produced_at"])
     idx = meta.groupby("model_id")["produced_at"].idxmax()
     pairs = meta.loc[idx, ["model_id", "run_id"]]

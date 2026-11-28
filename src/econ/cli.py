@@ -94,6 +94,8 @@ def cmd_score(args) -> None:
         fc = fc[fc["run_id"] == args.run_id]
     else:
         fc = latest_per_model(fc, until=validation_end)
+    for model_id, run_id in sorted(set(zip(fc["model_id"], fc["run_id"]))):
+        print(f"scoring {model_id} from run {run_id}")
     obs = load_observations()
     metrics = evaluate(fc, obs, validation_end=validation_end)
     episodes = episode_metrics(fc, obs, validation_end=validation_end)
