@@ -4,6 +4,24 @@ Status as of 2026-11-24. All four phases are complete. No school model passed
 its pre-registered validation gate; the one-time lockbox is sealed; the final
 report is reproducible from the registry and the evaluator.
 
+## Re-validation, 2026-11-28
+
+The corrections in `docs/remediation/` changed the data hash, several models and
+the gate rules. Validation was re-run once. All four schools remain `REJECTED`;
+see `specs/history/README.md` for what changed.
+
+| Model | Run | Rows / failures |
+|---|---|---:|
+| Benchmarks | `417ee81620278cf8` | 120 origins, 0 failures |
+| New Keynesian | `7fe5d2e5fe50c443` | 8,550 / 0 |
+| Monetarist | `af3322074ffe1aae` | 8,550 / 0 |
+| Fiscal/FTPL | `dbdfdeea24133136` | 8,550 / 0 |
+| PK-SFC | `b31648f785642881` | 7,975 / 23 |
+
+Data hash `b6fcca274e487cabb7565d4e88fbd7bc9c1b1865fa09956a4416dcd61877a595`.
+The lockbox was not re-run and cannot be: its results predate these corrections.
+**The sections below describe the 2026-11-24 state and are kept as history.**
+
 ## Phase overview
 
 | Phase | State | Evidence |

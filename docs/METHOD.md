@@ -92,21 +92,14 @@ rung runs twice; the loop stops and says why.
 **Monetarist.** A money-demand equation, a P-star price gap, and a six-variable
 Bayesian VAR in [IPCA, M2 growth, credit growth, IBC-Br growth, Selic, FX
 growth]. The school's claim is that money and credit growth carry information
-about inflation beyond the gap and the policy rate. The validation P-star gap
-coefficient is negative, so the model is rejected; on the one-time lockbox it is
-the best single model on IPCA h=12.
-
-**Sign convention.** SGS 5793 is a borrowing requirement: positive is a
-deficit. Both fiscal models use the primary **surplus** (positive is a surplus),
-obtained in one place (`models.phase2_common.primary_surplus`). Annual rates are
-compounded to the step's frequency in the debt identity. Corrected 2026-11-28
-(cards 1.0.1); the lockbox results for FTPL and PK-SFC keep the earlier errors.
+about inflation beyond the gap and the policy rate. On validation it loses to
+the Focus consensus at both core horizons and is rejected.
 
 **Fiscal/FTPL.** A fiscal reaction function, a debt identity, a
 fiscal-augmented inflation equation, an activity equation, and a policy rule
-with a debt term. The estimated fiscal reaction is positive (a Ricardian
-regime), and the debt and primary-balance inflation coefficients have the wrong
-signs; the FTPL mechanism is rejected in this sample.
+with a debt term. The primary surplus falls as debt rises (non-Ricardian), but
+the debt coefficient in the inflation equation has the wrong sign and the model
+loses to Focus; it is rejected.
 
 **Post-Keynesian SFC.** An SFC-lite block: behavioral consumption, investment,
 government, export and import equations; the GDP expenditure identity; a
@@ -210,27 +203,22 @@ Terminal states: `PASS`, `PASS_WITH_LIMITATIONS`, `REJECTED`, `UNESTIMABLE`,
 
 ## Validation result (New Keynesian, R1, purged)
 
+Re-validated 2026-11-28; earlier cards, decisions and the reasons for the
+revision are in `specs/history/`.
+
 | Target | h | n | Theil U | MZ p(b=1) | Focus ratio | DM vs Focus p |
 |---|---:|---:|---:|---:|---:|---:|
-| IPCA 12m | 6 | 114 | 0.516 | 0.849 | 1.114 | 0.029 |
-| IPCA 12m | 12 | 108 | 0.463 | 0.530 | 0.994 | 0.954 |
-| Selic | 12 | 108 | 0.935 | 0.498 | 1.328 | 0.013 |
-| GDP q/q | 1 | 117 | 1.136 | ~0 | 1.534 | ~0 |
-| GDP q/q | 4 | 108 | 0.935 | ~0 | 1.210 | 0.010 |
+| IPCA 12m | 6 | 114 | 0.515 | 0.862 | 1.113 | 0.030 |
+| IPCA 12m | 12 | 108 | 0.462 | 0.505 | 0.992 | 0.943 |
+| Selic | 12 | 108 | 0.927 | 0.621 | 1.317 | 0.013 |
+| GDP q/q | 1 | 117 | 1.152 | 0.003 | 1.527 | 0.061 |
+| GDP q/q | 4 | 108 | 0.918 | 0.037 | 1.197 | 0.164 |
 
-Mean rank across the three school cells: 1.67. Focus: 1.2. GDP is a satellite
-and is excluded from the school's rank.
-
-The terminal state is `REJECTED` at R1. Three high-severity defects fired:
-
-1. NKPC output-gap coefficient 0.0073, t = 1.15; the card's refutation test
-   requires |t| >= 1.65.
-2. FX pass-through coefficient -0.0006; the declared sign is positive.
-3. IPCA h=6 is significantly worse than Focus (ratio 1.114, DM p = 0.029).
-
-The R2/R3 ladder was not reached because no rung targets a structural
-refutation. The first PASS_WITH_LIMITATIONS was withdrawn after the independent
-review in `runs/loop/new_keynesian/external_review.md`.
+The terminal state is `REJECTED` at R1, run `7fe5d2e5fe50c443`. Four
+high-severity defects fired: the NKPC output-gap coefficient is insignificant,
+FX pass-through is non-positive, IPCA h=6 is significantly worse than Focus, and
+there is no value added over Focus. No ladder rung targets a structural
+refutation, so R2/R3 were not reached.
 
 ### All-school mean rank (validation)
 
@@ -239,13 +227,13 @@ review in `runs/loop/new_keynesian/external_review.md`.
 | Focus consensus | 1.20 |
 | New Keynesian | 1.67 (3 cells) |
 | AR | 4.00 |
-| IBC-Br bridge | 4.50 |
-| BVAR | 5.20 |
+| BVAR | 4.60 |
+| IBC-Br bridge | 5.00 (2 cells) |
 | Monetarist | 5.33 |
 | Seasonal naive | 6.20 |
 | PK-SFC | 6.25 (4 cells) |
-| Random walk | 6.60 |
-| Fiscal/FTPL | 9.00 |
+| Random walk | 7.00 |
+| Fiscal/FTPL | 8.33 |
 
 All four schools are `REJECTED`; the full table is `eval/scoreboard.csv`.
 

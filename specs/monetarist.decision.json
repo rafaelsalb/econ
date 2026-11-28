@@ -10,10 +10,10 @@
     {
       "round": 1,
       "variant": "R1",
-      "run_id": "8ab354e552e0c374",
+      "run_id": "af3322074ffe1aae",
       "status": "REJECTED",
       "reason": "high-severity defects remain",
-      "n_high": 3,
+      "n_high": 4,
       "n_medium": 4,
       "defect_codes": [
         "D4",
@@ -26,36 +26,57 @@
     "reason": "high-severity defects remain",
     "blocking": [
       {
-        "code": "D4",
-        "severity": "high",
-        "message": "Severe multicollinearity in money_demand (cond=1936.8)",
-        "evidence": {
-          "equation": "money_demand",
-          "condition": 1936.7773529887386
-        },
-        "owner": "modeler"
-      },
-      {
         "code": "D5",
         "severity": "high",
-        "message": "ipca_12m h=6 does not improve on the Focus consensus (RMSE ratio 1.345, DM p=0.000)",
+        "message": "ipca_12m h=6 does not improve on the Focus consensus (RMSE ratio 1.372, DM p=0.000)",
         "evidence": {
           "target": "ipca_12m",
           "horizon": 6,
-          "focus_ratio": 1.345106984089765,
-          "dm_focus_p": 1.0434645170143142e-05
+          "rule": "core",
+          "focus_ratio": 1.371881394281241,
+          "dm_focus_p": 1.4863270154652497e-06
         },
         "owner": "modeler"
       },
       {
         "code": "D5",
         "severity": "high",
-        "message": "ipca_12m h=12 does not improve on the Focus consensus (RMSE ratio 1.217, DM p=0.037)",
+        "message": "ipca_12m h=12 fails Mincer-Zarnowitz calibration (p=0.0374)",
         "evidence": {
           "target": "ipca_12m",
           "horizon": 12,
-          "focus_ratio": 1.2172289570346873,
-          "dm_focus_p": 0.03654283825743443
+          "rule": "core",
+          "mz_p": 0.03742828937465476
+        },
+        "owner": "modeler"
+      },
+      {
+        "code": "D5",
+        "severity": "high",
+        "message": "ipca_12m h=12 does not improve on the Focus consensus (RMSE ratio 1.229, DM p=0.061)",
+        "evidence": {
+          "target": "ipca_12m",
+          "horizon": 12,
+          "rule": "core",
+          "focus_ratio": 1.2287153272415305,
+          "dm_focus_p": 0.06123760878863771
+        },
+        "owner": "modeler"
+      },
+      {
+        "code": "D5",
+        "severity": "high",
+        "message": "No value added over the Focus consensus at a core horizon or validation episode",
+        "evidence": {
+          "target": "ipca_12m",
+          "horizon": 12,
+          "rule": "core",
+          "focus_ratios": {
+            "ipca_12m h=6 validation": 1.3719,
+            "ipca_12m h=6 recession_2015_16": 1.2149,
+            "ipca_12m h=12 validation": 1.2287,
+            "ipca_12m h=12 recession_2015_16": 1.1513
+          }
         },
         "owner": "modeler"
       }
@@ -63,6 +84,6 @@
     "next": null,
     "round": 1,
     "variant": "R1",
-    "run_id": "8ab354e552e0c374"
+    "run_id": "af3322074ffe1aae"
   }
 }
