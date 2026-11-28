@@ -154,10 +154,11 @@ class MinnesotaBVAR:
             yi = Y[:, i]
             a = np.column_stack([np.ones(len(yi) - 1), yi[:-1]])
             b, *_ = np.linalg.lstsq(a, yi[1:], rcond=None)
-            s[i] = max(float(np.std(yi[1:] - a @ b)), 1e-4)
-        sd = np.maximum(np.std(Y, axis=0), 1e-4)
+            s[i] = max(float(np.std(yi[1:] - a @ b)), 1e-12)
+        sd = np.maximum(np.std(Y, axis=0), 1e-12)
 
         B = np.zeros((n, k))
+        XtX = X.T @ X
         for i in range(n):
             b_prior = np.zeros(k)
             v_prior = np.zeros(k)
@@ -167,11 +168,15 @@ class MinnesotaBVAR:
                     if i == j and l == 1:
                         b_prior[idx] = self.delta
                     v_prior[idx] = (lam * s[i] / (l * sd[j])) ** 2
-            v_prior[0] = 1e6
+            # Loose, in the equation's own units.
+            v_prior[0] = (1e3 * s[i]) ** 2
             Vi = np.diag(1.0 / v_prior)
-            XtX = X.T @ X
-            Vpost = np.linalg.inv(XtX + Vi)
-            B[i] = Vpost @ (X.T @ Yy[:, i] + Vi @ b_prior)
+            # The prior variance carries s_i, so the likelihood must too.
+            precision = XtX / s[i] ** 2 + Vi
+            moment = X.T @ Yy[:, i] / s[i] ** 2 + Vi @ b_prior
+            # Solve on a unit-diagonal system so units do not cost precision.
+            d = 1.0 / np.sqrt(np.diag(precision))
+            B[i] = d * np.linalg.solve(precision * np.outer(d, d), moment * d)
 
         resid = Yy - X @ B.T
         Sigma = (resid.T @ resid) / max(len(Yy) - k, 1)
@@ -193,11 +198,14 @@ class MinnesotaBVAR:
         lam = self.lam
         for _ in range(4):
             B, Sigma = self._fit_once(Y, lam)
-            if self._stable(B):
+            self.stable = bool(self._stable(B))
+            if self.stable:
                 break
             lam *= 0.5
         self.B = B
         self.Sigma = Sigma
+        # The last tighter prior's lambda, or the unused next one if unstable;
+        # an unstable system is kept and flagged in `stable`.
         self.lam_used = lam
         return self
 

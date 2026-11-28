@@ -102,7 +102,7 @@ class Monetarist:
             equations={"money_demand": fit.money, "pstar_inflation": fit.pstar},
             sample=fit.Y,
             extra={
-                "bvar_stable": bool(fit.bvar._stable(fit.bvar.B)),
+                "bvar_stable": fit.bvar.stable,
                 "bvar_lambda": float(fit.bvar.lam_used),
                 "price_gap_last": float(fit.price_gap.dropna().iloc[-1]),
             },

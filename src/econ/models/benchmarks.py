@@ -189,6 +189,9 @@ class BVARBenchmark:
 
         spath = fc_m[2]
         rows += selic_rows(spath, panel.origin, float(selic.iloc[-1]))
+        if not (bvar_m.stable and bvar_q.stable):
+            for row in rows:
+                row.notes = "unstable_bvar"
         return validate_rows(rows, self.model_id)
 
 

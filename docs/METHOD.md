@@ -45,6 +45,10 @@ current-year and next-year annual medians, using realised year-to-date inflation
 to back out the required rate for the remaining months. GDP and Selic paths are
 built from the corresponding annual medians.
 
+The Minnesota prior (`lambda=0.2`, own first lag 0.5) divides each equation's
+data by its error variance, so forecasts do not depend on units (corrected
+2026-11-28). A system still unstable after tightening is kept and flagged.
+
 ## New Keynesian QPM
 
 The full contract is in `specs/new_keynesian.yaml`. The estimated block is:
