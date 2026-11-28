@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from .config import REGISTRY, load_catalog
+from .config import OBSERVATIONS, REGISTRY, load_catalog
 from .ingest import load_observations
 from .registry import read_forecasts
 from .vintage import Panel
@@ -154,8 +154,39 @@ def _forecast_svg(forecasts: pd.DataFrame) -> str:
     return "".join(svg_parts)
 
 
+def _stamp(paths: list[Path]) -> tuple:
+    out = []
+    for path in paths:
+        if path.exists():
+            info = path.stat()
+            out.append((str(path), info.st_mtime_ns, info.st_size))
+    return tuple(out)
+
+
+class _FileCache:
+    """One loaded value, rebuilt when the files behind it change."""
+
+    def __init__(self) -> None:
+        self._stamp: tuple | None = None
+        self._value: pd.DataFrame | None = None
+
+    def get(self, paths: list[Path], load) -> pd.DataFrame:
+        stamp = _stamp(paths)
+        if self._value is None or stamp != self._stamp:
+            self._value, self._stamp = load(), stamp
+        return self._value
+
+
 def create_app() -> FastAPI:
     web_app = FastAPI(title="Brazil macro data")
+    observations_cache, forecasts_cache = _FileCache(), _FileCache()
+
+    def cached_forecasts() -> pd.DataFrame:
+        parts = sorted((REGISTRY / "forecasts").glob("run_id=*/part.parquet"))
+        return forecasts_cache.get(
+            [*parts, REGISTRY / "runs.jsonl"],
+            lambda: _latest_forecasts(read_forecasts()),
+        )
 
     @web_app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> HTMLResponse:
@@ -167,7 +198,7 @@ def create_app() -> FastAPI:
     def forecasts_view(
         request: Request, model: str | None = None, target: str | None = None
     ) -> HTMLResponse:
-        forecasts = _latest_forecasts(read_forecasts())
+        forecasts = cached_forecasts()
         models = list(dict.fromkeys(forecasts["model_id"].dropna().tolist()))
         targets = list(dict.fromkeys(forecasts["target"].dropna().tolist()))
         selected_model = model if model in models else (models[0] if models else None)
@@ -200,7 +231,7 @@ def create_app() -> FastAPI:
         if origin is not None:
             as_of = _parse_origin(origin)
 
-        observations = load_observations()
+        observations = observations_cache.get([OBSERVATIONS], load_observations)
         if origin is None:
             if observations.empty:
                 raise HTTPException(status_code=400, detail="no curated observations")

@@ -31,3 +31,9 @@ No cache exists. The cost was not timed.
 ## Constraints
 
 - Routes stay read-only.
+
+## Resolution
+
+Both loads are cached per app, keyed on path, modification time and size.
+Mean of five requests: `/forecasts` 1.24 s before, 0.03 s after; `/data` 0.37 s
+before, 0.36 s after. The rest of `/data` is the as-of view, not file reading.
