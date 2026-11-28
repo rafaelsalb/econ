@@ -207,18 +207,24 @@ class Worktree:
 
     def changed_files(self, base: str | None = None) -> list[str]:
         base = base or self.base
-        out = git(["diff", "--name-only", f"{base}..HEAD"], self.path).stdout
-        return [line.strip() for line in out.splitlines() if line.strip()]
+        # A rename must list both paths, or moving a file out of a protected or
+        # out-of-scope location goes unseen. -z keeps non-ASCII names unquoted.
+        out = git(
+            ["diff", "--name-only", "--no-renames", "-z", f"{base}..HEAD"], self.path
+        ).stdout
+        return [path for path in out.split("\0") if path]
 
     def diff(self, base: str | None = None, *, binary: bool = True) -> str:
         base = base or self.base
-        args = ["diff", "--binary" if binary else "", f"{base}..HEAD"]
-        args = [a for a in args if a]
+        # The review packet parses paths back out of this patch.
+        args = ["-c", "core.quotepath=false", "diff", "--no-renames"]
+        args += ["--binary"] if binary else []
+        args.append(f"{base}..HEAD")
         return git(args, self.path).stdout
 
     def diff_numstat(self, base: str | None = None) -> tuple[int, int]:
         base = base or self.base
-        out = git(["diff", "--numstat", f"{base}..HEAD"], self.path).stdout
+        out = git(["diff", "--numstat", "--no-renames", f"{base}..HEAD"], self.path).stdout
         added = deleted = 0
         for line in out.splitlines():
             parts = line.split("\t")

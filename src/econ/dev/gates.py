@@ -440,14 +440,21 @@ class GateRunner:
 
     def gate_registry_append_only(self) -> GateResult:
         proc = git(
-            ["diff", "--name-status", f"{self.base}..HEAD", "--", "registry"],
+            [
+                "diff",
+                "--name-status",
+                "--no-renames",
+                f"{self.base}..HEAD",
+                "--",
+                "registry",
+            ],
             self.worktree.path,
             check=False,
         )
         bad = []
         for line in proc.stdout.splitlines():
             parts = line.split("\t")
-            if len(parts) >= 2 and parts[0] in {"M", "D", "R", "C"}:
+            if len(parts) >= 2 and parts[0] != "A":
                 bad.append(line)
         return GateResult(
             "registry_append_only",
@@ -466,7 +473,13 @@ class GateRunner:
         if self.task.risk < self.policy.gates.require_tests_for_risk:
             return GateResult("red_green", True, "not required at this risk")
         changed = self.changed_files()
-        test_files = [p for p in changed if p.startswith("tests/")]
+        # Only paths that survive the patch: removed or moved-from files are not
+        # new tests, and running both ends of a move collides in pytest.
+        test_files = [
+            p
+            for p in changed
+            if p.startswith("tests/") and (self.worktree.path / p).exists()
+        ]
         if not test_files:
             return GateResult(
                 "red_green",
@@ -485,8 +498,6 @@ class GateRunner:
             for relative in test_files:
                 source = self.worktree.path / relative
                 target = base_wt / relative
-                if not source.exists():
-                    continue
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
             argv = [*shlex.split(self.policy.gates.full_test_command), *test_files]
