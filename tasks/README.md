@@ -66,6 +66,15 @@ Gates fail closed when bubblewrap or unprivileged user namespaces are missing.
 To opt out, set `gates.isolation: none` in `config/dev_policy.yaml` or export
 `ECON_GATE_ISOLATION=none`; credentials stay stripped either way.
 
+## Red/green and coverage
+
+Red means at least one test fails (pytest exit 1). Collection, import, syntax
+and usage errors do not count. So that a missing name cannot stand in for a
+failing assertion, the base tree is first given the patch's new names without
+their implementation (`src/econ/dev/stubs.py`): new functions raise
+`NotImplementedError` and a new module's literals are `None`. A test that only imports something new passes there and
+is rejected. A risk-2 run with no coverage report needs human review.
+
 ## Publishing from CI
 
 No workflow runs `git push`. The scheduled jobs call `econ dev publish`, which

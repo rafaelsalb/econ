@@ -16,6 +16,7 @@ from .artifacts import RunArtifacts, sha256_file, tail, utcnow
 from .models import Task
 from .paths import matches_any, scope_violations
 from .policy import DevPolicy, protected_hits
+from .stubs import stub_source
 from .workspace import Worktree, gate_env, git, rev_parse
 
 
@@ -526,16 +527,23 @@ class GateRunner:
                 target = base_wt / relative
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(source, target)
+            self._stub_new_names(base_wt, changed)
             argv = [*shlex.split(self.policy.gates.full_test_command), *test_files]
             argv = argv[: -len(test_files)] + ["-q", *test_files]
             proc = self._run_isolated(argv, base_wt)
-            ok = proc.returncode != 0
+            # Exit 1 is a failed test. Collection, usage and internal errors
+            # (2-5) say nothing about behaviour.
+            ok = proc.returncode == 1
+            if ok:
+                detail = "new tests fail on the base commit"
+            elif proc.returncode == 0:
+                detail = "new tests pass on the base commit; they prove nothing"
+            else:
+                detail = f"no test failed on the base commit (pytest exit {proc.returncode})"
             return GateResult(
                 "red_green",
                 ok,
-                "new tests fail on the base commit"
-                if ok
-                else "new tests pass on the base commit; they prove nothing",
+                detail,
                 evidence={
                     "tests": test_files,
                     "base_exit_code": proc.returncode,
@@ -554,6 +562,21 @@ class GateRunner:
                 check=False,
             )
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def _stub_new_names(self, base_wt: Path, changed: list[str]) -> None:
+        for relative in changed:
+            patched = self.worktree.path / relative
+            if not (relative.startswith("src/") and relative.endswith(".py")):
+                continue
+            if not patched.exists():
+                continue
+            target = base_wt / relative
+            source = stub_source(
+                target.read_text() if target.exists() else None, patched.read_text()
+            )
+            if source is not None:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(source)
 
     def gate_no_forbidden_paths(self) -> GateResult:
         changed = self.changed_files()
@@ -607,10 +630,11 @@ class GateRunner:
                 if not report_path.exists():
                     return GateResult(
                         "coverage_delta",
-                        True,
+                        False,
                         f"coverage report unavailable (exit {proc.returncode}); "
                         "is pytest-cov installed?",
                         blocking=False,
+                        human_required=True,
                         evidence={"sources": sources, "stderr_tail": tail(proc.stderr)},
                     )
                 reports[label] = json.loads(report_path.read_text())
