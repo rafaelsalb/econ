@@ -11,11 +11,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from . import isolation
 from .artifacts import RunArtifacts, sha256_file, tail, utcnow
 from .models import Task
 from .paths import matches_any, scope_violations
 from .policy import DevPolicy, protected_hits
-from .workspace import Worktree, command_env, git, rev_parse
+from .workspace import Worktree, gate_env, git, rev_parse
 
 
 @dataclass
@@ -166,6 +167,35 @@ class GateRunner:
         return self.task.risk == 3 and self.policy.auto_merge.allows_risk_3
 
     # -- command execution -------------------------------------------------
+    def _run_isolated(
+        self,
+        argv: list[str],
+        cwd: Path,
+        *,
+        timeout: int | None = None,
+        writable: list[Path] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        """Run agent-written code: scrubbed environment, sandboxed filesystem."""
+        env = gate_env(self.repo, cwd)
+        with tempfile.TemporaryDirectory(prefix="econ-gate-") as scratch:
+            wrapped = isolation.wrap(
+                argv,
+                repo=self.repo,
+                cwd=cwd,
+                writable=[cwd, *(writable or [])],
+                mode=self.policy.gates.isolation,
+                scratch=Path(scratch),
+            )
+            return subprocess.run(
+                wrapped,
+                cwd=cwd,
+                capture_output=True,
+                text=True,
+                timeout=timeout or self.policy.gates.timeout_s,
+                env=env,
+                check=False,
+            )
+
     def _command(self, command: str, *, timeout: int | None = None) -> CommandResult:
         if any(ch in command for ch in ";|&><`$(){}"):
             raise ValueError(f"refusing shell-meta command: {command!r}")
@@ -175,21 +205,15 @@ class GateRunner:
         start = time.time()
         timed_out = False
         try:
-            proc = subprocess.run(
-                argv,
-                cwd=self.worktree.path,
-                capture_output=True,
-                text=True,
-                timeout=timeout or self.policy.gates.timeout_s,
-                env=command_env(self.repo, self.worktree.path),
-                check=False,
-            )
+            proc = self._run_isolated(argv, self.worktree.path, timeout=timeout)
             out, err, code = proc.stdout, proc.stderr, proc.returncode
         except subprocess.TimeoutExpired as exc:
             timed_out = True
             out = exc.stdout if isinstance(exc.stdout, str) else ""
             err = exc.stderr if isinstance(exc.stderr, str) else ""
             code = 124
+        except isolation.IsolationUnavailable as exc:
+            out, err, code = "", str(exc), 125
         result = CommandResult(
             command=command,
             argv=argv,
@@ -220,6 +244,8 @@ class GateRunner:
             return GateResult(name, False, str(exc), blocking=blocking)
         ok = result.exit_code == 0
         detail = f"{command} -> exit {result.exit_code}"
+        if result.exit_code == 125 and "isolation" in result.stderr:
+            detail += f" ({result.stderr})"
         if result.timed_out:
             detail += " (timeout)"
         return GateResult(
@@ -502,15 +528,7 @@ class GateRunner:
                 shutil.copy2(source, target)
             argv = [*shlex.split(self.policy.gates.full_test_command), *test_files]
             argv = argv[: -len(test_files)] + ["-q", *test_files]
-            proc = subprocess.run(
-                argv,
-                cwd=base_wt,
-                capture_output=True,
-                text=True,
-                timeout=self.policy.gates.timeout_s,
-                env=command_env(self.repo, base_wt),
-                check=False,
-            )
+            proc = self._run_isolated(argv, base_wt)
             ok = proc.returncode != 0
             return GateResult(
                 "red_green",
@@ -527,6 +545,8 @@ class GateRunner:
             )
         except subprocess.TimeoutExpired:
             return GateResult("red_green", False, "red/green check timed out")
+        except isolation.IsolationUnavailable as exc:
+            return GateResult("red_green", False, str(exc))
         finally:
             git(
                 ["worktree", "remove", "--force", str(base_wt)],
@@ -581,14 +601,8 @@ class GateRunner:
                 ("patch", self.worktree.path, tmp / "patch.json"),
                 ("base", base_wt, tmp / "base.json"),
             ):
-                proc = subprocess.run(
-                    [*argv, f"--cov-report=json:{report_path}"],
-                    cwd=cwd,
-                    capture_output=True,
-                    text=True,
-                    timeout=self.policy.gates.timeout_s,
-                    env=command_env(self.repo, cwd),
-                    check=False,
+                proc = self._run_isolated(
+                    [*argv, f"--cov-report=json:{report_path}"], cwd, writable=[tmp]
                 )
                 if not report_path.exists():
                     return GateResult(
@@ -615,6 +629,8 @@ class GateRunner:
             )
         except subprocess.TimeoutExpired:
             return GateResult("coverage_delta", False, "coverage run timed out")
+        except isolation.IsolationUnavailable as exc:
+            return GateResult("coverage_delta", False, str(exc))
         finally:
             git(
                 ["worktree", "remove", "--force", str(base_wt)],

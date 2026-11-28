@@ -54,6 +54,18 @@ Rules:
 - `demo` is only for the deterministic fake runner used by tests, smoke runs, and
   canaries. Real agents ignore it.
 
+## Gate isolation
+
+Acceptance commands, the full suite, red/green and coverage run code an agent
+wrote. They get an allowlisted environment with no credentials and run under
+bubblewrap (`src/econ/dev/isolation.py`): no network, no home directory or
+runtime sockets, and write access only to the task worktree and scratch. The
+controller's own git operations stay outside.
+
+Gates fail closed when bubblewrap or unprivileged user namespaces are missing.
+To opt out, set `gates.isolation: none` in `config/dev_policy.yaml` or export
+`ECON_GATE_ISOLATION=none`; credentials stay stripped either way.
+
 ## Agent step budgets
 
 `steps` in `config/dev_agents.yaml` is a **per-turn** cap on model steps, not a

@@ -109,6 +109,20 @@ def command_env(repo: Path, worktree: Path) -> dict[str, str]:
     return env
 
 
+# What a gate command inherits. Everything else, credentials above all, is
+# dropped: gates execute code the agent wrote.
+GATE_ENV_ALLOW = (
+    "PATH", "HOME", "LANG", "LC_ALL", "LC_CTYPE", "TERM", "TZ", "USER", "LOGNAME",
+)
+
+
+def gate_env(repo: Path, worktree: Path) -> dict[str, str]:
+    full = command_env(repo, worktree)
+    keep = (*GATE_ENV_ALLOW, "PYTHONPATH", "PYTHONDONTWRITEBYTECODE",
+            "PYTHONHASHSEED", "GIT_TERMINAL_PROMPT")
+    return {name: full[name] for name in keep if name in full}
+
+
 def run_command(
     argv: list[str],
     cwd: Path,

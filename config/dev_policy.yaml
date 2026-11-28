@@ -119,6 +119,9 @@ gates:
   dev_agents_check_command: "python -m econ.cli dev agents check"
   dev_validate_command: "python -m econ.cli dev validate --all"
   timeout_s: 900
+  # Gate commands run agent-written code: no credentials, no network, write
+  # access to the worktree and scratch only. "none" opts out explicitly.
+  isolation: bwrap
   require_tests_for_risk: 1
   red_green: true
   # Coverage delta gate (pytest-cov, dev dependency). Risk 2 only.

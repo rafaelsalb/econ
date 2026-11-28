@@ -99,6 +99,8 @@ class GatesConfig(BaseModel):
     dev_agents_check_command: str | None = "python -m econ.cli dev agents check"
     dev_validate_command: str | None = "python -m econ.cli dev validate --all"
     timeout_s: int = 900
+    # "bwrap" fails closed when the sandbox cannot start; "none" opts out.
+    isolation: Literal["bwrap", "none"] = "bwrap"
     require_tests_for_risk: int = 1
     red_green: bool = True
     # Coverage delta gate (pytest-cov). Risk 2 only: it guards the auto-merge
