@@ -37,12 +37,19 @@ class Panel:
             and (self.obs["release_date"] >= self.obs["period_end"]).all()
         )
 
+    def _rows(self, series_id: str) -> pd.DataFrame:
+        return self.obs[self.obs["series_id"] == series_id]
+
+    @staticmethod
+    def _by_year(rows: pd.DataFrame) -> bool:
+        if "extra" not in rows:
+            return False
+        extra = rows["extra"].fillna("").astype(str).str.strip()
+        return extra[extra != ""].nunique() > 1
+
     def has_reference_years(self, series_id: str) -> bool:
         """Several values per survey date, one for each reference year."""
-        if "extra" not in self.obs:
-            return False
-        extra = self.obs.loc[self.obs["series_id"] == series_id, "extra"]
-        return extra.fillna("").astype(str).str.strip().replace("", None).nunique() > 1
+        return self._by_year(self._rows(series_id))
 
     def latest_by_year(self, series_id: str) -> tuple[pd.Timestamp, dict[int, float]]:
         """The newest visible survey of an annual series, by reference year."""
@@ -59,20 +66,36 @@ class Panel:
         return pd.Timestamp(survey), values
 
     def _raw(self, series_id: str) -> pd.DataFrame:
-        if self.has_reference_years(series_id):
-            raise ValueError(
-                f"{series_id} has one value per reference year; use latest_by_year"
-            )
         if series_id not in self._cache:
-            g = self.obs[self.obs["series_id"] == series_id]
+            g = self._rows(series_id)
             if g.empty:
                 raise KeyError(f"series {series_id} not available at {self.origin}")
+            if self._by_year(g):
+                raise ValueError(
+                    f"{series_id} has one value per reference year; use latest_by_year"
+                )
             g = g.sort_values(["ref_date", "vintage_date"])
             g = g.groupby("ref_date", as_index=False).tail(1)
             self._cache[series_id] = g
         return self._cache[series_id]
 
+    def _converted(self, kind: str, series_id: str, build) -> pd.Series:
+        """Convert once per panel; callers get their own copy."""
+        key = (kind, series_id)
+        if key not in self._cache:
+            self._cache[key] = build(series_id)
+        return self._cache[key].copy()
+
     def monthly(self, series_id: str) -> pd.Series:
+        return self._converted("monthly", series_id, self._monthly)
+
+    def quarterly(self, series_id: str) -> pd.Series:
+        return self._converted("quarterly", series_id, self._quarterly)
+
+    def daily(self, series_id: str) -> pd.Series:
+        return self._converted("daily", series_id, self._daily)
+
+    def _monthly(self, series_id: str) -> pd.Series:
         g = self._raw(series_id)
         freq = str(g["freq"].iloc[0])
         if freq == "D":
@@ -87,7 +110,7 @@ class Panel:
         s.index.name = "month"
         return s.astype(float)
 
-    def quarterly(self, series_id: str) -> pd.Series:
+    def _quarterly(self, series_id: str) -> pd.Series:
         g = self._raw(series_id)
         freq = str(g["freq"].iloc[0])
         if freq != "Q":
@@ -97,7 +120,7 @@ class Panel:
         s.index.name = "quarter"
         return s.astype(float)
 
-    def daily(self, series_id: str) -> pd.Series:
+    def _daily(self, series_id: str) -> pd.Series:
         g = self._raw(series_id)
         idx = pd.DatetimeIndex(pd.to_datetime(g["ref_date"]))
         s = pd.Series(g["value"].to_numpy(), index=idx).sort_index()
