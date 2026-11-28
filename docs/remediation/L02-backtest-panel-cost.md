@@ -1,0 +1,36 @@
+# L02: Backtest repeats data preparation at every origin
+
+| Field | Value |
+|---|---|
+| Status | Open |
+| Severity | Low |
+| Area | Performance |
+| Evidence | By reading; not profiled |
+| Protected paths | `src/econ/vintage.py` |
+| Depends on | None |
+
+## Problem
+
+Every origin copies the filtered observations table (`src/econ/vintage.py:30`),
+comparing Python `date` objects, and each model rebuilds the same series from it.
+
+Correction to the review report: refitting at every origin is **required** by a
+recursive backtest and is not waste. Only the repeated filtering and conversion is.
+
+## Evidence
+
+Not profiled.
+
+## Required behaviour
+
+- Profile one validation backtest first. Act only on what the profile shows.
+- Likely candidates: native datetime columns, per-origin series caching.
+
+## Done when
+
+- [ ] Before and after timings are recorded.
+- [ ] Forecasts are bit-identical (`save=False` comparison).
+
+## Constraints
+
+- The as-of rule must not weaken. Close the spec if the profile shows little to gain.
