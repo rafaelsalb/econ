@@ -414,6 +414,48 @@ def run_in_sandbox(
     )
 
 
+# What a dynamically linked interpreter needs from /etc, and nothing else.
+BWRAP_ETC = (
+    "/etc/ld.so.cache",
+    "/etc/alternatives",
+    "/etc/localtime",
+    "/etc/nsswitch.conf",
+    "/etc/passwd",
+    "/etc/group",
+    "/etc/python3",
+    "/etc/python3.12",
+)
+
+
+def bwrap_command(bwrap: str, ws: Workspace, argv: list[str]) -> list[str]:
+    cmd = [bwrap, "--unshare-all", "--die-with-parent", "--new-session"]
+    for path in ("/usr", "/lib", "/lib64", "/bin", "/sbin"):
+        cmd += ["--ro-bind", path, path]
+    for path in BWRAP_ETC:
+        cmd += ["--ro-bind-try", path, path]
+    cmd += [
+        "--ro-bind", str(ws.inbox), "/workspace/in",
+        "--bind", str(ws.outbox), "/workspace/out",
+        "--tmpfs", "/tmp",
+        "--proc", "/proc",
+        "--dev", "/dev",
+        "--chdir", "/workspace",
+        "--setenv", "HOME", "/tmp",
+        "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin",
+    ]
+    return cmd + list(argv)
+
+
+def bwrap_mounts(cmd: list[str]) -> list[str]:
+    """The bind mounts of a bwrap command, as `source:target:mode`."""
+    modes = {"--bind": "rw", "--ro-bind": "ro", "--ro-bind-try": "ro"}
+    return [
+        f"{cmd[i + 1]}:{cmd[i + 2]}:{modes[flag]}"
+        for i, flag in enumerate(cmd)
+        if flag in modes
+    ]
+
+
 def _run_bwrap(
     ws: Workspace,
     argv: list[str],
@@ -426,51 +468,7 @@ def _run_bwrap(
     bwrap = shutil.which("bwrap")
     if not bwrap:
         raise RuntimeError("neither Docker nor bwrap is available")
-    cmd = [
-        bwrap,
-        "--unshare-all",
-        "--die-with-parent",
-        "--new-session",
-        "--ro-bind",
-        "/usr",
-        "/usr",
-        "--ro-bind",
-        "/lib",
-        "/lib",
-        "--ro-bind",
-        "/lib64",
-        "/lib64",
-        "--ro-bind",
-        "/bin",
-        "/bin",
-        "--ro-bind",
-        "/sbin",
-        "/sbin",
-        "--ro-bind",
-        "/etc",
-        "/etc",
-        "--bind",
-        str(ws.inbox),
-        "/workspace/in",
-        "--bind",
-        str(ws.outbox),
-        "/workspace/out",
-        "--tmpfs",
-        "/tmp",
-        "--proc",
-        "/proc",
-        "--dev",
-        "/dev",
-        "--chdir",
-        "/workspace",
-        "--setenv",
-        "HOME",
-        "/tmp",
-        "--setenv",
-        "PATH",
-        "/usr/local/bin:/usr/bin:/bin",
-        *argv,
-    ]
+    cmd = bwrap_command(bwrap, ws, argv)
     start = time.time()
     timed_out = False
     try:
@@ -491,7 +489,7 @@ def _run_bwrap(
         argv=argv,
         image=None,
         network="none-bwrap",
-        mounts=["bwrap:in:ro", "bwrap:out:rw"],
+        mounts=bwrap_mounts(cmd),
         env_keys=["HOME", "PATH"],
         limits={"timeout_s": timeout_s},
         exit_code=code,
