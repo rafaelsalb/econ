@@ -1,6 +1,6 @@
 id: DEV-0034
 title: Keep lockbox results out of research agent inputs
-status: proposed
+status: done
 risk: 2
 priority: 88
 created: '2026-11-24'
@@ -23,7 +23,12 @@ limits:
   max_usd: 5.0
   max_changed_files: 8
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
-notes: Check resolved paths, including directories and symlinks. Never read or open
+depends_on: []
+notes: 'Check resolved paths, including directories and symlinks. Never read or open
   the lockbox in tests.
+
+  2026-11-25: done: '
+retries: 0

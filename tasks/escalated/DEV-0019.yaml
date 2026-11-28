@@ -1,13 +1,13 @@
 id: DEV-0019
 title: Let the dev implementer render research agents
-status: proposed
+status: escalated
 risk: 3
 priority: 99
 created: '2026-11-24'
 goal: The dev implementer can run exactly `python -m econ.cli agents render` (and
   the .venv/bin form), so a change to the research roster or prompts can ship with
-  matching generated files. No other new shell or edit permission is added, and
-  `agents render` for the dev roster stays forbidden.
+  matching generated files. No other new shell or edit permission is added, and `agents
+  render` for the dev roster stays forbidden.
 acceptance:
 - python -m pytest tests/test_dev_implementer_render.py -q
 scope:
@@ -25,8 +25,13 @@ limits:
   max_usd: 5.0
   max_changed_files: 9
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
-notes: 'Superseded by the risk-3 experiment: the implementer now has edit ** and
-  `agents render`, so this contract is not a prerequisite and should not be
-  promoted. Kept as a record of the original permission-bootstrap proposal.'
+depends_on: []
+notes: 'Superseded by the risk-3 experiment: the implementer now has edit ** and `agents
+  render`, so this contract is not a prerequisite and should not be promoted. Kept
+  as a record of the original permission-bootstrap proposal.
+
+  2026-11-25: escalated: review requested changes after 2 review round(s) and 2 attempt(s)'
+retries: 0

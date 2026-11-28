@@ -1,11 +1,9 @@
 id: DEV-0025
 title: Validate critic results in the advisory loop
-status: proposed
+status: ready
 risk: 3
 priority: 76
 created: '2026-11-24'
-depends_on:
-  - DEV-0024
 goal: The advisory loop checks each critic's result.json with the finding validator.
   A malformed or missing result is recorded in the advisory summary with a distinct
   status and the problems found, and never affects the mechanical decision.
@@ -25,8 +23,12 @@ limits:
   max_usd: 5.0
   max_changed_files: 8
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
-notes: 'Depends on DEV-0024. Risk 3: touches src/econ/loop.py, so a human signs
-  off. Tests must stub run_agent and never run a saving backtest, open the lockbox,
-  or write to registry/.'
+depends_on:
+- DEV-0024
+notes: 'Depends on DEV-0024. Risk 3: touches src/econ/loop.py, so a human signs off.
+  Tests must stub run_agent and never run a saving backtest, open the lockbox, or
+  write to registry/.'
+retries: 0

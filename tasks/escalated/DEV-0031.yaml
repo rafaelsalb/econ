@@ -1,6 +1,6 @@
 id: DEV-0031
 title: Limit the theorist to drafting cards before freeze
-status: proposed
+status: escalated
 risk: 2
 priority: 45
 created: '2026-11-24'
@@ -26,8 +26,14 @@ limits:
   max_usd: 5.0
   max_changed_files: 10
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
+depends_on: []
 notes: 'Run after DEV-0019, which lets the implementer render research agents. Never
-  hand-edit rendered files: run `python -m econ.cli agents render`. Drafts go to
-  out/ only; specs/ stays untouched.'
+  hand-edit rendered files: run `python -m econ.cli agents render`. Drafts go to out/
+  only; specs/ stays untouched.
+
+  2026-11-26: escalated: implementer produced no changes; previous failure: pre gates
+  failed: acceptance, full_tests'
+retries: 0

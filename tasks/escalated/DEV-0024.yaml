@@ -1,15 +1,13 @@
 id: DEV-0024
 title: Add a checkable finding schema for research agents
-status: proposed
+status: escalated
 risk: 2
 priority: 78
 created: '2026-11-24'
-depends_on:
-  - DEV-0021
 goal: A new module src/econ/findings.py validates critic results. Each defect needs
   an id, a code D1-D7, a severity, a claim, a file and line (or the input file it
-  refers to) and a way to check it. The validator returns readable problems and
-  never raises on malformed input. Both critic prompts ask for this shape.
+  refers to) and a way to check it. The validator returns readable problems and never
+  raises on malformed input. Both critic prompts ask for this shape.
 acceptance:
 - python -m pytest tests/test_findings_schema.py -q
 - python -m econ.cli agents check
@@ -29,8 +27,15 @@ limits:
   max_usd: 5.0
   max_changed_files: 10
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
+depends_on:
+- DEV-0021
 notes: 'Run after DEV-0019, which lets the implementer render research agents. Never
-  hand-edit rendered files: run `python -m econ.cli agents render`. Use pydantic
-  or dataclasses already available; no new dependency.'
+  hand-edit rendered files: run `python -m econ.cli agents render`. Use pydantic or
+  dataclasses already available; no new dependency.
+
+  2026-11-26: escalated: implementer produced no changes; previous failure: pre gates
+  failed: scope'
+retries: 0

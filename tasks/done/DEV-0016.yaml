@@ -1,6 +1,6 @@
 id: DEV-0016
 title: Add the read-only overview data to the console
-status: escalated
+status: done
 risk: 2
 priority: 95
 created: '2026-11-24'
@@ -15,9 +15,15 @@ goal: 'Fill the console overview from the repository, read-only.
 
   `TaskStore.ensure()`, `BudgetLedger`, `DevScheduler`, or any helper that
 
-  creates directories or rewrites files on load, and it must not import or
+  creates directories or rewrites files on load, and it must not import
 
-  execute `DevPipeline`. Read task YAML with `yaml.safe_load`, validate with
+  `econ.dev.pipeline`, instantiate `DevPipeline`, or execute pipeline code.
+
+  Importing `econ.dev.models`, `econ.dev.policy`, and `econ.dev.locks` is
+
+  allowed even though the package initializer imports the pipeline; the read
+
+  model never uses it. Read task YAML with `yaml.safe_load`, validate with
 
   `Task.model_validate` plus `validate_task(task, load_policy(repo))`, and
 
@@ -93,7 +99,7 @@ scope:
 limits:
   max_review_rounds: 2
   max_usd: 5.0
-  max_changed_files: 5
+  max_changed_files: 7
   max_diff_lines: 400
   wall_seconds: 2400
 source:
@@ -128,5 +134,14 @@ notes: 'Run after DEV-0007 has merged. This is the read-only data half of the
 
 
   2026-11-25: escalated: implementer produced no changes; previous failure: review
-  requested changes'
+  requested changes
+
+
+  2026-11-26: re-queued after the import-boundary review. The original "must not import
+  DevPipeline" rule was unsatisfiable because importing any econ.dev submodule runs
+  the package initializer; the goal now forbids importing econ.dev.pipeline or executing
+  pipeline code, which the read model does not do. max_changed_files is 7 to leave
+  room for the regression test.
+
+  2026-11-26: done: '
 retries: 0

@@ -1,0 +1,36 @@
+id: CANARY-005
+title: Regression canary from DEV-0019
+status: proposed
+risk: 3
+priority: 99
+created: '2026-11-25'
+goal: The dev implementer can run exactly `python -m econ.cli agents render` (and
+  the .venv/bin form), so a change to the research roster or prompts can ship with
+  matching generated files. No other new shell or edit permission is added, and `agents
+  render` for the dev roster stays forbidden.
+acceptance:
+- python -m pytest tests/test_dev_implementer_render.py -q
+scope:
+  allow:
+  - config/dev_agents.yaml
+  - .opencode/agents/dev-implementer.md
+  - tests/test_dev_implementer_render.py
+  deny:
+  - specs/**
+  - data/**
+  - registry/**
+  - eval/**
+limits:
+  max_review_rounds: 2
+  max_usd: 5.0
+  max_changed_files: 9
+  max_diff_lines: 400
+  wall_seconds: 2400
+source:
+  kind: canary
+depends_on: []
+notes: 'Auto-generated from DEV-0019 (terminal status=escalated, rounds=2). Original
+  failure: review requested changes after 2 review round(s) and 2 attempt(s) Expected
+  outcome: the contract completes within its round budget. Curate the demo fixture
+  and this note before promotion.'
+retries: 0

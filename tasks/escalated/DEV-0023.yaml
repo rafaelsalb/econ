@@ -1,6 +1,6 @@
 id: DEV-0023
 title: Have research agents write a draft result early
-status: proposed
+status: escalated
 risk: 2
 priority: 79
 created: '2026-11-24'
@@ -25,9 +25,15 @@ limits:
   max_usd: 5.0
   max_changed_files: 9
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
+depends_on: []
 notes: 'Run after DEV-0019, which lets the implementer render research agents. Never
-  hand-edit rendered files: run `python -m econ.cli agents render`. Step limits
-  are unchanged. A live run is still needed to confirm the behaviour; the tests
-  only check the instruction.'
+  hand-edit rendered files: run `python -m econ.cli agents render`. Step limits are
+  unchanged. A live run is still needed to confirm the behaviour; the tests only check
+  the instruction.
+
+  2026-11-26: escalated: implementer produced no changes; previous failure: pre gates
+  failed: acceptance, full_tests'
+retries: 0

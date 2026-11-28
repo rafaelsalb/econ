@@ -1,12 +1,12 @@
 id: DEV-0035
 title: Label v1.1 model cards as lockbox-informed
-status: proposed
+status: done
 risk: 0
 priority: 50
 created: '2026-11-24'
 goal: docs/STATUS.md and docs/METHOD.md state that the lockbox has been read, that
-  v1.1 card ideas are partly informed by it, and that it cannot serve as a clean
-  out-of-sample test for them.
+  v1.1 card ideas are partly informed by it, and that it cannot serve as a clean out-of-sample
+  test for them.
 acceptance:
 - python -m econ.cli check
 scope:
@@ -23,6 +23,11 @@ limits:
   max_usd: 5.0
   max_changed_files: 8
   max_diff_lines: 60
+  wall_seconds: 2400
 source:
   kind: local
-notes: Wording only. Do not add or restate lockbox numbers.
+depends_on: []
+notes: 'Wording only. Do not add or restate lockbox numbers.
+
+  2026-11-26: done: '
+retries: 0

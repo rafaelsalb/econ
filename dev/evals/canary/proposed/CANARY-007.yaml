@@ -1,0 +1,36 @@
+id: CANARY-007
+title: Regression canary from DEV-0022
+status: proposed
+risk: 2
+priority: 80
+created: '2026-11-26'
+goal: critic_adequacy no longer has shell permission for `python -m econ.audit *`,
+  a module that does not exist. A test fails if any research agent is allowed to run
+  an econ module that cannot be imported.
+acceptance:
+- python -m pytest tests/test_research_permissions.py -q
+- python -m econ.cli agents check
+scope:
+  allow:
+  - config/agents.yaml
+  - .opencode/agents/econ-*.md
+  - tests/test_research_permissions.py
+  deny:
+  - specs/**
+  - data/**
+  - registry/**
+  - eval/**
+limits:
+  max_review_rounds: 2
+  max_usd: 5.0
+  max_changed_files: 9
+  max_diff_lines: 400
+  wall_seconds: 2400
+source:
+  kind: canary
+depends_on: []
+notes: 'Auto-generated from DEV-0022 (terminal status=escalated, rounds=3). Original
+  failure: pre gates did not pass after 3 attempt(s) (0/2 review round(s) used): acceptance,
+  full_tests Expected outcome: the contract completes within its round budget. Curate
+  the demo fixture and this note before promotion.'
+retries: 0

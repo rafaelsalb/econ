@@ -1,13 +1,9 @@
 id: DEV-0027
 title: Run advisory critics for all four school models
-status: proposed
+status: ready
 risk: 3
 priority: 70
 created: '2026-11-24'
-depends_on:
-  - DEV-0020
-  - DEV-0026
-  - DEV-0034
 goal: '`econ loop <model> --agents` runs both advisory critics for monetarist, fiscal
   and post-Keynesian models as well as new_keynesian, each with that model''s own
   card, source file, redacted defects and gate file. Without --agents nothing changes.'
@@ -28,8 +24,14 @@ limits:
   max_usd: 5.0
   max_changed_files: 9
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
   kind: local
-notes: 'Depends on DEV-0020 and DEV-0026. Risk 3: touches src/econ/loop.py, so a
-  human signs off. Tests must stub run_agent and never run a saving backtest, open
-  the lockbox, or write to registry/.'
+depends_on:
+- DEV-0020
+- DEV-0026
+- DEV-0034
+notes: 'Depends on DEV-0020 and DEV-0026. Risk 3: touches src/econ/loop.py, so a human
+  signs off. Tests must stub run_agent and never run a saving backtest, open the lockbox,
+  or write to registry/.'
+retries: 0

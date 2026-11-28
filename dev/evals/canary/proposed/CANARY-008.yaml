@@ -1,9 +1,9 @@
-id: DEV-0033
-title: Generate the data provenance notes without a model
+id: CANARY-008
+title: Regression canary from DEV-0033
 status: proposed
 risk: 2
 priority: 40
-created: '2026-11-24'
+created: '2026-11-26'
 goal: A new command `econ provenance` prints, from data/curated/manifest.json and
   the series catalog, each series with its source, release lag, coverage and known
   gaps, and labels the data as pseudo-vintages. It is deterministic, read-only and
@@ -25,6 +25,12 @@ limits:
   max_usd: 5.0
   max_changed_files: 9
   max_diff_lines: 400
+  wall_seconds: 2400
 source:
-  kind: local
-notes: The librarian agent stays for judgement calls. Do not run econ ingest.
+  kind: canary
+depends_on: []
+notes: 'Auto-generated from DEV-0033 (terminal status=escalated, rounds=2). Original
+  failure: review requested changes after 2 review round(s) and 2 attempt(s) Expected
+  outcome: the contract completes within its round budget. Curate the demo fixture
+  and this note before promotion.'
+retries: 0

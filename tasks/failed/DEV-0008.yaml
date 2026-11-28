@@ -1,6 +1,6 @@
 id: DEV-0008
 title: Add the read-only task board and task detail pages
-status: ready
+status: failed
 risk: 2
 priority: 90
 created: '2026-11-24'
@@ -133,5 +133,18 @@ notes: 'Run only after DEV-0007 and DEV-0016 have merged. This slice assumes the
 
   2026-11-25: re-queued after the first run created its own readmodels.py because
   DEV-0016 had not merged. The preserved branch is dev/DEV-0008-7af7b475 at 8d44bfe;
-  do not commit probe tests.'
+  do not commit probe tests.
+
+  2026-11-26: failed: AgentProtocolError: reviewer_alt failed (exit 1, timeout=False):
+  {"type":"step_start","timestamp":1795706911766,"sessionID":"ses_de7870cc2ffeAVQxAS6oHv8L7b","part":{"id":"prt_21878fc16001LBtgtNS8Qip3to","sessionID":"ses_de7870cc2ffeAVQxAS6oHv8L7b","messageID":"msg_21878f97e001m35dkhgjXL9UsR","type":"step-start","snapshot":"632d8c15a9d37bb7a6e53d3d27a902c28c1f48d4"}}
+
+  {"type":"error","timestamp":1795706911805,"sessionID":"ses_de7870cc2ffeAVQxAS6oHv8L7b","error":{"type":"provider.quota","message":"Insufficient
+  balance. This request is pay-as-you-go, billed to OpenCode Models credits. Top up
+  at https://opencode.ai/console/wrk_01KWD7Y30FJS7B11M4JRPYQGSX/billing?credits=1.
+  OpenCode Go covers only requests to the OpenCode Go provider.","status":402,"response":{"body":"{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Insufficient
+  balance. This request is pay-as-you-go, billed to OpenCode Models credits. Top up
+  at https://opencode.ai/console/wrk_01KWD7Y30FJS7B11M4JRPYQGSX/billing?credits=1.
+  OpenCode Go covers only requests to the OpenCode Go provider.\"}}"}}}
+
+  '
 retries: 0
