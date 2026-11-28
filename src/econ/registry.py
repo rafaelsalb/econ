@@ -45,6 +45,22 @@ def data_hash() -> str:
     return sha256_file(config.OBSERVATIONS) if config.OBSERVATIONS.exists() else ""
 
 
+class DataHashMismatch(RuntimeError):
+    pass
+
+
+def verify_data_hash() -> str:
+    """The manifest's hash, after checking that it describes the parquet."""
+    recorded = data_hash()
+    actual = sha256_file(config.OBSERVATIONS)
+    if recorded != actual:
+        raise DataHashMismatch(
+            f"{config.OBSERVATIONS.name} has sha256 {actual[:12]}, "
+            f"manifest.json records {recorded[:12]}"
+        )
+    return recorded
+
+
 def spec_hash(model_id: str) -> str:
     path = config.SPECS / f"{model_id}.yaml"
     if path.exists():

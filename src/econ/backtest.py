@@ -10,7 +10,13 @@ from . import config
 from .ingest import load_observations
 from .models.base import Model
 from .models.benchmarks import MODELS as BENCHMARK_MODELS
-from .registry import RunContext, append_run, read_forecasts, spec_hash
+from .registry import (
+    RunContext,
+    append_run,
+    read_forecasts,
+    spec_hash,
+    verify_data_hash,
+)
 from .utils import monthly_origins
 from .vintage import Panel
 
@@ -58,6 +64,8 @@ def run_backtest(
         "model_kwargs": model_kwargs,
         "estimation_start": config.ESTIMATION_START,
     }
+    if save:
+        verify_data_hash()
     ctx = RunContext.create(model_ids, config_dict, seed=seed)
     if save and ctx.exists() and not force:
         df = pd.read_parquet(ctx.directory / "part.parquet")

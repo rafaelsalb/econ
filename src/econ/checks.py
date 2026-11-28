@@ -7,6 +7,7 @@ import pandas as pd
 
 from . import config
 from .ingest import load_observations
+from .registry import DataHashMismatch, verify_data_hash
 from .utils import monthly_origins
 
 
@@ -126,13 +127,15 @@ def run_checks() -> list[dict]:
         }
     )
 
-    manifest_path = config.CURATED / "manifest.json"
-    data_hash = json.loads(manifest_path.read_text())["sha256"] if manifest_path.exists() else ""
+    try:
+        hash_ok, hash_detail = True, verify_data_hash()
+    except (DataHashMismatch, OSError, KeyError, ValueError) as exc:
+        hash_ok, hash_detail = False, str(exc)
     checks.append(
         {
-            "check": "curated data hash recorded",
-            "ok": bool(data_hash),
-            "detail": data_hash,
+            "check": "curated data hash matches",
+            "ok": hash_ok,
+            "detail": hash_detail,
         }
     )
 
