@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (11c9b6b) |
 | Severity | High |
 | Area | Models |
 | Evidence | Reproduced |
@@ -30,10 +30,15 @@ The BVAR sample ends two months before the origin at 33 of 120 validation origin
 
 ## Done when
 
-- [ ] A test with a panel whose money data lags one extra month asserts each forecast value comes from the matching calendar month.
-- [ ] The test fails on the current code.
-- [ ] Horizon 0 for IPCA is the forecast for the origin month at every validation origin.
+- [x] A test with a panel whose money data lags one extra month asserts each forecast value comes from the matching calendar month.
+- [x] The test fails on the current code.
+- [x] Horizon 0 for IPCA is the forecast for the origin month at every validation origin.
 
 ## Constraints
 
 - Record new runs; keep old ones.
+
+## Resolution
+
+The `bvar` benchmark was affected the same way (an inner join with IBC-Br and a
+step-number index) and is fixed with the same helper.

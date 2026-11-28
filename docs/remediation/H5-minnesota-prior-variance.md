@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (9bb2901) |
 | Severity | High |
 | Area | Models |
 | Evidence | Reproduced |
@@ -30,8 +30,8 @@ unit-free prior should give essentially none.
 
 ## Done when
 
-- [ ] Rescaling any input series rescales its forecasts and changes nothing else.
-- [ ] Very large `lam` reproduces OLS; very small `lam` returns the prior mean.
+- [x] Rescaling any input series rescales its forecasts and changes nothing else.
+- [x] Very large `lam` reproduces OLS; very small `lam` returns the prior mean.
 
 ## Constraints
 

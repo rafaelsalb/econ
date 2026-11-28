@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (ac1aa05) |
 | Severity | Critical |
 | Area | Models |
 | Evidence | Reproduced |
@@ -30,9 +30,9 @@ interest term is 9.16 points of GDP. With the rate converted to monthly first, i
 
 ## Done when
 
-- [ ] With zero growth and zero primary balance, twelve monthly steps raise debt by the annual rate (within a stated tolerance).
-- [ ] Over the forecast horizon at 2015-12-31, simulated debt stays within a plausible range that the test states.
-- [ ] A new FTPL validation decision is recorded.
+- [x] With zero growth and zero primary balance, twelve monthly steps raise debt by the annual rate (within a stated tolerance).
+- [x] Over the forecast horizon at 2015-12-31, simulated debt stays within a plausible range that the test states.
+- [x] A new FTPL validation decision is recorded.
 
 ## Constraints
 

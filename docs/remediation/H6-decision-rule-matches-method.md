@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (dd2c05b) |
 | Severity | High |
 | Area | Critic loop |
 | Evidence | Rejection reproduced; the missing rule checked by search |
@@ -33,10 +33,16 @@ episode". The second condition is not implemented anywhere.
 
 ## Done when
 
-- [ ] A table-driven test covers every severity and target combination.
-- [ ] A model that passes all numeric thresholds but never beats Focus does not get `PASS`.
-- [ ] Existing four decisions are re-evaluated and any change is reported (each also has high defects, so none is expected).
+- [x] A table-driven test covers every severity and target combination.
+- [x] A model that passes all numeric thresholds but never beats Focus does not get `PASS`.
+- [x] Existing four decisions are re-evaluated and any change is reported (each also has high defects, so none is expected).
 
 ## Constraints
 
 - Define the value-added rule without looking at which model would pass it.
+
+## Resolution
+
+Definitions: `docs/METHOD.md`, loop protocol. The value-added condition applies
+to all four schools, as METHOD requires, although only the NK card repeats it.
+The four decisions were re-evaluated on 2026-11-28; none changed state.

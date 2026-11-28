@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (ac1aa05) |
 | Severity | Critical |
 | Area | Models |
 | Evidence | Data checked; the series convention is also from general knowledge |
@@ -40,10 +40,10 @@ PK-SFC cards and code treat it as a surplus.
 
 ## Done when
 
-- [ ] A unit test shows that, all else equal, a primary deficit raises simulated debt in both models.
-- [ ] A unit test shows the series handed to the fiscal equations is positive for a surplus.
-- [ ] The card text, refutation messages and `docs/METHOD.md` state the same convention.
-- [ ] A new FTPL and PK-SFC validation decision is recorded next to the old one, with the reason for the revision.
+- [x] A unit test shows that, all else equal, a primary deficit raises simulated debt in both models.
+- [x] A unit test shows the series handed to the fiscal equations is positive for a surplus.
+- [x] The card text, refutation messages and `docs/METHOD.md` state the same convention.
+- [x] A new FTPL and PK-SFC validation decision is recorded next to the old one, with the reason for the revision.
 
 ## Constraints
 
@@ -52,3 +52,10 @@ PK-SFC cards and code treat it as a surplus.
 - Do not delete or rewrite old registry runs or decisions without keeping them.
 - Do not reopen the lockbox. Existing lockbox results for these models keep the
   error; annotate that, do not recompute them.
+
+## Resolution
+
+Confirmed from the BCB open-data metadata for SGS 5793: it is a borrowing
+requirement (the nominal result is the change in net debt and the primary result
+is that minus interest), so positive is a deficit. Both models now use the
+surplus. New decisions: `specs/history/README.md`.
