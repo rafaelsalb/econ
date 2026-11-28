@@ -9,9 +9,14 @@ import pandas as pd
 
 from . import config
 from .backtest import run_backtest
-from .critics import adequacy_critique, check_refutations, fidelity_critique
+from .critics import (
+    adequacy_critique,
+    check_refutations,
+    fidelity_critique,
+    value_added,
+)
 from .diagnostics import Defect, fit_diagnostics, forecast_sanity, irf_signs, stability
-from .evaluate import evaluate
+from .evaluate import attach_realized, evaluate
 from .ingest import load_observations
 from .models.new_keynesian import NewKeynesian
 from .seal import require_open_window
@@ -38,13 +43,11 @@ REVISION_TEXT = {
 
 def _decide(defects: list[Defect], round_no: int, max_rounds: int) -> dict:
     high = [d for d in defects if d.severity == "high"]
-    core = [d for d in defects if d.code == "D5" and d.evidence.get("target") == "ipca_12m"]
-    aux = [
-        d
-        for d in defects
-        if d.code == "D5" and d.evidence.get("target") in {"gdp_qq", "selic"}
-    ]
+    # Only a breach of the card's core or auxiliary rule blocks on D5.
+    core = [d for d in defects if d.code == "D5" and d.evidence.get("rule") == "core"]
+    aux = [d for d in defects if d.code == "D5" and d.evidence.get("rule") == "aux"]
     medium = [d for d in defects if d.severity == "medium"]
+    low = [d for d in defects if d.severity == "low"]
 
     if high:
         return {
@@ -83,7 +86,28 @@ def _decide(defects: list[Defect], round_no: int, max_rounds: int) -> dict:
             "limitations": [d.to_dict() for d in medium],
             "next": None,
         }
-    return {"status": "PASS", "reason": "all gates pass", "next": None}
+    return {
+        "status": "PASS",
+        "reason": "all gates pass",
+        "limitations": [d.to_dict() for d in low],
+        "next": None,
+    }
+
+
+def _value_added_defects(
+    fc: pd.DataFrame, obs: pd.DataFrame, model_id: str
+) -> list[Defect]:
+    won, evidence = value_added(attach_realized(fc, obs).dropna(subset=["error"]), model_id)
+    if won:
+        return []
+    return [
+        Defect(
+            "D5",
+            "high",
+            "No value added over the Focus consensus at a core horizon or validation episode",
+            {"target": "ipca_12m", "horizon": 12, "rule": "core", **evidence},
+        )
+    ]
 
 
 def _modeler_view(defects: list[Defect]) -> list[dict]:
@@ -332,6 +356,7 @@ def run_generic_loop(
     defects += adequacy_critique(
         late, mm, stab, card=card, model_id=model_id
     )
+    defects += _value_added_defects(fc[fc["run_id"] == ctx.run_id], obs, model_id)
     if late.get("identity_ok") is False:
         defects.append(
             Defect(
@@ -351,7 +376,7 @@ def run_generic_loop(
                 "D5",
                 "high",
                 "Core inflation target is not produced by the model",
-                {"target": "ipca_12m", "horizon": 12, "gate": "fail"},
+                {"target": "ipca_12m", "horizon": 12, "rule": "core", "gate": "fail"},
             )
         )
 
@@ -447,6 +472,7 @@ def run_loop(
 
         defects = fidelity_critique(diag_late, irf, card)
         defects += adequacy_critique(diag_late, nk_metrics, stab, card=card)
+        defects += _value_added_defects(fc[fc["run_id"] == ctx.run_id], obs, model_id)
         if not all(v["in_range"] for v in sanity.values()):
             defects.append(
                 Defect("D6", "high", "Forecast path outside admissible range", {"sanity": sanity})

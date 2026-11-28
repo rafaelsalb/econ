@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import math
+from datetime import date
 
 import numpy as np
 import pandas as pd
 
+from .config import EPISODES
 from .diagnostics import Defect
 
 
@@ -139,6 +141,108 @@ def fidelity_critique(diag: dict, irf: dict, card: dict) -> list[Defect]:
     return defects
 
 
+# The targets each card's `core_rule` and `auxiliary_rule` cover. Only a D5
+# defect tagged with one of these rules can block; the rest are limitations.
+CORE_CELLS = {("ipca_12m", 6), ("ipca_12m", 12)}
+AUXILIARY_CELLS = {
+    "pk_sfc": {("gdp_qq", 1), ("gdp_qq", 4)},
+    "default": {("selic", 12)},
+}
+
+# Value added over the Focus consensus, written down before any model was re-run:
+# at a core horizon, RMSE at least 5% below Focus over the whole validation
+# window, or at least 10% below it over 12 or more common origins inside one of
+# the validation episodes.
+VALUE_ADDED_RATIO = 0.95
+VALUE_ADDED_EPISODE_RATIO = 0.90
+VALUE_ADDED_EPISODE_MIN_ORIGINS = 12
+VALUE_ADDED_EPISODES = ("recession_2015_16", "truckers_2018")
+
+
+def value_added(errors: pd.DataFrame, model_id: str) -> tuple[bool, dict]:
+    """Whether the model beats Focus anywhere the rule counts.
+
+    `errors` has one row per model, target, horizon and origin with `error`.
+    """
+    checked: dict[str, float] = {}
+    won = False
+    for target, horizon in sorted(CORE_CELLS):
+        cell = errors[(errors["target"] == target) & (errors["horizon"] == horizon)]
+        joint = cell[cell["model_id"] == model_id].merge(
+            cell[cell["model_id"] == "focus_consensus"][["origin_date", "error"]],
+            on="origin_date",
+            suffixes=("", "_focus"),
+        )
+        windows = [("validation", joint, 1, VALUE_ADDED_RATIO)]
+        for name in VALUE_ADDED_EPISODES:
+            lo, hi = (date.fromisoformat(d) for d in EPISODES[name])
+            inside = joint[(joint["origin_date"] >= lo) & (joint["origin_date"] <= hi)]
+            windows.append(
+                (name, inside, VALUE_ADDED_EPISODE_MIN_ORIGINS, VALUE_ADDED_EPISODE_RATIO)
+            )
+        for name, rows, minimum, limit in windows:
+            if len(rows) < minimum:
+                continue
+            focus = float((rows["error_focus"] ** 2).mean() ** 0.5)
+            if focus <= 0:
+                continue
+            ratio = float((rows["error"] ** 2).mean() ** 0.5) / focus
+            checked[f"{target} h={horizon} {name}"] = round(ratio, 4)
+            won = won or ratio <= limit
+    return won, {"focus_ratios": checked}
+
+
+def _forecast_defects(row: pd.Series, model_id: str) -> list[Defect]:
+    target, horizon = row["target"], int(row["horizon"])
+    cell = (target, horizon)
+    if cell in CORE_CELLS:
+        rule, severity = "core", "high"
+    elif cell in AUXILIARY_CELLS.get(model_id, AUXILIARY_CELLS["default"]):
+        rule, severity = "aux", "medium"
+    else:
+        rule, severity = None, "medium"
+    name = f"{target} h={horizon}"
+    out: list[Defect] = []
+
+    def add(level: str, message: str, breaks: str | None, **evidence) -> None:
+        tag = {"rule": breaks} if breaks else {}
+        out.append(
+            Defect("D5", level, message,
+                   {"target": target, "horizon": horizon, **tag, **evidence})
+        )
+
+    theil = row["theil_u"]
+    if pd.notna(theil) and theil > 1.05:
+        add(severity, f"{name} loses to random walk (Theil U={theil:.3f})", rule,
+            theil_u=float(theil))
+    elif pd.isna(theil) and rule:
+        add(severity, f"{name} has no random-walk comparison", rule)
+    mz = row["mz_slope_p"]
+    if pd.notna(mz) and mz < 0.05:
+        add(severity, f"{name} fails Mincer-Zarnowitz calibration (p={mz:.4f})", rule,
+            mz_p=float(mz))
+    elif pd.isna(mz) and rule:
+        add(severity, f"{name} calibration cannot be assessed", rule)
+
+    ratio = row.get("focus_ratio", float("nan"))
+    if pd.notna(ratio) and ratio > 1.0:
+        p = row.get("dm_focus_p", float("nan"))
+        # The card passes a cell when DM p >= 0.10 or the ratio is <= 1.05.
+        lost = ratio > 1.05 and not (pd.notna(p) and p >= 0.10)
+        level = ("high" if rule == "core" else "medium") if lost else "low"
+        add(level,
+            f"{name} does not improve on the Focus consensus "
+            f"(RMSE ratio {ratio:.3f}, DM p={p:.3f})",
+            "core" if lost and rule == "core" else None,
+            focus_ratio=float(ratio), dm_focus_p=float(p) if pd.notna(p) else None)
+    if row["n"] < 30:
+        add("low", f"{name} has only {int(row['n'])} evaluation origins", None, n=int(row["n"]))
+    if pd.notna(row["direction"]) and row["direction"] < 0.45:
+        add("low", f"{name} directional accuracy below 45%", None,
+            direction=float(row["direction"]))
+    return out
+
+
 def adequacy_critique(
     diag: dict,
     metrics: pd.DataFrame,
@@ -229,58 +333,7 @@ def adequacy_critique(
     for _, row in sub.iterrows():
         if bool(row.get("satellite", False)):
             continue
-        target = row["target"]
-        severity = "high" if target == "ipca_12m" else "medium"
-        if pd.notna(row["theil_u"]) and row["theil_u"] > 1.05:
-            defects.append(
-                Defect("D5", severity, f"{target} h={int(row['horizon'])} loses to random walk (Theil U={row['theil_u']:.3f})",
-                       {"target": target, "horizon": int(row["horizon"]), "theil_u": float(row["theil_u"])})
-            )
-        if pd.notna(row["mz_slope_p"]) and row["mz_slope_p"] < 0.05:
-            defects.append(
-                Defect("D5", severity, f"{target} h={int(row['horizon'])} fails Mincer-Zarnowitz calibration (p={row['mz_slope_p']:.4f})",
-                       {"target": target, "horizon": int(row["horizon"]), "mz_p": float(row["mz_slope_p"])})
-            )
-        if (
-            "focus_ratio" in row
-            and pd.notna(row["focus_ratio"])
-            and row["focus_ratio"] > 1.0
-        ):
-            sig = row.get("dm_focus_p", 1.0)
-            significantly_worse = (
-                row["focus_ratio"] > 1.05 and pd.notna(sig) and sig < 0.10
-            )
-            severity = (
-                "high"
-                if (target == "ipca_12m" and significantly_worse)
-                else "medium"
-                if significantly_worse
-                else "low"
-            )
-            defects.append(
-                Defect(
-                    "D5",
-                    severity,
-                    f"{target} h={int(row['horizon'])} does not improve on the Focus consensus "
-                    f"(RMSE ratio {row['focus_ratio']:.3f}, DM p={sig:.3f})",
-                    {
-                        "target": target,
-                        "horizon": int(row["horizon"]),
-                        "focus_ratio": float(row["focus_ratio"]),
-                        "dm_focus_p": float(sig) if pd.notna(sig) else None,
-                    },
-                )
-            )
-        if row["n"] < 30:
-            defects.append(
-                Defect("D5", "low", f"{target} h={int(row['horizon'])} has only {int(row['n'])} evaluation origins",
-                       {"target": target, "n": int(row["n"])})
-            )
-        if pd.notna(row["direction"]) and row["direction"] < 0.45:
-            defects.append(
-                Defect("D5", "low", f"{target} h={int(row['horizon'])} directional accuracy below 45%",
-                       {"target": target, "direction": float(row["direction"])})
-            )
+        defects.extend(_forecast_defects(row, model_id))
 
     nonfinite = [
         f"{block}.{k}"

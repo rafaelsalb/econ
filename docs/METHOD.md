@@ -175,10 +175,17 @@ The critics are falsificationist: they return failure cases, not verdicts.
    - High-severity defects → revise or reject. If no admissible ladder rung
      targets the blocking defect, the terminal state is `REJECTED`.
    - Core inflation (h=6,12) must have Theil U <= 1.05, MZ p >= 0.05, no
-     significant loss to Focus, and a value-added win at one core horizon or
-     episode.
-   - Auxiliary targets (Selic) follow the same rule; GDP is a satellite and is
-     excluded.
+     significant loss to Focus (a loss is a ratio above 1.05 without DM
+     p >= 0.10), and a value-added win. A statistic that cannot be computed
+     does not pass.
+   - Value added (every school): at h=6 or h=12, RMSE at least 5% below Focus
+     over the validation window, or at least 10% below over 12 or more common
+     origins in `recession_2015_16` or `truckers_2018`. Defined 2026-11-28
+     before any model was re-evaluated.
+   - Auxiliary rule per card: Selic h=12 (Theil U and MZ), except PK-SFC,
+     which gates on GDP h=1 and h=4 and treats Selic as exogenous.
+   - Only a D5 finding that breaks one of these rules blocks. Other D5 findings
+     are recorded as limitations.
    - Medium-only defects → `PASS_WITH_LIMITATIONS`.
 6. Record the terminal state in `specs/<model>.decision.json` and
    `runs/loop/<model>/`.

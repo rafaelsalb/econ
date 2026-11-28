@@ -31,20 +31,20 @@ def test_gate_core_failure_rejects_at_last_round():
 
 
 def test_gate_gdp_defect_selects_r2():
-    d = [Defect("D5", "medium", "gdp", {"target": "gdp_qq", "horizon": 1})]
+    d = [Defect("D5", "medium", "gdp", {"target": "gdp_qq", "horizon": 1, "rule": "aux"})]
     out = _decide(d, 1, 3)
     assert out["status"] == "REVISE"
     assert out["next"] == "R2"
 
 
 def test_gate_selic_defect_selects_r3():
-    d = [Defect("D5", "medium", "selic", {"target": "selic", "horizon": 12})]
+    d = [Defect("D5", "medium", "selic", {"target": "selic", "horizon": 12, "rule": "aux"})]
     out = _decide(d, 2, 3)
     assert out["next"] == "R3"
 
 
 def test_gate_aux_limitation_after_ladder():
-    d = [Defect("D5", "medium", "selic", {"target": "selic", "horizon": 12})]
+    d = [Defect("D5", "medium", "selic", {"target": "selic", "horizon": 12, "rule": "aux"})]
     assert _decide(d, 3, 3)["status"] == "PASS_WITH_LIMITATIONS"
 
 
