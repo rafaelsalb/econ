@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (98e132a) |
 | Severity | Medium |
 | Area | Dev controller |
 | Evidence | Reproduced |
@@ -25,9 +25,9 @@ path, so a scope of `claude/**` also allows `.claude/`.
 
 ## Done when
 
-- [ ] `claude/**` does not match `.claude/settings.json`.
-- [ ] `./src/x.py` still matches `src/**`.
-- [ ] Existing protected patterns still match their dot-directories.
+- [x] `claude/**` does not match `.claude/settings.json`.
+- [x] `./src/x.py` still matches `src/**`.
+- [x] Existing protected patterns still match their dot-directories.
 
 ## Constraints
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (efd2550) |
 | Severity | Medium |
 | Area | CI |
 | Evidence | By reading |
@@ -26,7 +26,7 @@ jobs have write access, and the daemon has API keys. `ci.yml` already pins SHAs.
 
 ## Done when
 
-- [ ] A test rejects any unpinned `uses:` or `npm install` in `.github/workflows/`.
+- [x] A test rejects any unpinned `uses:` or `npm install` in `.github/workflows/`.
 
 ## Constraints
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (3254cf0) |
 | Severity | Medium |
 | Area | Dev controller |
 | Evidence | By reading |
@@ -28,9 +28,9 @@ Read from the code.
 
 ## Done when
 
-- [ ] A syntax error in a new test does not count as red.
-- [ ] A vacuous test that only imports a new symbol is handled by the stated rule.
-- [ ] A missing report sets `human_required`.
+- [x] A syntax error in a new test does not count as red.
+- [x] A vacuous test that only imports a new symbol is handled by the stated rule.
+- [x] A missing report sets `human_required`.
 
 ## Constraints
 

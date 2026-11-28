@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (869b9c0) |
 | Severity | Medium |
 | Area | Dev controller |
 | Evidence | By reading |
@@ -29,8 +29,8 @@ No running total is kept in `select`.
 
 ## Done when
 
-- [ ] Two $5 tasks with $8 remaining select only one.
-- [ ] A skipped task stays `ready`.
+- [x] Two $5 tasks with $8 remaining select only one.
+- [x] A skipped task stays `ready`.
 
 ## Constraints
 

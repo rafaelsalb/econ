@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (90f7788) |
 | Severity | High |
 | Area | Dev controller |
 | Evidence | By reading |
@@ -30,9 +30,9 @@ The daemon workflow sets `ANTHROPIC_API_KEY`, `OPENCODE_API_KEY` and `GH_TOKEN` 
 
 ## Done when
 
-- [ ] A test under a gate cannot see a sentinel secret set in the parent environment.
-- [ ] A test under a gate cannot modify a file in the main checkout.
-- [ ] Existing gate tests still pass.
+- [x] A test under a gate cannot see a sentinel secret set in the parent environment.
+- [x] A test under a gate cannot modify a file in the main checkout.
+- [x] Existing gate tests still pass.
 
 ## Constraints
 

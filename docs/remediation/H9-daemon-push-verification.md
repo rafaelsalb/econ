@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (62e8fa8) |
 | Severity | High |
 | Area | CI |
 | Evidence | By reading |
@@ -32,8 +32,8 @@ Read from the workflow and controller; not observed on a live run.
 
 ## Done when
 
-- [ ] No workflow path can push a source change to `main` without a gate run on that exact commit.
-- [ ] Two scheduled runs on the same day share one budget total.
+- [x] No workflow path can push a source change to `main` without a gate run on that exact commit.
+- [x] Two scheduled runs on the same day share one budget total.
 
 ## Constraints
 
