@@ -14,6 +14,7 @@ import pandas as pd
 from . import config
 from .evaluate import attach_realized, evaluate
 from .ingest import load_observations
+from .narrative import school_summary
 from .registry import read_forecasts, run_manifests
 
 SCHOOLS = ["new_keynesian", "monetarist", "fiscal_ftpl", "pk_sfc"]
@@ -354,9 +355,14 @@ def build_ensembles_and_report(
             "",
             dis.groupby(["target", "horizon"])["std"].mean().reset_index().round(3).to_markdown(index=False),
             "",
-            "All four schools have a recorded `REJECTED` terminal state; the ensemble is a",
-            "diagnostic synthesis, not a validated PASS. The benchmark ensemble is the",
-            "stronger comparator.",
+            school_summary(
+                {
+                    m: json.loads(path.read_text())["terminal"]
+                    for m in SCHOOLS
+                    if (path := config.SPECS / f"{m}.decision.json").exists()
+                }
+            ),
+            "The ensemble is a diagnostic synthesis, not a validated forecast.",
             "",
         ]
         (config.REPORTS / "ensemble_report.md").write_text("\n".join(lines))

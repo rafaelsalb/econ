@@ -18,7 +18,8 @@ from .ensemble import (
 )
 from .evaluate import episode_metrics, evaluate
 from .ingest import load_observations
-from .registry import read_forecasts
+from .narrative import interpretation, school_summary
+from .registry import data_hash, read_forecasts
 
 LEDGER = config.REGISTRY / "lockbox.json"
 WEIGHTS = config.EVAL / "ensemble_weights.json"
@@ -140,9 +141,8 @@ def open_lockbox(force: bool = False, reason: str = "") -> dict:
         "",
         "## Caveats",
         "",
-        "- All four school models were `REJECTED` on the validation window. The",
-        "  lockbox is a final out-of-sample reading of those rejected models and",
-        "  of the benchmark/ensemble comparators, not a rescue.",
+        f"- {school_summary(decisions)} The lockbox is an out-of-sample reading",
+        "  of the school models and the benchmark/ensemble comparators, not a rescue.",
         "- The SFC and FTPL models have shorter effective samples; their lockbox",
         "  rows reflect only the origins where they produced forecasts.",
         "- The lockbox is now sealed in `registry/lockbox.json`. Do not reuse it",
@@ -193,6 +193,9 @@ def build_final_report() -> Path:
     lock_ens = pd.read_csv(config.EVAL / "lockbox_ensemble_scoreboard.csv") if (config.EVAL / "lockbox_ensemble_scoreboard.csv").exists() else pd.DataFrame()
     ledger = lockbox_status()
 
+    def status(model_id: str) -> str:
+        return decisions.get(model_id, {}).get("status", "NOT RUN")
+
     lines = [
         "# Brazil macro model hub — final report",
         "",
@@ -203,8 +206,10 @@ def build_final_report() -> Path:
         "| Phase | State |",
         "|---|---|",
         "| 0 — data, benchmarks, registry, evaluator | Complete |",
-        "| 1 — New Keynesian, critic loop | Complete, `REJECTED` |",
-        "| 2 — Monetarist, FTPL, SFC | Complete, all `REJECTED` with reasons |",
+        f"| 1 — New Keynesian, critic loop | Complete, `{status('new_keynesian')}` |",
+        "| 2 — Monetarist, FTPL, SFC | Complete: "
+        + ", ".join(f"`{status(m)}`" for m in ["monetarist", "fiscal_ftpl", "pk_sfc"])
+        + " |",
         "| 3 — ensembles, fan, lockbox | Complete |",
         "",
         "## School terminal states",
@@ -251,6 +256,13 @@ def build_final_report() -> Path:
             f"Opened once at {ledger['opened_at']} · run `{ledger['run_id']}` · "
             f"data hash `{ledger['data_hash']}`."
         )
+        if ledger["data_hash"] != data_hash():
+            lines += [
+                "",
+                "These results were produced from an earlier data snapshot and code than",
+                "the validation tables above, and are not recomputed. See",
+                "`docs/remediation/` for what has been corrected since.",
+            ]
         if not lock.empty:
             lines.append("")
             lines.append(
@@ -271,18 +283,8 @@ def build_final_report() -> Path:
         "",
         "## Interpretation",
         "",
-        "- The benchmark suite, led by the Focus consensus, remains the strongest",
-        "  comparator on the validation window. No school model passed its",
-        "  pre-registered gate.",
-        "- On the one-time lockbox, the combined ensemble beats Focus on IPCA h=12",
-        "  and Selic h=12. The Monetarist and AR models also beat Focus on IPCA",
-        "  h=12. This is a combination/benchmark result; it does not reverse the",
-        "  validation rejections of the individual schools.",
-        "- The New Keynesian model fails on gap significance, FX sign and Focus",
-        "  value added; Monetarist fails the P-star channel on validation; FTPL is",
-        "  rejected as Ricardian; the SFC-lite fails its behavioral sign restrictions.",
-        "- The ensemble is a diagnostic synthesis of rejected models, not a",
-        "  validated forecast. The benchmark ensemble is the stronger comparator.",
+        *interpretation(decisions, score, ens, lock, lock_ens),
+        "- The ensemble is a diagnostic synthesis, not a validated forecast.",
         "- The lockbox is a one-time reading. It must not be reused for selection.",
         "",
         "## Reproducibility",

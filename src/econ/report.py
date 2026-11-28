@@ -13,6 +13,7 @@ from .backtest import model_registry
 from .ingest import load_observations
 from .models.base import Forecast
 from .models.new_keynesian import NewKeynesian
+from .narrative import school_summary
 from .utils import last_weekday
 from .vintage import Panel
 
@@ -174,8 +175,11 @@ def build_report() -> dict:
     else:
         lines.append("_No loop decisions recorded yet._")
     lines.append("")
-    lines.append("All four school models are rejected; see `reports/final_report.md` "
-                 "for the cross-school ensemble, disagreement and lockbox.")
+    terminals = {d["model_id"]: d["terminal"] for d in decisions}
+    lines.append(
+        f"{school_summary(terminals)} See `reports/final_report.md` for the "
+        "cross-school ensemble, disagreement and lockbox."
+    )
     lines.append("")
 
     lines += [
@@ -185,7 +189,7 @@ def build_report() -> dict:
         "- Evaluation: final-vintage outcomes, joined only in the evaluator.",
         "- Lockbox 2020-01..2026-10 is sealed for model selection; see the one-time lockbox report.",
         "- The 12-month IPCA forecast is derived by compounding the monthly path.",
-        "- New Keynesian R1 is the terminal variant; the Phase 2 schools are Monetarist, Fiscal/FTPL and PK-SFC.",
+        f"- New Keynesian {terminals.get('new_keynesian', {}).get('variant', '—')} is the terminal variant; the Phase 2 schools are Monetarist, Fiscal/FTPL and PK-SFC.",
         "",
     ]
     if failures:

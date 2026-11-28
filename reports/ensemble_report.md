@@ -162,6 +162,5 @@ are fitted on the whole window, for use after it.
 | selic    |         6 | 0.859 |
 | selic    |        12 | 1.266 |
 
-All four schools have a recorded `REJECTED` terminal state; the ensemble is a
-diagnostic synthesis, not a validated PASS. The benchmark ensemble is the
-stronger comparator.
+All 4 school models are rejected on the validation window.
+The ensemble is a diagnostic synthesis, not a validated forecast.
