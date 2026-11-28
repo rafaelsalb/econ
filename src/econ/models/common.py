@@ -212,6 +212,19 @@ class MinnesotaBVAR:
         return np.vstack(out)
 
 
+def scaled_condition(X) -> float:
+    """Condition number of the centred, unit-variance regressors.
+
+    Constant columns are dropped, so units and levels cannot raise it.
+    """
+    x = np.asarray(X, dtype=float)
+    sd = x.std(axis=0)
+    keep = sd > 1e-12 * np.maximum(np.abs(x).max(axis=0), 1.0)
+    if keep.sum() < 2:
+        return 1.0
+    return float(np.linalg.cond((x[:, keep] - x[:, keep].mean(axis=0)) / sd[keep]))
+
+
 def calendar_forecast(
     bvar: MinnesotaBVAR, last: pd.Period, through: pd.Period
 ) -> pd.DataFrame:

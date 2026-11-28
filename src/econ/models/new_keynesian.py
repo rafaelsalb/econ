@@ -18,6 +18,7 @@ from .common import (
     gdp_rows,
     ipca_rows,
     nowcast_level,
+    scaled_condition,
     selic_rows,
 )
 
@@ -153,10 +154,6 @@ def estimate(panel: Panel, est_start: str = NK_ESTIMATION_START, variant: str = 
     tr_params = tr_params.rename({anchor_col: "pi_gap"})
     tr_tstats = tr_res.tvalues.rename({anchor_col: "pi_gap"})
 
-    def cond(X: pd.DataFrame, constant: bool = True) -> float:
-        x = (sm.add_constant(X) if constant else X).to_numpy()
-        return float(np.linalg.cond(x))
-
     return NKFit(
         is_params=is_res.params,
         nkpc_params=nk_params,
@@ -173,9 +170,9 @@ def estimate(panel: Panel, est_start: str = NK_ESTIMATION_START, variant: str = 
         data=df,
         gap=df["gap"],
         trend=df["trend_log"],
-        condition_is=cond(X_is),
-        condition_nkpc=cond(X_nk),
-        condition_taylor=cond(tr_df[cols_tr], constant=False),
+        condition_is=scaled_condition(X_is),
+        condition_nkpc=scaled_condition(X_nk),
+        condition_taylor=scaled_condition(tr_df[cols_tr]),
         nobs={
             "is": int(is_res.nobs),
             "nkpc": int(nk_res.nobs),

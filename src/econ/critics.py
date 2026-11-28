@@ -189,12 +189,12 @@ def adequacy_critique(
                        {"equation": block, "pvalue": pval})
             )
 
+    # Condition number of standardized regressors (Belsley's 30 and 10).
+    # Collinearity is a limitation, never blocking.
     for block, cond in diag["condition"].items():
-        if cond > 1000:
-            defects.append(Defect("D4", "high", f"Severe multicollinearity in {block} (cond={cond:.1f})",
-                                  {"equation": block, "condition": cond}))
-        elif cond > 100:
-            defects.append(Defect("D4", "medium", f"Multicollinearity in {block} (cond={cond:.1f})",
+        if cond > 10:
+            severity = "medium" if cond > 30 else "low"
+            defects.append(Defect("D4", severity, f"Multicollinearity in {block} (cond={cond:.1f})",
                                   {"equation": block, "condition": cond}))
 
     for block, r2 in diag["rsquared"].items():

@@ -9,6 +9,7 @@ from statsmodels.stats.diagnostic import acorr_ljungbox
 
 from ..targets import month_of, quarter_of
 from .base import Forecast
+from .common import scaled_condition
 
 
 def monthly_frame(panel, series_ids: list[str]) -> pd.DataFrame:
@@ -26,7 +27,7 @@ def ols_hac(y: pd.Series, X: pd.DataFrame, maxlags: int = 12) -> dict:
         "tstats": res.tvalues,
         "resid": pd.Series(res.resid.to_numpy(), index=y.index),
         "rsquared": float(res.rsquared),
-        "condition": float(np.linalg.cond(design.to_numpy())),
+        "condition": scaled_condition(X),
     }
 
 
