@@ -117,6 +117,63 @@ def compute_weights(
     return out
 
 
+# A model enters the performance weights once this many outcomes are known.
+MIN_KNOWN_OUTCOMES = 12
+
+
+def _known_on(frame: pd.DataFrame, obs: pd.DataFrame) -> pd.Series:
+    """The date each row's outcome had been published."""
+    published = {}
+    for series, targets in [
+        ("ipca_m", ("ipca_m", "ipca_12m")),
+        ("gdp_qq", ("gdp_qq",)),
+        ("selic_target", ("selic",)),
+    ]:
+        g = obs[obs["series_id"] == series]
+        freq = "Q" if series == "gdp_qq" else "M"
+        last = g.groupby(pd.PeriodIndex(pd.to_datetime(g["ref_date"]), freq=freq))[
+            "release_date"
+        ].max()
+        for target in targets:
+            published[target] = (freq, last.to_dict())
+    return pd.Series(
+        [
+            published[target][1].get(pd.Period(ref, published[target][0]))
+            for target, ref in zip(frame["target"], frame["ref_date"])
+        ],
+        index=frame.index,
+    )
+
+
+def expanding_weights(forecasts: pd.DataFrame, obs: pd.DataFrame) -> dict:
+    """Inverse-MSE weights from the outcomes published by each origin.
+
+    Keys are `prefix:target:horizon:origin`; an origin with too little history
+    has no key and the ensemble weights its members equally.
+    """
+    scored = attach_realized(forecasts, obs).dropna(subset=["error"])
+    scored = scored.assign(known=_known_on(scored, obs)).dropna(subset=["known"])
+    out: dict[str, dict[str, float]] = {}
+    for prefix, ids in [("school", SCHOOLS), ("combined", ALL_MODELS)]:
+        members = scored[scored["model_id"].isin(ids)]
+        origins = forecasts.groupby(["target", "horizon"])["origin_date"].unique()
+        for (target, horizon), dates in origins.items():
+            cell = members[(members["target"] == target) & (members["horizon"] == horizon)]
+            for origin in dates:
+                past = cell[(cell["known"] <= origin) & (cell["origin_date"] < origin)]
+                stats = past.groupby("model_id")["error"].agg(
+                    n="size", mse=lambda e: float(np.mean(np.square(e)))
+                )
+                stats = stats[stats["n"] >= MIN_KNOWN_OUTCOMES]
+                if stats.empty:
+                    continue
+                w = 1.0 / np.maximum(stats["mse"].to_numpy(), 0.01)
+                out[f"{prefix}:{target}:{int(horizon)}:{origin}"] = {
+                    model: float(x) for model, x in zip(stats.index, w / w.sum())
+                }
+    return out
+
+
 def build_ensembles(forecasts: pd.DataFrame, weights: dict) -> pd.DataFrame:
     rows = []
     for (target, horizon, origin), g in forecasts.groupby(
@@ -130,7 +187,8 @@ def build_ensembles(forecasts: pd.DataFrame, weights: dict) -> pd.DataFrame:
                 if weighting == "equal":
                     w = np.ones(len(sub))
                 else:
-                    wmap = weights.get(f"{prefix}:{target}:{int(horizon)}", {})
+                    key = f"{prefix}:{target}:{int(horizon)}"
+                    wmap = weights.get(f"{key}:{origin}") or weights.get(key, {})
                     w = np.array([wmap.get(m, 0.0) for m in sub["model_id"]])
                     if w.sum() <= 0:
                         w = np.ones(len(sub))
@@ -238,8 +296,10 @@ def build_ensembles_and_report(
     obs = load_observations()
     raw = read_forecasts()
     latest = latest_per_model(raw, until=validation_end)
+    # Full-window weights are for use after the window; scoring inside it uses
+    # only what each origin knew.
     weights = compute_weights(latest, obs, validation_end=validation_end)
-    ens = build_ensembles(latest, weights)
+    ens = build_ensembles(latest, expanding_weights(latest, obs))
     if ens.empty:
         raise RuntimeError("no ensemble forecasts produced")
 
@@ -247,6 +307,9 @@ def build_ensembles_and_report(
     eval_fc = pd.concat([ens, rw_focus], ignore_index=True)
     ev = evaluate(eval_fc, obs, validation_end=validation_end)
     ens_ev = ev[ev["model_id"].isin(ENSEMBLE_IDS)].copy()
+    ens_ev["method"] = np.where(
+        ens_ev["model_id"].str.endswith("_perf"), "expanding-window", "equal"
+    )
     dis = disagreement(latest)
 
     if write:
@@ -255,29 +318,31 @@ def build_ensembles_and_report(
         ens.to_parquet(config.EVAL / "ensemble_forecasts.parquet", index=False)
         ens_ev.to_csv(config.EVAL / "ensemble_scoreboard.csv", index=False)
         dis.to_csv(config.REPORTS / "disagreement.csv", index=False)
-        (config.EVAL / "ensemble_weights.json").write_text(
-            json.dumps(
-                {
-                    "validation_end": str(validation_end),
-                    "weights": weights,
-                },
-                indent=2,
+        weights_path = config.EVAL / "ensemble_weights.json"
+        # The lockbox was run with these; once it is sealed they never change.
+        if not (weights_path.exists() and (config.REGISTRY / "lockbox.json").exists()):
+            weights_path.write_text(
+                json.dumps(
+                    {"validation_end": str(validation_end), "weights": weights},
+                    indent=2,
+                )
             )
-        )
         _fan_chart(latest, ens, config.REPORTS / "fan_chart.png")
 
         lines = [
             "# Ensemble and disagreement — validation window",
             "",
-            f"Validation end: {validation_end}. Weights are fitted on this window and frozen.",
+            f"Validation end: {validation_end}. Performance rows use expanding-window",
+            "weights from outcomes published by each origin. The weights listed below",
+            "are fitted on the whole window, for use after it.",
             "",
             "## Ensemble scoreboard",
             "",
             ens_ev[
-                ["model_id", "target", "horizon", "n", "rmse", "theil_u", "mz_slope_p", "focus_ratio"]
+                ["model_id", "method", "target", "horizon", "n", "rmse", "theil_u", "mz_slope_p", "focus_ratio"]
             ].round(3).to_markdown(index=False),
             "",
-            "## School weights (performance)",
+            "## School weights fitted on the whole window",
             "",
         ]
         for key, w in weights.items():

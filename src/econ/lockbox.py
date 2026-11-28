@@ -67,7 +67,11 @@ def open_lockbox(force: bool = False, reason: str = "") -> dict:
     rw_focus = run_fc[run_fc["model_id"].isin(["random_walk", "focus_consensus"])]
     ens_fc = pd.concat([ens, rw_focus], ignore_index=True)
     ens_ev = evaluate(ens_fc, obs, validation_end=LOCKBOX_END)
-    ens_ev = ens_ev[ens_ev["model_id"].isin(ENSEMBLE_IDS)]
+    ens_ev = ens_ev[ens_ev["model_id"].isin(ENSEMBLE_IDS)].copy()
+    ens_ev["method"] = [
+        "frozen validation weights" if m.endswith("_perf") else "equal"
+        for m in ens_ev["model_id"]
+    ]
     dis = disagreement(run_fc)
 
     config.EVAL.mkdir(parents=True, exist_ok=True)
@@ -234,7 +238,7 @@ def build_final_report() -> Path:
     else:
         lines.append(
             ens[
-                ["model_id", "target", "horizon", "n", "rmse", "theil_u", "focus_ratio"]
+                [c for c in ["model_id", "method", "target", "horizon", "n", "rmse", "theil_u", "focus_ratio"] if c in ens]
             ].round(3).to_markdown(index=False)
         )
     lines += [

@@ -241,8 +241,12 @@ All four schools are `REJECTED`; the full table is `eval/scoreboard.csv`.
 
 ## Phase 3 ensembles and lockbox
 
-Equal and inverse-MSE performance weights are computed per target/horizon on the
-validation window and frozen in `eval/ensemble_weights.json`. The ensembles are
+Equal and inverse-MSE performance weights are computed per target/horizon.
+Validation scores use expanding-window weights from the outcomes published by
+each origin (a model enters after 12). Weights fitted on the whole window were
+frozen in `eval/ensemble_weights.json` for the lockbox and are not rewritten
+once it is sealed. The recorded lockbox-era validation rows (before 2026-11-28)
+were in-sample. The ensembles are
 combined (all models) and school-only. The disagreement index is the cross-school
 standard deviation; the fan chart is `reports/fan_chart.png`.
 
