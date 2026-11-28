@@ -13,7 +13,6 @@ from .models.benchmarks import MODELS as BENCHMARK_MODELS
 from .registry import (
     RunContext,
     append_run,
-    read_forecasts,
     spec_hash,
     verify_data_hash,
 )
@@ -140,10 +139,3 @@ def run_backtest(
         )
         print(f"run {ctx.run_id}: {len(df)} forecasts, {len(failures)} failures")
     return ctx, df
-
-
-def latest_run_forecasts() -> pd.DataFrame:
-    df = read_forecasts()
-    if df.empty:
-        raise RuntimeError("registry is empty; run a backtest first")
-    return df[df["run_id"] == df["run_id"].iloc[-1]]
