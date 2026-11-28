@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (04b7a5b) |
 | Severity | High |
 | Area | Critic loop |
 | Evidence | By reading |
@@ -28,8 +28,8 @@ Read from the code; no run exercises it today.
 
 ## Done when
 
-- [ ] With a stubbed decision asking for R3, the next round's variant and `revision.json` agree.
-- [ ] `max_rounds` is still respected.
+- [x] With a stubbed decision asking for R3, the next round's variant and `revision.json` agree.
+- [x] `max_rounds` is still respected.
 
 ## Constraints
 

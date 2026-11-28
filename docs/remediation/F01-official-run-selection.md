@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (b238330) |
 | Severity | Low |
 | Area | Evaluator |
 | Evidence | By reading; today's selection is correct |
@@ -27,9 +27,9 @@ The current registry selects full runs through 2019-12 for every model.
 
 ## Done when
 
-- [ ] A newer short run is not selected.
-- [ ] A newer non-terminal variant is not selected.
-- [ ] The committed scoreboards are reproduced.
+- [x] A newer short run is not selected.
+- [x] A newer non-terminal variant is not selected.
+- [x] The committed scoreboards are reproduced.
 
 ## Constraints
 

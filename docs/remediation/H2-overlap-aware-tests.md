@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (e6f2cda) |
 | Severity | High |
 | Area | Evaluator |
 | Evidence | Autocorrelation reproduced |
@@ -34,9 +34,9 @@ Validation GDP errors of the `ar` benchmark: autocorrelation 0.76 at lag 1,
 
 ## Done when
 
-- [ ] A test with synthetic errors of known moving-average order shows rejection near the nominal rate under the null.
-- [ ] A test pins the lag chosen for each target and horizon.
-- [ ] Old and new p-values are listed side by side for review before scoreboards are regenerated.
+- [x] A test with synthetic errors of known moving-average order shows rejection near the nominal rate under the null.
+- [x] A test pins the lag chosen for each target and horizon.
+- [x] Old and new p-values are listed side by side for review before scoreboards are regenerated.
 
 ## Constraints
 

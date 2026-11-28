@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (ff2d196) |
 | Severity | High |
 | Area | Evaluator |
 | Evidence | Reproduced |
@@ -29,9 +29,9 @@ PK-SFC consumption equation at 2019-12-31: 4,476,235 raw, 1.24 standardized.
 
 ## Done when
 
-- [ ] Multiplying a regressor by 1000 does not change the reported collinearity measure.
-- [ ] A truly collinear design is still flagged.
-- [ ] A test pins the severity levels D4 can take.
+- [x] Multiplying a regressor by 1000 does not change the reported collinearity measure.
+- [x] A truly collinear design is still flagged.
+- [x] A test pins the severity levels D4 can take.
 
 ## Constraints
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (baed211) |
 | Severity | Medium |
 | Area | Ensemble |
 | Evidence | By reading |
@@ -27,8 +27,8 @@ Both calls use the same frame and the same `validation_end`.
 
 ## Done when
 
-- [ ] Changing an outcome after an origin does not change the weights used at that origin.
-- [ ] Reports say which method produced each row.
+- [x] Changing an outcome after an origin does not change the weights used at that origin.
+- [x] Reports say which method produced each row.
 
 ## Constraints
 
