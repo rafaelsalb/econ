@@ -50,16 +50,6 @@ def _load_anthropic_key(path: str | None) -> None:
     _load_key(path, "ANTHROPIC_API_KEY")
 
 
-def _latest_per_model(df: pd.DataFrame) -> pd.DataFrame:
-    if df.empty:
-        return df
-    meta = df[["model_id", "run_id", "produced_at"]].drop_duplicates().copy()
-    meta["produced_at"] = pd.to_datetime(meta["produced_at"])
-    idx = meta.groupby("model_id")["produced_at"].idxmax()
-    pairs = meta.loc[idx, ["model_id", "run_id"]]
-    return df.merge(pairs, on=["model_id", "run_id"], how="inner").reset_index(drop=True)
-
-
 def cmd_ingest(args) -> None:
     from .ingest import build, write_manifest
 
@@ -82,15 +72,17 @@ def cmd_backtest(args) -> None:
 
 
 def cmd_score(args) -> None:
+    from .ensemble import latest_per_model
+
+    validation_end = date.fromisoformat(
+        config.LOCKBOX_END if args.lockbox else config.VALIDATION_END
+    )
     fc = read_forecasts()
     if args.run_id:
         fc = fc[fc["run_id"] == args.run_id]
     else:
-        fc = _latest_per_model(fc)
+        fc = latest_per_model(fc, until=validation_end)
     obs = load_observations()
-    validation_end = date.fromisoformat(
-        config.LOCKBOX_END if args.lockbox else config.VALIDATION_END
-    )
     metrics = evaluate(fc, obs, validation_end=validation_end)
     episodes = episode_metrics(fc, obs, validation_end=validation_end)
     write_outputs(metrics, episodes)

@@ -35,7 +35,14 @@ ENSEMBLE_IDS = [
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
 
 
-def latest_per_model(df: pd.DataFrame) -> pd.DataFrame:
+def latest_per_model(df: pd.DataFrame, until: date | None = None) -> pd.DataFrame:
+    """Rows of each model's most recently produced run.
+
+    `until` is applied before choosing the run: otherwise a newer run that lies
+    wholly after the evaluation window (the lockbox) wins and then filters away.
+    """
+    if until is not None and not df.empty:
+        df = df[pd.to_datetime(df["ref_date"]).dt.date <= until]
     if df.empty:
         return df
     meta = df[["model_id", "run_id", "produced_at"]].drop_duplicates().copy()
@@ -186,8 +193,7 @@ def build_ensembles_and_report(
 ) -> dict:
     obs = load_observations()
     raw = read_forecasts()
-    latest = latest_per_model(raw)
-    latest = latest[pd.to_datetime(latest["ref_date"]).dt.date <= validation_end]
+    latest = latest_per_model(raw, until=validation_end)
     weights = compute_weights(latest, obs, validation_end=validation_end)
     ens = build_ensembles(latest, weights)
     if ens.empty:
