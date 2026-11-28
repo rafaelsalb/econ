@@ -8,7 +8,10 @@ _GLOB_CACHE: dict[str, re.Pattern[str]] = {}
 
 
 def normalize(path: str) -> str:
-    return path.replace("\\", "/").lstrip("./")
+    path = path.replace("\\", "/")
+    while path.startswith("./"):
+        path = path[2:].lstrip("/")
+    return path
 
 
 def compile_glob(pattern: str) -> re.Pattern[str]:

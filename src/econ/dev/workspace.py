@@ -62,15 +62,17 @@ def current_branch(repo: Path) -> str:
 def dirty_paths(repo: Path) -> list[str]:
     # List individual untracked files, not a collapsed parent directory, so
     # ignore prefixes can match runtime artifacts inside a new tree.
-    out = git(["status", "--porcelain", "--untracked-files=all"], repo).stdout
+    # -z keeps names unquoted and lists a rename as destination then source;
+    # both ends matter, or moving a file out of an ignored tree looks clean.
+    out = git(["status", "--porcelain", "-z", "--untracked-files=all"], repo).stdout
+    entries = iter(out.split("\0"))
     paths = []
-    for line in out.splitlines():
-        if not line.strip():
+    for entry in entries:
+        if not entry:
             continue
-        path = line[3:] if len(line) > 3 else line
-        if " -> " in path:
-            path = path.split(" -> ", 1)[1]
-        paths.append(path)
+        paths.append(entry[3:])
+        if "R" in entry[:2] or "C" in entry[:2]:
+            paths.append(next(entries))
     return paths
 
 
