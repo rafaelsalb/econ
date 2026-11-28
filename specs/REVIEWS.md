@@ -11,6 +11,9 @@ do not change any frozen card or decision. No lockbox outcome was used.
 | Fiscal/FTPL | [fiscal_ftpl.review.md](fiscal_ftpl.review.md) | `REJECTED` | On forecast grounds, yes. The sign tests do not identify the FTPL (Bohn regression, observational equivalence), and the activity "real rate" mixes annual and monthly units. |
 | PK-SFC | [pk_sfc.review.md](pk_sfc.review.md) | `REJECTED` | No. The quarterly inputs are not seasonally adjusted, so both sign refutations are seasonal artefacts. GDP is forecast NSA and scored SA. |
 
+Improvement plans for each model, the shared architecture changes and a
+plain-language glossary are in [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md).
+
 ## Issues common to several models
 
 1. **Seasonality.** IPCA m/m (SGS 433) and the quarterly national accounts are
