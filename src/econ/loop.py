@@ -450,7 +450,12 @@ def run_loop(
     history = []
     final = None
 
-    for round_no, variant in enumerate(VARIANTS[:max_rounds], start=1):
+    # Round 1 is the baseline; later rounds run the rung the decision names.
+    # R3 keeps R2 by definition, so jumping straight to R3 still applies R2.
+    variant = VARIANTS[0]
+    ran: list[str] = []
+    for round_no in range(1, min(max_rounds, len(VARIANTS)) + 1):
+        ran.append(variant)
         print(f"loop round {round_no}: {variant}")
         ctx, fc = run_backtest(
             ["random_walk", "focus_consensus", model_id],
@@ -523,27 +528,32 @@ def run_loop(
 
         if decision["status"] in {"PASS", "PASS_WITH_LIMITATIONS", "REJECTED", "UNESTIMABLE", "UNRESOLVED"}:
             break
-        if decision["status"] == "REVISE" and not decision.get("next"):
+        nxt = decision.get("next")
+        stop = None
+        if not nxt:
+            stop = "no admissible revision targets the blocking defect"
+        elif nxt in ran:
+            stop = f"the requested revision {nxt} already ran"
+        elif round_no >= max_rounds:
+            stop = "no rounds remain"
+        if stop:
             final = {
-                **decision,
+                **final,
                 "status": "REJECTED",
-                "round": round_no,
-                "variant": variant,
-                "run_id": ctx.run_id,
-                "reason": decision.get("reason", "") + "; no admissible revision targets the blocking defect",
+                "reason": f"{decision.get('reason', '')}; {stop}",
             }
             break
-        if decision.get("next"):
-            (out / "revision.json").write_text(
-                json.dumps(
-                    {
-                        "next_round": round_no + 1,
-                        "applied": decision["next"],
-                        "hypothesis": REVISION_TEXT.get(decision["next"], ""),
-                    },
-                    indent=2,
-                )
+        (out / "revision.json").write_text(
+            json.dumps(
+                {
+                    "next_round": round_no + 1,
+                    "applied": nxt,
+                    "hypothesis": REVISION_TEXT.get(nxt, ""),
+                },
+                indent=2,
             )
+        )
+        variant = nxt
 
     result = {
         "model_id": model_id,

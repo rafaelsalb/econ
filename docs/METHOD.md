@@ -79,7 +79,9 @@ The revision ladder is pre-registered:
 | R2 | GDP bridge uses an AR(p) IBC-Br path with BIC selection (max p=3) | GDP |
 | R3 | Taylor rule uses the Focus 12m expectation instead of lagged 12m inflation; keeps R2 | Selic |
 
-No new variables, no sample changes, no lockbox access.
+No new variables, no sample changes, no lockbox access. The round after R1 runs
+the rung the decision names (a Selic-only defect goes to R3, which keeps R2). No
+rung runs twice; the loop stops and says why.
 
 ## Phase 2 school blocks
 
