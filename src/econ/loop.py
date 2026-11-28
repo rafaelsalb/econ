@@ -14,6 +14,7 @@ from .diagnostics import Defect, fit_diagnostics, forecast_sanity, irf_signs, st
 from .evaluate import evaluate
 from .ingest import load_observations
 from .models.new_keynesian import NewKeynesian
+from .seal import require_open_window
 from .specs import hash_card, load_card, validate_card
 from .vintage import Panel
 
@@ -290,6 +291,7 @@ def run_generic_loop(
     model_id: str,
     start: date = date.fromisoformat(config.VALIDATION_START),
     end: date = date.fromisoformat(config.VALIDATION_END),
+    unseal_reason: str | None = None,
 ) -> dict:
     """Critic loop for the Phase 2 school models.
 
@@ -299,6 +301,7 @@ def run_generic_loop(
     """
     from .backtest import model_registry
 
+    require_open_window(end, action="loop", reason=unseal_reason)
     card = load_card(model_id)
     problems = validate_card(card)
     if problems:
@@ -312,6 +315,7 @@ def run_generic_loop(
         start,
         end,
         model_kwargs={model_id: {"variant": "R1"}},
+        unseal_reason=unseal_reason,
     )
     metrics = evaluate(fc[fc["run_id"] == ctx.run_id], obs, validation_end=end)
     mm = metrics[metrics["model_id"] == model_id]
@@ -406,7 +410,9 @@ def run_loop(
     end: date = date.fromisoformat(config.VALIDATION_END),
     max_rounds: int = 3,
     agents: bool = False,
+    unseal_reason: str | None = None,
 ) -> dict:
+    require_open_window(end, action="loop", reason=unseal_reason)
     card = load_card(model_id)
     problems = validate_card(card)
     if problems:
@@ -426,6 +432,7 @@ def run_loop(
             start,
             end,
             model_kwargs={model_id: {"variant": variant}},
+            unseal_reason=unseal_reason,
         )
         metrics = evaluate(fc[fc["run_id"] == ctx.run_id], obs)
         nk_metrics = metrics[metrics["model_id"] == model_id]

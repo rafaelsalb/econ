@@ -6,7 +6,7 @@ from argparse import Namespace
 
 import pandas as pd
 
-from econ import cli, ensemble
+from econ import cli, config, ensemble
 
 MODELS = ["random_walk", "focus_consensus", "monetarist"]
 
@@ -48,7 +48,7 @@ def _score(monkeypatch, *, lockbox: bool) -> pd.DataFrame:
     monkeypatch.setattr(cli, "read_forecasts", _registry)
     # Never touch the tracked eval/ directory.
     monkeypatch.setattr(cli, "write_outputs", lambda metrics, _: written.append(metrics))
-    cli.cmd_score(Namespace(run_id=None, lockbox=lockbox))
+    cli.cmd_score(Namespace(run_id=None, lockbox=lockbox, unseal_reason=None))
     return written[0]
 
 
@@ -59,7 +59,9 @@ def test_score_uses_the_latest_run_inside_the_validation_window(monkeypatch):
     assert metrics["max_ref_date"].max().year == 2018
 
 
-def test_score_through_the_lockbox_still_picks_the_newest_run(monkeypatch):
+def test_score_through_the_lockbox_still_picks_the_newest_run(monkeypatch, tmp_path):
+    # Selection logic only: use a registry whose lockbox was never sealed.
+    monkeypatch.setattr(config, "REGISTRY", tmp_path)
     metrics = _score(monkeypatch, lockbox=True)
 
     assert metrics["max_ref_date"].max().year == 2021

@@ -119,6 +119,14 @@ this purge is required to keep 2020-01..2026-10 sealed.
 `econ check` asserts that the latest qualifying run has `embargo_until` equal to
 the validation end and `max(ref_date) <= 2019-12-31`.
 
+## The seal
+
+Once `registry/lockbox.json` exists, `econ backtest`, `econ loop` and `econ
+score` refuse any window reaching 2020-01 unless `--unseal-reason` is given; the
+reason is appended to `registry/lockbox_overrides.jsonl` (`src/econ/seal.py`).
+Unsaved backtests and `econ report` are exempt: they write nothing to the
+registry, and the report issues forward forecasts without joining outcomes.
+
 ## Sandbox data access
 
 Agent roles receive a projected `in/` directory built by `econ.sandbox`. The

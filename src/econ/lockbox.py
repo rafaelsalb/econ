@@ -56,6 +56,7 @@ def open_lockbox(force: bool = False, reason: str = "") -> dict:
         LOCKBOX_START,
         LOCKBOX_END,
         embargo_until=LOCKBOX_END,
+        unseal_reason=reason if force else None,
     )
     run_fc = fc[fc["run_id"] == ctx.run_id]
     obs = load_observations()

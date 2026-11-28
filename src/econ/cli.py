@@ -18,8 +18,12 @@ from .evaluate import evaluate, episode_metrics, summary_by_model, write_outputs
 from .ingest import load_observations
 from .loop import run_generic_loop, run_loop
 from .registry import read_forecasts
+from .seal import require_open_window
 from .specs import hash_card, load_card, validate_card
 from .vintage import Panel
+
+
+UNSEAL_HELP = "record why a sealed lockbox window is being touched"
 
 
 def _load_key(path: str | None, env_var: str) -> None:
@@ -72,6 +76,7 @@ def cmd_backtest(args) -> None:
         date.fromisoformat(args.end),
         seed=args.seed,
         force=args.force,
+        unseal_reason=args.unseal_reason,
     )
     print(f"run_id={ctx.run_id} rows={len(df)}")
     print(df.groupby(["model_id", "target"]).size().to_string())
@@ -83,6 +88,7 @@ def cmd_score(args) -> None:
     validation_end = date.fromisoformat(
         config.LOCKBOX_END if args.lockbox else config.VALIDATION_END
     )
+    require_open_window(validation_end, action="score", reason=args.unseal_reason)
     fc = read_forecasts()
     if args.run_id:
         fc = fc[fc["run_id"] == args.run_id]
@@ -137,12 +143,14 @@ def cmd_loop(args) -> None:
             end=date.fromisoformat(args.end),
             max_rounds=args.max_rounds,
             agents=args.agents,
+            unseal_reason=args.unseal_reason,
         )
     else:
         res = run_generic_loop(
             model_id=args.model,
             start=date.fromisoformat(args.start),
             end=date.fromisoformat(args.end),
+            unseal_reason=args.unseal_reason,
         )
     t = res["terminal"]
     print(f"terminal={t['status']} round={t['round']} variant={t['variant']} run={t['run_id']}")
@@ -318,11 +326,13 @@ def main() -> None:
     p.add_argument("--end", default=config.VALIDATION_END)
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--force", action="store_true")
+    p.add_argument("--unseal-reason", default=None, help=UNSEAL_HELP)
     p.set_defaults(func=cmd_backtest)
 
     p = sub.add_parser("score", help="evaluate registry forecasts")
     p.add_argument("--run-id", default=None)
     p.add_argument("--lockbox", action="store_true", help="evaluate through the lockbox end")
+    p.add_argument("--unseal-reason", default=None, help=UNSEAL_HELP)
     p.set_defaults(func=cmd_score)
 
     p = sub.add_parser("panel", help="inspect an as-of data slice")
@@ -351,6 +361,7 @@ def main() -> None:
         default=None,
         help="file containing ANTHROPIC_API_KEY for Claude-runtime agents",
     )
+    p.add_argument("--unseal-reason", default=None, help=UNSEAL_HELP)
     p.set_defaults(func=cmd_loop)
 
     p = sub.add_parser("report", help="build the monthly report and chart")

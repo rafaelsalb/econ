@@ -17,6 +17,7 @@ from .registry import (
     spec_hash,
     verify_data_hash,
 )
+from .seal import require_open_window
 from .utils import monthly_origins
 from .vintage import Panel
 
@@ -46,6 +47,7 @@ def run_backtest(
     save: bool = True,
     model_kwargs: dict[str, dict] | None = None,
     embargo_until: date | None = None,
+    unseal_reason: str | None = None,
 ) -> tuple[RunContext, pd.DataFrame]:
     reg = model_registry()
     model_ids = list(models)
@@ -65,6 +67,9 @@ def run_backtest(
         "estimation_start": config.ESTIMATION_START,
     }
     if save:
+        require_open_window(
+            max(end, embargo_until), action="backtest", reason=unseal_reason
+        )
         verify_data_hash()
     ctx = RunContext.create(model_ids, config_dict, seed=seed)
     if save and ctx.exists() and not force:
