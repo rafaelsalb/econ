@@ -3,9 +3,10 @@ from __future__ import annotations
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
 from pathlib import Path
 
-from .artifacts import utcnow, write_json
+from .artifacts import RunArtifacts, utcnow, write_json
 from .budget import BudgetLedger
 from .deps import blocked_tasks, blocking_reason, index as task_index
 from .locks import FileLock, PauseSwitch
@@ -66,12 +67,14 @@ class DevScheduler:
             if task.status == "active"
         ]
         selected: list[Task] = []
+        # Each selection reserves its ceiling, or one tick could overspend.
+        available = self.budget.remaining
         for task in ready:
             if limit is not None and len(selected) >= limit:
                 break
-            if self.budget.remaining <= 0:
+            if available <= 0:
                 break
-            if task.limits.max_usd > self.budget.remaining:
+            if task.limits.max_usd > available:
                 continue
             # Dependencies are a hold, not a skip: the task stays ready and is
             # picked up by a later tick once every predecessor has merged.
@@ -80,8 +83,29 @@ class DevScheduler:
             if any(claims_conflict(task.scope.allow, claim) for claim in claims):
                 continue
             selected.append(task)
+            available -= task.limits.max_usd
             claims.append(task.scope.allow)
         return selected
+
+    def stale_active(self) -> list[str]:
+        """Active tasks with no progress for longer than a run may last.
+
+        A crashed run leaves its task active, still claiming its paths. They are
+        reported, not recovered: someone has to look at the worktree first.
+        """
+        limit = self.policy.budget.max_wall_seconds
+        now = datetime.now(timezone.utc)
+        stale = []
+        for task in self.store.all():
+            if task.status != "active":
+                continue
+            stamp = RunArtifacts(self.repo, task.id).load_state().get("updated_at")
+            if stamp:
+                seen = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+                if (now - seen).total_seconds() <= limit:
+                    continue
+            stale.append(task.id)
+        return sorted(stale)
 
     def blocked(self) -> list[dict]:
         """Ready tasks that cannot run because dependencies are not done."""
@@ -228,6 +252,7 @@ class DevScheduler:
                 "budget": self.budget.as_dict(),
                 "ready": [task.id for task in self.store.ready()],
                 "blocked": self.blocked(),
+                "stale_active": self.stale_active(),
                 "outcomes": [outcome.as_dict() for outcome in outcomes],
             },
         )
@@ -256,6 +281,7 @@ class DevScheduler:
             "ready": [t.id for t in self.store.ready()],
             "blocked": self.blocked(),
             "active": active,
+            "stale_active": self.stale_active(),
             "awaiting_review": awaiting_review,
             "budget": self.budget.as_dict(),
             "last_tick": daemon,

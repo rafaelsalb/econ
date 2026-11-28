@@ -459,6 +459,7 @@ def _status(args: argparse.Namespace) -> None:
     ) or "(none)"
     print(f"blocked: {blocked}")
     print(f"active: {', '.join(status['active']) or '(none)'}")
+    print(f"stale active: {', '.join(status['stale_active']) or '(none)'}")
     print(
         f"awaiting_review: {', '.join(status.get('awaiting_review') or []) or '(none)'}"
     )

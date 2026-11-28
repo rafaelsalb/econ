@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from econ.dev.artifacts import RunArtifacts
 from econ.dev.locks import PauseSwitch
 from econ.dev.scheduler import DevScheduler
 from econ.dev.tasks import TaskStore
@@ -143,3 +144,25 @@ def test_scheduler_lock_blocks_second_worker(tmp_path):
         assert status["lock"]["alive"] is True
     finally:
         lock.path.unlink()
+
+
+def test_selection_reserves_each_tasks_budget(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    _task(repo, "DEV-0001", "alpha")
+    _task(repo, "DEV-0002", "beta")
+    scheduler = DevScheduler(repo, default_policy(), runner_kind="fake", daily_usd=8.0)
+
+    selected = scheduler.select(limit=2)
+
+    assert [task.id for task in selected] == ["DEV-0001"]
+    assert TaskStore(repo).load("DEV-0002").status == "ready"
+
+
+def test_active_tasks_without_progress_are_reported(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    _task(repo, "DEV-0001", "alpha", status="active")
+    _task(repo, "DEV-0002", "beta", status="active")
+    RunArtifacts(repo, "DEV-0002").ensure().update_state(status="active")
+    scheduler = DevScheduler(repo, default_policy(), runner_kind="fake")
+
+    assert scheduler.status()["stale_active"] == ["DEV-0001"]
