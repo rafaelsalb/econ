@@ -288,6 +288,11 @@ A run is identified by
 sha256(models, config, seed, data_hash, code_hash, spec_hashes)[:16]
 ```
 
+Since 2026-11-28 the code hash covers only code that can change a forecast
+(`utils.FORECAST_CODE`: the models, `Panel`, targets, config, ingest and the
+backtest driver), not every file under `src/`. Older run ids remain valid records
+under the earlier definition.
+
 The manifest records the data hash, code hash, spec hashes, seed, failures, and
 row count. Re-running the same command on the same data and code produces the
 same `run_id`. The curated data manifest records the parquet hash.
