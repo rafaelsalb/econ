@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (d25882e) |
 | Severity | Low |
 | Area | Registry |
 | Evidence | Reproduced |
@@ -24,7 +24,7 @@ It returned a run other than the most recent one. No caller in `src/`.
 
 ## Done when
 
-- [ ] No unused function remains, or a test shows the newest run is returned.
+- [x] No unused function remains, or a test shows the newest run is returned.
 
 ## Constraints
 

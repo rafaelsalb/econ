@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (b681438) |
 | Severity | Medium |
 | Area | Web |
 | Evidence | Reproduced |
@@ -30,8 +30,8 @@ At origin 2019-12-31 the last survey has years 2019-2023 (2019 = 4.09), and
 
 ## Done when
 
-- [ ] The page shows one value per reference year.
-- [ ] Forecasts from all models are unchanged.
+- [x] The page shows one value per reference year.
+- [x] Forecasts from all models are unchanged.
 
 ## Constraints
 

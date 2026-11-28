@@ -1,6 +1,7 @@
 # Remediation specs
 
-Open findings from the codebase review of 2026-11-28, one file each. Line numbers
+Findings from the codebase review of 2026-11-28, one file each. All were worked on
+the same day; each file records its commit. Line numbers
 refer to commit `20d1b0b`.
 
 These are **not** task contracts. Nothing in `src/econ/dev/` reads them, they are

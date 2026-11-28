@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (c08f247) |
 | Severity | Low |
 | Area | Performance |
 | Evidence | By reading; not profiled |
@@ -28,8 +28,8 @@ Not profiled.
 
 ## Done when
 
-- [ ] Before and after timings are recorded.
-- [ ] Forecasts are bit-identical (`save=False` comparison).
+- [x] Before and after timings are recorded.
+- [x] Forecasts are bit-identical (`save=False` comparison).
 
 ## Constraints
 

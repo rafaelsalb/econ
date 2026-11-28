@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (e303bb7) |
 | Severity | Low |
 | Area | Maintainability |
 | Evidence | By search |
@@ -29,7 +29,7 @@ Found by search.
 
 ## Done when
 
-- [ ] Forecasts and diagnostics are identical before and after.
+- [x] Forecasts and diagnostics are identical before and after.
 
 ## Constraints
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (bb32d86) |
 | Severity | Medium |
 | Area | Research sandbox |
 | Evidence | By reading |
@@ -27,8 +27,8 @@ The Docker path mounts the same inbox `:ro`.
 
 ## Done when
 
-- [ ] A test inspects the bwrap command and asserts a read-only inbox.
-- [ ] The audit record matches the command.
+- [x] A test inspects the bwrap command and asserts a read-only inbox.
+- [x] The audit record matches the command.
 
 ## Constraints
 

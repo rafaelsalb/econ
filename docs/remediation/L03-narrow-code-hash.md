@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (6a6f52a) |
 | Severity | Low |
 | Area | Registry |
 | Evidence | By reading |
@@ -25,8 +25,8 @@ The glob is `src/**/*.py`.
 
 ## Done when
 
-- [ ] Editing `web.py` leaves the hash unchanged.
-- [ ] Editing a model or `vintage.py` changes it.
+- [x] Editing `web.py` leaves the hash unchanged.
+- [x] Editing a model or `vintage.py` changes it.
 
 ## Constraints
 

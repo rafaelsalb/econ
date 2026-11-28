@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (943f634) |
 | Severity | Low |
 | Area | Web |
 | Evidence | By reading |
@@ -25,8 +25,8 @@ No cache exists. The cost was not timed.
 
 ## Done when
 
-- [ ] Two requests read the files once.
-- [ ] A new run appears without a restart.
+- [x] Two requests read the files once.
+- [x] A new run appears without a restart.
 
 ## Constraints
 

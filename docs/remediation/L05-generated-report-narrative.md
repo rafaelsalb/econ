@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (6871b77) |
 | Severity | Low |
 | Area | Reports |
 | Evidence | By reading |
@@ -26,7 +26,7 @@ The strings do not depend on any computed value.
 
 ## Done when
 
-- [ ] Changing a fixture scoreboard changes or removes the matching sentence.
+- [x] Changing a fixture scoreboard changes or removes the matching sentence.
 
 ## Constraints
 
