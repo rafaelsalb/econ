@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (e7e63ad) |
 | Severity | Medium |
 | Area | Data layer |
 | Evidence | By reading; the current file does match |
@@ -25,8 +25,8 @@ Today the manifest value equals the file's SHA-256, so nothing is currently wron
 
 ## Done when
 
-- [ ] A modified copy of the parquet fails the check.
-- [ ] The tracked data passes.
+- [x] A modified copy of the parquet fails the check.
+- [x] The tracked data passes.
 
 ## Constraints
 

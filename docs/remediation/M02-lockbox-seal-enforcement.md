@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (faf46de) |
 | Severity | Medium |
 | Area | Evaluator |
 | Evidence | By reading |
@@ -27,9 +27,9 @@ No window check exists in `run_backtest` or `cmd_score`.
 
 ## Done when
 
-- [ ] Each of the three commands refuses a lockbox window.
-- [ ] The validation window is unaffected.
-- [ ] Tests never write to the tracked `registry/` or `eval/`.
+- [x] Each of the three commands refuses a lockbox window.
+- [x] The validation window is unaffected.
+- [x] Tests never write to the tracked `registry/` or `eval/`.
 
 ## Constraints
 

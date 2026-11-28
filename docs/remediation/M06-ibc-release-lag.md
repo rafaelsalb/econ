@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (0345c81) |
 | Severity | Medium |
 | Area | Data layer |
 | Evidence | From general knowledge; NOT verified |
@@ -28,8 +28,8 @@ Not verified. Check the BCB release calendar first.
 
 ## Done when
 
-- [ ] The documented source supports each lag.
-- [ ] If changed: a test pins the visible IBC month at a known origin, and all models still produce forecasts.
+- [x] The documented source supports each lag.
+- [x] If changed: a test pins the visible IBC month at a known origin, and all models still produce forecasts.
 
 ## Constraints
 

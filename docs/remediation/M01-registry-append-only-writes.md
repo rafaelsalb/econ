@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (1640faf) |
 | Severity | Medium |
 | Area | Registry |
 | Evidence | Ledger duplicates reproduced |
@@ -27,8 +27,8 @@ ledger line. The registry is documented as append-only. The write is not atomic.
 
 ## Done when
 
-- [ ] A forced re-run leaves the earlier `part.parquet` byte-identical.
-- [ ] An interrupted write leaves no partial run.
+- [x] A forced re-run leaves the earlier `part.parquet` byte-identical.
+- [x] An interrupted write leaves no partial run.
 
 ## Constraints
 

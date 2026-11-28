@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Open |
+| Status | Done (3ae5467) |
 | Severity | Medium |
 | Area | Evaluator |
 | Evidence | By reading |
@@ -28,8 +28,8 @@ The violation count is zero for any input.
 
 ## Done when
 
-- [ ] A deliberately broken `Panel.build` that exposes one future row makes the check fail.
-- [ ] The current code passes.
+- [x] A deliberately broken `Panel.build` that exposes one future row makes the check fail.
+- [x] The current code passes.
 
 ## Constraints
 
