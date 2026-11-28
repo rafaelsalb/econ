@@ -58,7 +58,7 @@ def diagnostics_payload(
         "resid_sd": {name: float(eq["resid"].std()) for name, eq in equations.items()},
         "params": {name: {k: float(v) for k, v in eq["params"].items()} for name, eq in equations.items()},
         "tstats": {name: {k: float(v) for k, v in eq["tstats"].items()} for name, eq in equations.items()},
-        "leak_ok": bool(panel.obs["release_date"].max() <= panel.origin),
+        "leak_ok": panel.is_as_of(),
         "max_release": str(panel.obs["release_date"].max()),
         **(extra or {}),
     }

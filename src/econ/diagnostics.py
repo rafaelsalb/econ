@@ -57,7 +57,7 @@ def fit_diagnostics(panel: Panel, variant: str = "R1") -> dict:
             "nkpc": {k: float(v) for k, v in fit.nkpc_tstats.items()},
             "taylor": {k: float(v) for k, v in fit.taylor_tstats.items()},
         },
-        "leak_ok": bool(panel.obs["release_date"].max() <= panel.origin),
+        "leak_ok": panel.is_as_of(),
         "max_release": str(panel.obs["release_date"].max()),
         "gap": {
             "last": float(fit.gap.iloc[-1]),

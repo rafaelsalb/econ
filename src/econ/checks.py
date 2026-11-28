@@ -6,9 +6,11 @@ from datetime import date
 import pandas as pd
 
 from . import config
-from .ingest import load_observations
+from .config import load_catalog
+from .ingest import apply_release_lags, load_observations
 from .registry import DataHashMismatch, verify_data_hash
 from .utils import monthly_origins
+from .vintage import Panel
 
 
 def _runs() -> list[dict]:
@@ -16,6 +18,53 @@ def _runs() -> list[dict]:
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+LEAK_ORIGINS = (date(2015, 6, 30), date(2019, 12, 31))
+
+
+def _forecasts(panel: Panel) -> dict[str, list[tuple]]:
+    from .backtest import model_registry
+
+    out = {}
+    for model_id, cls in sorted(model_registry().items()):
+        try:
+            rows = cls().forecast(panel)
+        except Exception as exc:  # noqa: BLE001
+            out[model_id] = [("error", type(exc).__name__)]
+            continue
+        out[model_id] = [(r.target, r.horizon, round(float(r.point), 10)) for r in rows]
+    return out
+
+
+def leak_check(obs: pd.DataFrame, origins: tuple[date, ...] | list[date] = LEAK_ORIGINS) -> dict:
+    """Change everything released after an origin; nothing visible may move.
+
+    This goes through `Panel.build` and every model, and also checks that each
+    release date agrees with its period end and catalog lag.
+    """
+    detail: dict = {}
+    misdated = int(
+        (apply_release_lags(obs, load_catalog())["release_date"] != obs["release_date"]).sum()
+    )
+    detail["misdated_rows"] = misdated
+    ok = misdated == 0
+    for origin in origins:
+        perturbed = obs.copy()
+        future = perturbed["release_date"] > origin
+        perturbed.loc[future, "value"] = perturbed.loc[future, "value"] * -3.0 + 7.0
+        before = Panel.build(origin, obs)
+        after = Panel.build(origin, perturbed)
+        same_view = before.obs.reset_index(drop=True).equals(after.obs.reset_index(drop=True))
+        was, now = _forecasts(before), _forecasts(after)
+        moved = sorted(m for m in was if was[m] != now[m])
+        detail[str(origin)] = {
+            "perturbed_rows": int(future.sum()),
+            "panel_unchanged": bool(same_view),
+            "models_moved": moved,
+        }
+        ok = ok and same_view and not moved and bool(future.any())
+    return {"check": "release-date leak test", "ok": bool(ok), "detail": detail}
 
 
 def run_checks() -> list[dict]:
@@ -95,18 +144,7 @@ def run_checks() -> list[dict]:
         }
     )
 
-    leaks = []
-    for origin in [date(2010, 1, 29), date(2015, 6, 30), date(2019, 12, 31), date(2026, 10, 30)]:
-        visible = obs[obs["release_date"] <= origin]
-        bad = (visible["release_date"] > origin).sum()
-        leaks.append({"origin": str(origin), "violations": int(bad), "rows": int(len(visible))})
-    checks.append(
-        {
-            "check": "release-date leak test",
-            "ok": all(x["violations"] == 0 for x in leaks),
-            "detail": leaks,
-        }
-    )
+    checks.append(leak_check(obs))
 
     score_path = config.EVAL / "scoreboard.csv"
     if score_path.exists():

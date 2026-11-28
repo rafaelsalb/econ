@@ -30,6 +30,13 @@ class Panel:
         visible = obs[obs["release_date"] <= origin].copy()
         return cls(origin=origin, obs=visible)
 
+    def is_as_of(self) -> bool:
+        """No visible row was released after the origin, or before its period ended."""
+        return bool(
+            (self.obs["release_date"] <= self.origin).all()
+            and (self.obs["release_date"] >= self.obs["period_end"]).all()
+        )
+
     def _raw(self, series_id: str) -> pd.DataFrame:
         if series_id not in self._cache:
             g = self.obs[self.obs["series_id"] == series_id]

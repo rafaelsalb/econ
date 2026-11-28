@@ -102,7 +102,10 @@ latest IPCA and IBC-Br observations are for `M-1`.
    sanctioned access path.
 2. Outcome data are joined only in `evaluate.realized_table`, never in a model.
 3. Focus expectations are used as of the origin only.
-4. `econ check` runs the release-date leak test at four representative origins.
+4. `econ check` runs the leak test at two validation origins: it changes every
+   value released after the origin and requires that the `Panel.build` view and
+   every model's forecasts stay the same. It also checks that each release date
+   equals period end plus the catalog lag.
 5. `tests/test_data.py` asserts the boundary for every sampled origin.
 
 ## Validation purge
