@@ -1,8 +1,26 @@
 {
   "file": "observations.parquet",
-  "sha256": "b6fcca274e487cabb7565d4e88fbd7bc9c1b1865fa09956a4416dcd61877a595",
-  "rows": 118723,
+  "sha256": "4d85e74f07507dfb135d860dc709e6f6cf2082938f2b30f5c7bd451b86008e85",
+  "rows": 210309,
   "series": {
+    "cdb_rate": {
+      "rows": 289,
+      "min_ref": "2000-01-01",
+      "max_ref": "2024-01-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
+    "commodities_brl": {
+      "rows": 346,
+      "min_ref": "1998-01-01",
+      "max_ref": "2026-10-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
     "consumption_nominal": {
       "rows": 122,
       "min_ref": "1996-01-01",
@@ -12,12 +30,30 @@
       ],
       "source": "sidra"
     },
+    "consumption_sa": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
     "credit_total": {
       "rows": 344,
       "min_ref": "1998-02-01",
       "max_ref": "2026-09-01",
       "vintages": [
         "2026-11-24"
+      ],
+      "source": "sgs"
+    },
+    "current_account_12m_gdp": {
+      "rows": 370,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-10-01",
+      "vintages": [
+        "2026-11-28"
       ],
       "source": "sgs"
     },
@@ -39,6 +75,15 @@
       ],
       "source": "sidra"
     },
+    "exports_sa": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
     "focus_gdp_annual": {
       "rows": 32875,
       "min_ref": "1999-07-01",
@@ -57,12 +102,30 @@
       ],
       "source": "focus"
     },
+    "focus_ipca_admin_annual": {
+      "rows": 29453,
+      "min_ref": "2003-05-27",
+      "max_ref": "2026-11-19",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "focus_annual"
+    },
     "focus_ipca_annual": {
       "rows": 32742,
       "min_ref": "2000-01-03",
       "max_ref": "2026-11-19",
       "vintages": [
         "2026-11-24"
+      ],
+      "source": "focus_annual"
+    },
+    "focus_primary_annual": {
+      "rows": 43691,
+      "min_ref": "2000-01-03",
+      "max_ref": "2026-11-19",
+      "vintages": [
+        "2026-11-28"
       ],
       "source": "focus_annual"
     },
@@ -111,6 +174,15 @@
       ],
       "source": "sidra"
     },
+    "gdp_sa": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
     "govt_consumption_nominal": {
       "rows": 122,
       "min_ref": "1996-01-01",
@@ -119,6 +191,33 @@
         "2026-11-24"
       ],
       "source": "sidra"
+    },
+    "govt_consumption_sa": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
+    "household_gfcf": {
+      "rows": 15,
+      "min_ref": "1995-01-01",
+      "max_ref": "2009-01-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
+    "household_income_nominal": {
+      "rows": 283,
+      "min_ref": "2003-03-01",
+      "max_ref": "2026-09-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
     },
     "ibc_br": {
       "rows": 285,
@@ -138,12 +237,48 @@
       ],
       "source": "sidra"
     },
+    "imports_sa": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
+    "interest_12m_gdp": {
+      "rows": 287,
+      "min_ref": "2002-11-01",
+      "max_ref": "2026-09-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
+    "inventories_nominal": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sidra"
+    },
     "investment_nominal": {
       "rows": 122,
       "min_ref": "1996-01-01",
       "max_ref": "2026-04-01",
       "vintages": [
         "2026-11-24"
+      ],
+      "source": "sidra"
+    },
+    "investment_sa": {
+      "rows": 122,
+      "min_ref": "1996-01-01",
+      "max_ref": "2026-04-01",
+      "vintages": [
+        "2026-11-28"
       ],
       "source": "sidra"
     },
@@ -156,12 +291,39 @@
       ],
       "source": "sgs"
     },
+    "ipca_admin_m": {
+      "rows": 394,
+      "min_ref": "1994-01-01",
+      "max_ref": "2026-10-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
+    "ipca_free_m": {
+      "rows": 394,
+      "min_ref": "1994-01-01",
+      "max_ref": "2026-10-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
     "ipca_m": {
       "rows": 394,
       "min_ref": "1994-01-01",
       "max_ref": "2026-10-01",
       "vintages": [
         "2026-11-24"
+      ],
+      "source": "sgs"
+    },
+    "m1": {
+      "rows": 298,
+      "min_ref": "2002-01-01",
+      "max_ref": "2026-10-01",
+      "vintages": [
+        "2026-11-28"
       ],
       "source": "sgs"
     },
@@ -174,6 +336,15 @@
       ],
       "source": "sgs"
     },
+    "min_wage": {
+      "rows": 389,
+      "min_ref": "1994-07-01",
+      "max_ref": "2026-11-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
     "net_debt_gdp": {
       "rows": 298,
       "min_ref": "2001-12-01",
@@ -183,12 +354,48 @@
       ],
       "source": "sgs"
     },
+    "nominal_balance_12m": {
+      "rows": 287,
+      "min_ref": "2002-11-01",
+      "max_ref": "2026-09-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
     "primary_balance_12m": {
       "rows": 287,
       "min_ref": "2002-11-01",
       "max_ref": "2026-09-01",
       "vintages": [
         "2026-11-24"
+      ],
+      "source": "sgs"
+    },
+    "private_securities": {
+      "rows": 299,
+      "min_ref": "2001-12-01",
+      "max_ref": "2026-10-01",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
+    "savings_yield_new": {
+      "rows": 4895,
+      "min_ref": "2012-05-04",
+      "max_ref": "2026-11-26",
+      "vintages": [
+        "2026-11-28"
+      ],
+      "source": "sgs"
+    },
+    "savings_yield_old": {
+      "rows": 9042,
+      "min_ref": "2000-01-01",
+      "max_ref": "2026-11-26",
+      "vintages": [
+        "2026-11-28"
       ],
       "source": "sgs"
     },

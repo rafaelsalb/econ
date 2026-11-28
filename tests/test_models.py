@@ -46,23 +46,25 @@ def test_nk_variants_finite(panel, variant):
     assert all(np.isfinite(r.point) for r in rows)
 
 
-def test_r2_changes_gdp_only(panel):
+def test_r2_changes_the_is_curve_not_the_satellite(panel):
+    """v1.1: R2 adds external demand to the IS curve; GDP stays the shared satellite."""
+    from econ.models.new_keynesian import estimate
+
     r1 = NewKeynesian(variant="R1").forecast(panel)
     r2 = NewKeynesian(variant="R2").forecast(panel)
     g1 = [r.point for r in r1 if r.target == "gdp_qq"]
     g2 = [r.point for r in r2 if r.target == "gdp_qq"]
-    p1 = [r.point for r in r1 if r.target == "ipca_12m"]
-    p2 = [r.point for r in r2 if r.target == "ipca_12m"]
-    assert g1 != g2
-    assert p1 == pytest.approx(p2)
+    assert g1 == pytest.approx(g2)
+    assert "ext_1" in estimate(panel, variant="R2").is_["params"].index
+    assert "ext_1" not in estimate(panel, variant="R1").is_["params"].index
 
 
-def test_r3_tstat_keys(panel):
+def test_r3_rule_keys(panel):
     from econ.models.new_keynesian import estimate
 
     fit = estimate(panel, variant="R3")
-    assert "pi_gap" in fit.taylor_params.index
-    assert "pi_gap" in fit.taylor_tstats.index
+    assert "pi_gap" in fit.rule.params.index
+    assert "pi_gap" in fit.rule.fit["tstats"].index
 
 
 def test_12m_derived_from_monthly(panel):

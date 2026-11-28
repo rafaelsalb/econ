@@ -224,6 +224,16 @@ def run_checks() -> list[dict]:
             "detail": str(config.REPORTS / "final_report.md"),
         }
     )
+    from .forward import verify as verify_forward
+
+    ledger = verify_forward()
+    checks.append(
+        {
+            "check": "forward ledger chain intact",
+            "ok": ledger["ok"],
+            "detail": f"{ledger['entries']} entries" + (f"; {ledger['problems'][:2]}" if ledger["problems"] else ""),
+        }
+    )
     return checks
 
 

@@ -13,10 +13,9 @@ import pandas as pd
 from . import config
 from .backtest import model_registry, run_backtest
 from .checks import print_checks
-from .diagnostics import fit_diagnostics
 from .evaluate import evaluate, episode_metrics, summary_by_model, write_outputs
 from .ingest import load_observations
-from .loop import run_generic_loop, run_loop
+from .loop import run_card_loop
 from .registry import read_forecasts
 from .seal import require_open_window
 from .specs import hash_card, load_card, validate_card
@@ -61,11 +60,45 @@ def cmd_rebuild_releases(args) -> None:
 
 
 def cmd_ingest(args) -> None:
-    from .ingest import build, write_manifest
+    from .ingest import add_series, append_new, build, missing_series, write_manifest
 
-    obs = build()
+    if args.append_new:
+        obs = append_new()
+    elif args.add_missing:
+        missing = missing_series()
+        if not missing:
+            print("every catalog series is already curated")
+            return
+        obs = add_series(missing)
+    else:
+        obs = build()
     manifest = write_manifest(obs)
     print(f"rows={len(obs)} hash={manifest['sha256']}")
+
+
+def cmd_forward(args) -> None:
+    from . import forward
+
+    if args.action == "file":
+        origin = date.fromisoformat(args.origin) if args.origin else None
+        entry = forward.file(origin, late_reason=args.late_reason)
+        print(f"filed {entry['origin']}: {entry['n_forecasts']} forecasts, "
+              f"{len(entry['failures'])} failures, entry {entry['entry_hash'][:12]}")
+    elif args.action == "verify":
+        res = forward.verify()
+        print(json.dumps(res, indent=2))
+        if not res["ok"]:
+            raise SystemExit(1)
+    elif args.action == "score":
+        metrics = forward.score()
+        if metrics.empty:
+            print("no filed forecast has a published outcome yet")
+            return
+        config.EVAL.mkdir(parents=True, exist_ok=True)
+        metrics.to_csv(config.EVAL / "forward_scoreboard.csv", index=False)
+        print(f"wrote {config.EVAL / 'forward_scoreboard.csv'} ({len(metrics)} rows)")
+    else:
+        print(json.dumps(forward.status(), indent=2))
 
 
 def cmd_backtest(args) -> None:
@@ -104,6 +137,86 @@ def cmd_score(args) -> None:
     print(f"\nwrote {config.EVAL / 'scoreboard.md'}")
 
 
+def cmd_density(args) -> None:
+    """Real-time quantiles and density scores for the official validation runs (plan A6)."""
+    from .density import attach_quantiles, density_scores
+    from .ensemble import latest_per_model
+
+    end = date.fromisoformat(config.VALIDATION_END)
+    fc = latest_per_model(read_forecasts(), until=end)
+    obs = load_observations()
+    dq = attach_quantiles(fc, obs)
+    dq = dq[pd.to_datetime(dq["ref_date"]).dt.date <= end]
+    scores = density_scores(dq).assign(method="past_errors")
+    # Models that file their own predictive quantiles are scored on them too.
+    own = fc.dropna(subset=["q05", "q95"])
+    if not own.empty:
+        from .evaluate import attach_realized
+
+        oq = attach_realized(own, obs)
+        oq = oq[pd.to_datetime(oq["ref_date"]).dt.date <= end]
+        focus = dq[dq["model_id"] == "focus_consensus"]
+        model_scores = density_scores(pd.concat([oq, focus], ignore_index=True))
+        model_scores = model_scores[model_scores["model_id"] != "focus_consensus"].assign(method="model")
+        scores = pd.concat([scores, model_scores], ignore_index=True)
+    config.EVAL.mkdir(parents=True, exist_ok=True)
+    scores.to_csv(config.EVAL / "density_scoreboard.csv", index=False)
+    primary = scores[
+        ((scores["target"] == "ipca_12m") & scores["horizon"].isin([6, 12]))
+        | ((scores["target"] == "gdp_qq") & scores["horizon"].isin([1, 4]))
+        | ((scores["target"] == "selic") & (scores["horizon"] == 12))
+    ]
+    print(primary.to_string(index=False))
+    print(f"\nwrote {config.EVAL / 'density_scoreboard.csv'}")
+
+
+def cmd_scenario(args) -> None:
+    """Conditional scenarios (plan A8): policy responses and episode scores."""
+    from . import scenario
+    from .backtest import SCHOOL_MODELS
+
+    if args.origin:
+        origin = date.fromisoformat(args.origin)
+        out = pd.concat([scenario.policy_response(m, origin, args.shift) for m in SCHOOL_MODELS])
+        print(out.pivot_table(index=["target", "horizon"], columns="model_id", values="response").round(3))
+        return
+    scores = scenario.episode_scores(args.episode)
+    config.EVAL.mkdir(parents=True, exist_ok=True)
+    scores.to_csv(config.EVAL / "scenario_scores.csv", index=False)
+    print(scores.to_string(index=False))
+    print(f"\nwrote {config.EVAL / 'scenario_scores.csv'}")
+
+
+def cmd_phase2(args) -> None:
+    """Pre-registered Phase 2/3 analyses: FTPL regimes and decomposition, PK balances."""
+    from . import fiscal_analysis, sectoral
+
+    obs = load_observations()
+    reg = fiscal_analysis.regimes(obs)
+    out = {
+        "ftpl_regimes": {
+            "monetary_regimes": reg.monetary,
+            "fiscal_regimes": reg.fiscal,
+            "fiscal_threshold": reg.threshold,
+            "ftpl_share_2004_2019": reg.ftpl_share_all,
+            "ftpl_share_2015_16": reg.ftpl_share_crisis,
+            "claim_crisis_was_ftpl": reg.supported,
+        },
+        "ftpl_decomposition": fiscal_analysis.decomposition_report(obs),
+        "pk_sectoral_balances": sectoral.report(obs),
+        "pk_household_firm_split": {
+            "note": "Descriptive only: IBGE household capital formation ends in 2009.",
+            "years": sectoral.household_split(obs).round(3).reset_index().to_dict(orient="records"),
+        },
+    }
+    config.EVAL.mkdir(parents=True, exist_ok=True)
+    path = config.EVAL / "phase2_analyses.json"
+    path.write_text(json.dumps(out, indent=2, default=float))
+    reg.probabilities.to_csv(config.EVAL / "ftpl_regime_probabilities.csv")
+    print(json.dumps(out, indent=2, default=float))
+    print(f"\nwrote {path}")
+
+
 def cmd_panel(args) -> None:
     obs = load_observations()
     panel = Panel.build(date.fromisoformat(args.origin), obs)
@@ -138,22 +251,14 @@ def cmd_console(args) -> None:
 def cmd_loop(args) -> None:
     _load_api_key(getattr(args, "api_key_file", None))
     _load_anthropic_key(getattr(args, "anthropic_key_file", None))
-    if args.model == "new_keynesian":
-        res = run_loop(
-            model_id=args.model,
-            start=date.fromisoformat(args.start),
-            end=date.fromisoformat(args.end),
-            max_rounds=args.max_rounds,
-            agents=args.agents,
-            unseal_reason=args.unseal_reason,
-        )
-    else:
-        res = run_generic_loop(
-            model_id=args.model,
-            start=date.fromisoformat(args.start),
-            end=date.fromisoformat(args.end),
-            unseal_reason=args.unseal_reason,
-        )
+    res = run_card_loop(
+        model_id=args.model,
+        start=date.fromisoformat(args.start),
+        end=date.fromisoformat(args.end),
+        max_rounds=args.max_rounds,
+        agents=args.agents,
+        unseal_reason=args.unseal_reason,
+    )
     t = res["terminal"]
     print(f"terminal={t['status']} round={t['round']} variant={t['variant']} run={t['run_id']}")
     for h in res["history"]:
@@ -305,8 +410,9 @@ def cmd_spec(args) -> None:
 
 def cmd_audit(args) -> None:
     obs = load_observations()
-    diag = fit_diagnostics(Panel.build(date.fromisoformat(args.origin), obs), args.variant)
-    print(json.dumps(diag, indent=2))
+    model = model_registry()[args.model](variant=args.variant)
+    diag = model.diagnostics(Panel.build(date.fromisoformat(args.origin), obs))
+    print(json.dumps(diag, indent=2, default=str))
 
 
 def main() -> None:
@@ -314,7 +420,23 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("ingest", help="fetch and curate all catalog series")
+    p.add_argument(
+        "--add-missing",
+        action="store_true",
+        help="fetch only catalog series not yet curated; existing rows are kept",
+    )
+    p.add_argument(
+        "--append-new",
+        action="store_true",
+        help="add periods not yet curated (for the forward ledger); history is never rewritten",
+    )
     p.set_defaults(func=cmd_ingest)
+
+    p = sub.add_parser("forward", help="the forward ledger: file, verify, score, status")
+    p.add_argument("action", choices=["file", "verify", "score", "status"])
+    p.add_argument("--origin", default=None, help="month-end origin (default: the latest that has passed)")
+    p.add_argument("--late-reason", default=None)
+    p.set_defaults(func=cmd_forward)
 
     p = sub.add_parser(
         "rebuild-releases",
@@ -337,6 +459,18 @@ def main() -> None:
     p.add_argument("--unseal-reason", default=None, help=UNSEAL_HELP)
     p.set_defaults(func=cmd_score)
 
+    p = sub.add_parser("density", help="density forecasts and scores for the validation runs (A6)")
+    p.set_defaults(func=cmd_density)
+
+    p = sub.add_parser("scenario", help="conditional policy scenarios and episode scores (A8)")
+    p.add_argument("--episode", default="tightening_2015_16")
+    p.add_argument("--origin", default=None, help="print policy responses at this origin instead")
+    p.add_argument("--shift", type=float, default=1.0, help="Selic shift in percentage points")
+    p.set_defaults(func=cmd_scenario)
+
+    p = sub.add_parser("phase2", help="FTPL regimes and decomposition, PK sectoral balances")
+    p.set_defaults(func=cmd_phase2)
+
     p = sub.add_parser("panel", help="inspect an as-of data slice")
     p.add_argument("--origin", required=True)
     p.set_defaults(func=cmd_panel)
@@ -355,7 +489,8 @@ def main() -> None:
     p.add_argument("--model", default="new_keynesian")
     p.add_argument("--start", default=config.VALIDATION_START)
     p.add_argument("--end", default=config.VALIDATION_END)
-    p.add_argument("--max-rounds", type=int, default=3)
+    p.add_argument("--max-rounds", type=int, default=None,
+                   help="default: the card's revision_policy.max_rounds")
     p.add_argument("--agents", action="store_true", help="add sandboxed LLM advisory critics")
     p.add_argument("--api-key-file", default=None, help="file containing OPENCODE_API_KEY")
     p.add_argument(
@@ -388,7 +523,8 @@ def main() -> None:
     p.add_argument("--model", default="new_keynesian")
     p.set_defaults(func=cmd_spec)
 
-    p = sub.add_parser("audit", help="print NK diagnostics at an origin")
+    p = sub.add_parser("audit", help="print a school model's diagnostics at an origin")
+    p.add_argument("--model", default="new_keynesian")
     p.add_argument("--origin", required=True)
     p.add_argument("--variant", default="R1")
     p.set_defaults(func=cmd_audit)

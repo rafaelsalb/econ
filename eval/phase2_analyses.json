@@ -1,0 +1,117 @@
+{
+  "ftpl_regimes": {
+    "monetary_regimes": [
+      {
+        "const": 8.358654026333369,
+        "i_lag": -0.7956175970351591,
+        "pi_gap": -1.2602947614573452,
+        "long_run": -0.7018725833040875,
+        "passive": true
+      },
+      {
+        "const": -0.0347327067297786,
+        "i_lag": 0.990082097458846,
+        "pi_gap": 0.1781632143269602,
+        "long_run": 17.963799663051557,
+        "passive": false
+      }
+    ],
+    "fiscal_regimes": [
+      {
+        "const": 4.9651046423902905,
+        "gamma": -0.13749200412655707,
+        "beta": 0.30534805730074993,
+        "margin": -0.19949688726430312,
+        "active": true
+      },
+      {
+        "const": 1.0370440005332855,
+        "gamma": 0.04221868228962729,
+        "beta": 0.0864572160933037,
+        "margin": -0.01978620084811876,
+        "active": true
+      }
+    ],
+    "fiscal_threshold": 0.06200488313774605,
+    "ftpl_share_2004_2019": 0.0,
+    "ftpl_share_2015_16": 0.0,
+    "claim_crisis_was_ftpl": false
+  },
+  "ftpl_decomposition": {
+    "quarters": 63,
+    "rho": 0.99,
+    "shares": {
+      "surplus_news": -2.174509968186583,
+      "growth_news": -0.21001410121199943,
+      "discount_news": 1.3781659597481286,
+      "bond_return": 0.08498445716357225
+    },
+    "surplus_share_robustness": {
+      "0.98": -1.6092835593611705,
+      "0.995": -2.557249180488562
+    },
+    "surplus_share_crisis_2015_16": -0.3839576653655517,
+    "surplus_share_calm_2006_13": -4.370895126789008,
+    "identity_gap": 1.9213736524868814,
+    "claim_material_share": false,
+    "claim_rises_in_crisis": true,
+    "note": "Book-value (implicit-rate) returns stand in for market returns on debt."
+  },
+  "pk_sectoral_balances": {
+    "in_sample": {
+      "n": 59,
+      "coef": 0.21363086891732844,
+      "tstat": 1.0364003191597864
+    },
+    "real_time": {
+      "n": 37,
+      "rmse_ratio": 1.1280282554979868,
+      "cw_stat": -0.49597514711176716,
+      "cw_p": 0.6900440271860238
+    },
+    "balances_sum_to_zero_max_abs": 0.0,
+    "claim_supported": false,
+    "note": "The private balance is the identity's residual; the zero sum holds by construction."
+  },
+  "pk_household_firm_split": {
+    "note": "Descriptive only: IBGE household capital formation ends in 2009.",
+    "years": [
+      {
+        "year": 2004,
+        "households": 0.257,
+        "private": 4.22,
+        "firms": 3.963
+      },
+      {
+        "year": 2005,
+        "households": -0.103,
+        "private": 4.85,
+        "firms": 4.953
+      },
+      {
+        "year": 2006,
+        "households": -0.812,
+        "private": 4.54,
+        "firms": 5.352
+      },
+      {
+        "year": 2007,
+        "households": -0.839,
+        "private": 2.54,
+        "firms": 3.379
+      },
+      {
+        "year": 2008,
+        "households": -1.03,
+        "private": -0.11,
+        "firms": 0.92
+      },
+      {
+        "year": 2009,
+        "households": -0.788,
+        "private": 1.44,
+        "firms": 2.228
+      }
+    ]
+  }
+}

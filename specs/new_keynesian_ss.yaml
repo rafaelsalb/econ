@@ -1,0 +1,222 @@
+school: new_keynesian
+model_id: new_keynesian_ss
+version: 2.0.0
+status: frozen
+frozen_at: "2026-11-28"
+primary_target: ipca_12m
+validation_end: "2019-12-31"
+description: >
+  New Keynesian Phase 2 (specs/new_keynesian.plan.md, items 2.1-2.3): a
+  monthly quarterly-projection-style model in state-space form. Potential
+  output, potential growth, the output gap and the neutral real rate are
+  latent states estimated jointly with the IS curve, the free-price Phillips
+  curve and the forward-looking policy rule by maximum likelihood with the
+  Kalman filter. The real-time state is the one-sided filtered estimate. It
+  runs beside new_keynesian v1.1 (equation-by-equation) and does not replace
+  it.
+
+changelog:
+  - version: 2.0.0
+    note: >
+      New card, frozen on 2026-11-28 before its first estimate and after the
+      new_keynesian v1.1 loop had run. Its data, administered-price block,
+      expectations path and gates are those of v1.1; what changes is joint
+      estimation and the latent gap and neutral rate.
+
+equations:
+  potential: "y*_t = y*_{t-1} + g_{t-1} + e1;  g_t = g_{t-1} + e2, sd(e2) = 0.05 sd(e1)"
+  is: "gap_t = a1*gap_{t-1} + a2*gap_{t-2} + a3*(r_{t-1} - r*_{t-1}) + e3, r the Fisher real Selic on Focus 12m (% per year)"
+  neutral_rate: "r*_t = r*_{t-1} + e4, sd(e4) = 0.10 pp per month (calibrated)"
+  activity: "100*log(IBC-Br_t) = y*_t + gap_t"
+  pc: >
+    pf_t = c + b1*pf_{t-1} + (1 - b1)*pe_t + f*dfx3_{t-1} + b4*gap_{t-1} + u1,
+    pf the STL-adjusted free-price IPCA (% m/m), pe the monthly equivalent of
+    the Focus 12m median, dfx3 the 3-month USD/BRL change (100*dlog).
+  rule: >
+    i_t = (1 - rho)*(r*_t + target_t) + rho*i_{t-1} + bp*(E_t pi_{t+12} - target_t)
+          + by*gap_{t-1} + u2; long-run response phi_pi = bp/(1 - rho).
+  headline: Free-price forecasts reseasonalised and recombined with the Focus administered-price path, as in new_keynesian v1.1.
+  gdp_bridge: Shared satellite, as in new_keynesian v1.1.
+
+observables:
+  pi:
+    series: ipca_m
+    freq: M
+    transform: none (recombined)
+    adjustment: none; forecasts unadjusted like the target
+  free_prices:
+    series: ipca_free_m
+    freq: M
+    transform: STL at each origin
+    adjustment: STL at each origin (period 12)
+  administered_expectations:
+    series: focus_ipca_admin_annual
+    freq: D
+    transform: latest survey by year
+    adjustment: not applicable
+  activity:
+    series: ibc_br
+    freq: M
+    transform: 100*log, measurement of potential plus gap
+    adjustment: official
+  policy_rate:
+    series: selic_target
+    freq: D
+    transform: month-end, % per year
+    adjustment: not applicable
+  expectations:
+    series: focus_ipca_12m
+    freq: D
+    transform: month-end
+    adjustment: not applicable
+  fx:
+    series: fx_usdbrl
+    freq: M
+    transform: 3-month 100*dlog
+    adjustment: none
+  gdp:
+    series: gdp_qq
+    freq: Q
+    transform: none
+    role: satellite
+    shared_with: ibc_bridge
+    adjustment: official
+
+identification: >
+  Joint Gaussian maximum likelihood (statsmodels MLEModel, approximate diffuse
+  initialisation, 12-month likelihood burn-in). The variance of potential
+  growth and of the neutral rate are calibrated, as Laubach-Williams-type
+  models must be to avoid the pile-up problem (Holston, Laubach & Williams,
+  2017, use median-unbiased estimates for the same purpose). Missing
+  observations at the ragged edge are handled by the filter.
+
+calibration:
+  potential_growth_snr: 0.05
+  rstar_sd_pp_per_month: 0.10
+  likelihood_burn_months: 12
+
+estimation:
+  method: Maximum likelihood with the Kalman filter
+  frequency: monthly
+  start: "2006-01"
+  sample: expanding window
+  software: statsmodels 0.15
+
+forecast_recipe: >
+  The filtered state at the origin month starts the projection; the IS curve,
+  Phillips curve and rule are iterated with r* held at its filtered value and
+  the expectations path of new_keynesian v1.1. FX changes are zero after the
+  last observation.
+
+refutation_conditions:
+  - An insignificant or negative gap coefficient in the Phillips curve refutes the demand channel.
+  - A non-negative real-rate coefficient in the IS curve refutes transmission.
+  - A long-run policy response at or below one, or smoothing outside (0, 1), refutes the policy block.
+  - No gain from the gap over the same model without it (Clark-West) refutes the forecasting claim.
+
+refutation_tests:
+  - id: pc_gap_significance
+    block: pc
+    key: gap_1
+    stat: tstat
+    op: gt
+    threshold: 1.65
+    code: D1
+    severity: high
+    source: "Kuttner (1994); Galí & Gertler (1999)"
+    message: "The latent gap does not raise free-price inflation significantly."
+  - id: fx_pass_through
+    block: pc
+    key: dfx3_1
+    stat: tstat
+    op: gt
+    threshold: 1.65
+    code: D7
+    severity: high
+    source: "Correa & Minella (2010)"
+    message: "Three-month FX pass-through is not positive and significant."
+  - id: is_real_rate_sign
+    block: is
+    key: rr
+    stat: coef
+    op: lt
+    threshold: 0.0
+    code: D7
+    severity: high
+    source: "Laubach & Williams (2003); Berg, Karam & Laxton (2006)"
+    message: "A real rate above neutral does not lower the gap."
+  - id: rule_smoothing
+    block: rule
+    key: i_lag
+    stat: coef
+    op: between
+    lower: 0.0
+    upper: 1.0
+    code: D7
+    severity: high
+    source: "Clarida, Galí & Gertler (2000)"
+    message: "Policy smoothing lies outside (0, 1)."
+  - id: taylor_principle
+    terms:
+      - {block: rule, key: pi_gap}
+    persistence:
+      - {block: rule, key: i_lag}
+    stat: coef
+    op: ratio_gt
+    threshold: 1.0
+    code: D7
+    severity: high
+    source: "Taylor (1993); Clarida, Galí & Gertler (2000)"
+    message: "The long-run policy response to expected inflation is at most one."
+
+nested_test:
+  restricted_model: new_keynesian_ss_restricted
+  description: The same state-space model with the gap coefficient in the Phillips curve fixed at zero.
+  cells: [[ipca_12m, 6], [ipca_12m, 12]]
+  alpha: 0.10
+  blocking: true
+
+discriminating_predictions:
+  - The gap estimated jointly with the Phillips curve carries information about free-price inflation.
+  - The neutral rate falls when the real rate stays above it without pushing the gap down.
+
+known_limitations:
+  - Two variances are calibrated, not estimated.
+  - One lag of inflation in the Phillips curve.
+  - IBC-Br is officially adjusted with hindsight; pseudo-vintages only.
+  - Designed after the v1.0.1 validation result and the v1.1 loop were known; the forward ledger is the clean test.
+
+revision_policy:
+  max_rounds: 1
+  frozen_before_estimation: true
+  lockbox_visible: false
+  ladder:
+    - rung: R1
+      change: Baseline specification described above.
+      targets: []
+  forbidden:
+    - adding variables not declared in this card
+    - changing the estimation sample to improve scores
+    - using the lockbox for any decision
+    - editing the card inside the loop
+
+pass_criteria:
+  blocking_high: [D1, D2, D3, D6, D7, nested]
+  core_target: ipca_12m
+  core_horizons: [6, 12]
+  core_rule: >
+    As new_keynesian v1.1: Theil U, MZ, no significant loss to Focus, and value
+    added (2026-11-28 a or b).
+  auxiliary_rule: "Selic h=12: Theil U <= 1.05 and MZ p >= 0.05; otherwise PASS_WITH_LIMITATIONS."
+  nested_rule: Clark-West p < 0.10 against new_keynesian_ss_restricted at IPCA 12m h=6 or h=12.
+  terminal_states: [PASS, PASS_WITH_LIMITATIONS, REJECTED, UNESTIMABLE, UNRESOLVED]
+
+data_policy: >
+  Pseudo-vintages; validation targets purged at 2019-12-31; the lockbox is not
+  a test of this card.
+
+provenance:
+  data_source: "BCB SGS/Olinda, IBGE SIDRA"
+  data_hash: "recorded in registry manifest"
+  code_hash: "recorded in registry manifest"
+  spec_hash: "sha256 of this file"

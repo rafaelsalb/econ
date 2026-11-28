@@ -52,6 +52,8 @@ class SeriesSpec:
     classification: str | None = None
     endpoint: str | None = None
     filter: str | None = None
+    # "official" when the source publishes the series seasonally adjusted.
+    sa: str | None = None
 
 
 def load_catalog(path: Path | None = None) -> dict[str, SeriesSpec]:
@@ -74,5 +76,6 @@ def load_catalog(path: Path | None = None) -> dict[str, SeriesSpec]:
             classification=item.get("classification"),
             endpoint=item.get("endpoint"),
             filter=item.get("filter"),
+            sa=item.get("sa"),
         )
     return out

@@ -4,7 +4,7 @@ import numpy as np
 
 from econ.backtest import run_backtest
 from econ.checks import run_checks
-from econ.diagnostics import fit_diagnostics, forecast_sanity
+from econ.diagnostics import forecast_sanity
 from econ.evaluate import evaluate
 from econ.models.new_keynesian import NewKeynesian
 from econ.vintage import Panel
@@ -29,9 +29,9 @@ def test_end_to_end_validation(obs):
 
 def test_diagnostics_and_sanity(obs):
     panel = Panel.build(date(2019, 12, 31), obs)
-    diag = fit_diagnostics(panel, "R3")
+    diag = NewKeynesian(variant="R3").diagnostics(panel)
     assert diag["leak_ok"] is True
-    assert all(np.isfinite(v) for v in diag["params"]["nkpc"].values())
+    assert all(np.isfinite(v) for v in diag["params"]["pc"].values())
     rows = NewKeynesian(variant="R3").forecast(panel)
     sanity = forecast_sanity(rows)
     assert all(v["in_range"] for v in sanity.values())

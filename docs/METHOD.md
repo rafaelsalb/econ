@@ -49,69 +49,52 @@ The Minnesota prior (`lambda=0.2`, own first lag 0.5) divides each equation's
 data by its error variance, so forecasts do not depend on units (corrected
 2026-11-28). A system still unstable after tightening is kept and flagged.
 
-## New Keynesian QPM
+## School models (cards v1.1, 2026-11-28)
 
-The full contract is in `specs/new_keynesian.yaml`. The estimated block is:
+The v1.0 cards and their decisions are in `specs/history/` (`*.card.v1.0.*`,
+`*.decision.v1.0.*`). The v1.1 cards apply Phase 0 and Phase 1 of each plan
+in `specs/*.plan.md`; each card's `revision_basis` names the v1.0 defect every
+change answers. They were written after the v1.0 results were known, which is
+why fresh evidence comes only from the forward ledger (below).
 
-```
-gap_t = a0 + a1 gap_{t-1} + a2 gap_{t-2} + a3 (r_{t-1} - r*) + e_t
-pi_t  = c + b1 pi_{t-1} + b2 pi_{t-2} + (1-b1-b2) pi_e_t
-          + b4 gap_{t-1} + b5 dfx_{t-1} + e_t
-i_t - target_t - r* = rho (i_{t-1} - target_t - r*)
-          + g1 (pi12_{t-1} - target_t) + g2 gap_{t-1} + e_t
-gdp_qq_t = c0 + c1 ibc_qq_t + c2 ibc_qq_{t-1} + e_t
-```
+| Card | Inflation block | Other blocks | Nested (restricted) model |
+|---|---|---|---|
+| `new_keynesian` 1.1.0 | STL-adjusted free prices: expectations path, Hamilton gap, 6 FX and 3 commodity lags; administered prices from the Focus administered path; headline recombined | IS curve and forward-looking rule sharing one r* (120-month mean real rate); R2 external demand; R3 Kalman r* | no gap in the Phillips curve |
+| `monetarist` 1.1.0 | BVAR on STL-adjusted IPCA, money growth and the P-star gap, prior means 1 on levels, tightness by marginal likelihood | money demand by DOLS, admissible only if Johansen finds cointegration (else UNESTIMABLE); R2 12-month money; R3 credit | no money, gap or credit |
+| `fiscal_ftpl` 1.1.0 | STL-adjusted IPCA with 6-month FX pass-through and fiscal news | net debt identity with the implicit rate; Bohn regression as a diagnostic; the NK rule; Leeper regime tests; fiscal news -> FX equation; R2 survey news; R3 2014-16 regime | no fiscal news |
+| `pk_sfc` 1.1.0 | cost-push: inertia, minimum wage (institutional rule in forecasts), IC-Br and FX | quarterly SFC-lite on IBGE adjusted volumes: consumption on disposable income and money wealth, interest income, accelerator investment, trade, the identity in growth contributions solved simultaneously; R2 credit cycle; R3 endogenous markup | no wealth or interest-income feedback |
+| `new_keynesian_ss` 2.0.0 | as `new_keynesian`, one inflation lag | NK Phase 2: potential output, potential growth, gap and r* as latent states, all equations estimated jointly by maximum likelihood | gap coefficient fixed at zero |
+| `monetarist_divisia` 2.0.0 | the v1.1 R2 BVAR with 12-month Törnqvist Divisia M2 growth (user-cost weights; benchmark = highest rate + 1 point) | Monetarist Phase 2, Divisia money | no Divisia money |
+| `monetarist_hbvar` 2.0.0 | the v1.1 R3 BVAR with sum-of-coefficients dummies (mu = 10 lambda) | Monetarist Phase 2: posterior predictive quantiles (300 draws) stored in the registry's `q05..q95` | no money, gap or credit |
 
-- `gap` is the HP cycle of log IBC-Br, lambda = 129600; it is two-sided within
-  the estimation sample and re-estimated at each origin. No post-origin data is
-  used, but the endpoint is biased.
-- `r` is the ex-ante real Selic: Selic minus the Focus 12-month median.
-- `pi_e` is the monthly equivalent of the Focus 12-month median.
-- `target` is the CMN annual inflation target; from 2025 the continuous 3.0%
-  target applies.
-- `r* = 4.0` is calibrated.
-- Long-run neutrality (`b1+b2+b3=1`) and the neutral real rate in the Taylor
-  rule are imposed, not estimated.
-- Estimation is equation-by-equation OLS with Newey-West HAC (12 lags).
-- GDP is a satellite bridge; it is not a structural IS curve.
+### Phase 2 and 3 analyses
 
-The revision ladder is pre-registered:
+`econ phase2` runs the pre-registered historical analyses (data through 2019,
+`docs/PREREGISTRATION.md` 2026-11-28 c) and writes `eval/phase2_analyses.json`:
+FTPL regime switching (two-regime Markov switching for the policy and fiscal
+rules, common variance), the FTPL valuation decomposition (VAR(1), Cochrane
+2022, with book-value returns and its identity gap), and the PK sectoral
+balances (Godley's three balances; in-sample and real-time Clark-West tests
+of whether the private balance predicts four-quarter growth) with a
+descriptive household/firm split for 2004-2009.
 
-| Rung | Change | Target |
-|---|---|---|
-| R1 | Baseline | — |
-| R2 | GDP bridge uses an AR(p) IBC-Br path with BIC selection (max p=3) | GDP |
-| R3 | Taylor rule uses the Focus 12m expectation instead of lagged 12m inflation; keeps R2 | Selic |
+### Shared transforms and units (plan A1, A2)
 
-No new variables, no sample changes, no lockbox access. The round after R1 runs
-the rung the decision names (a Selic-only defect goes to R3, which keeps R2). No
-rung runs twice; the loop stops and says why.
+`models/transforms.py`: seasonal dummies, centred contrasts, and STL
+adjustment re-estimated on the as-of sample at every origin; a model working
+on adjusted data adds the projected seasonal factor (mean of the last three
+estimated factors for the month) back, so every forecast is in the definition
+of its target. `seasonality_pvalue` is the F-test the plans use as their
+success criterion. `models/units.py`: compounding conversions and a Fisher
+`real_rate` that refuses inputs in different units; derived columns carry
+`_ann`, `_q` or `_m`.
 
-## Phase 2 school blocks
+### State-space toolkit (plan A9)
 
-**Monetarist.** A money-demand equation, a P-star price gap, and a six-variable
-Bayesian VAR in [IPCA, M2 growth, credit growth, IBC-Br growth, Selic, FX
-growth]. The school's claim is that money and credit growth carry information
-about inflation beyond the gap and the policy rate. On validation it loses to
-the Focus consensus at both core horizons and is rejected.
-
-**Fiscal/FTPL.** A fiscal reaction function, a debt identity, a
-fiscal-augmented inflation equation, an activity equation, and a policy rule
-with a debt term. The primary surplus falls as debt rises (non-Ricardian), but
-the debt coefficient in the inflation equation has the wrong sign and the model
-loses to Focus; it is rejected.
-
-**Post-Keynesian SFC.** An SFC-lite block: behavioral consumption, investment,
-government, export and import equations; the GDP expenditure identity; a
-deflator/markup equation; a deflator-to-IPCA bridge; and a government debt
-identity. The Selic path is an exogenous scenario. The consumption real-rate
-sign and deflator persistence fail; the model is rejected. Its effective
-validation sample is 2012–2019 because the quarterly system needs 20 quarters.
-
-The generic gate uses the card's `refutation_tests`, HAC diagnostics, the
-accounting identity check, BVAR stability, core-target availability and forecast
-sanity. All cards are in `specs/`; terminal decisions are in
-`specs/<model>.decision.json`.
+`models/statespace.py` wraps statsmodels' unobserved-components models with a
+diffuse start, a convergence flag and the one-sided filtered estimate as the
+real-time value. `new_keynesian` R3 uses its local level for r*;
+`new_keynesian_ss` is a full custom state-space model.
 
 ## Evaluation
 
@@ -152,6 +135,62 @@ asserts the purge and `max_ref_date <= 2019-12-31`.
 **Satellite forecasts.** GDP in the NK model is a shared IBC-Br bridge. The rows
 carry `notes = "satellite_bridge; shared with ibc_bridge"`, are reported, and are
 excluded from the school's gate and mean rank.
+
+### Gate rules added on 2026-11-28 (b)
+
+Pre-registered in `docs/PREREGISTRATION.md` before any v1.1 card ran:
+
+- **Refutation operators** (A3): `between`, `sum_gt/lt`, `ratio_gt/lt` (long-run
+  responses), `product_gt` (indirect effects, Sobel t), `wald_p_lt`. From v1.1
+  every test cites a `source`, and sign claims use `gt`/`lt` on t statistics.
+- **Nested test** (A4): Clark–West against the card's restricted model; with
+  `blocking: true` (all four v1.1 cards) a school whose variables add no
+  significant information at a named cell is rejected.
+- **Value added** (A5): also earned when the HLN encompassing test rejects
+  "Focus encompasses the model" at 5% and a real-time Focus/model combination
+  is at least 3% more accurate than Focus. Every scoreboard reports
+  `enc_focus_p`, `combo_focus_ratio`, `combo_weight` and `combo_n`.
+- **Ladder loop**: one loop for every card (`loop.run_card_loop`); a rung runs
+  only if its pre-registered `targets` name a blocking defect; a test may
+  declare `terminal: UNESTIMABLE`.
+
+### Forward ledger (plan A7)
+
+`econ forward file` files every benchmark and every school (terminal rung) with
+its restricted twin at each month-end origin after the lockbox, from data
+visible at the origin, before outcomes exist. `registry/forward/ledger.jsonl`
+is append-only and hash-chained (each entry hashes its forecasts file and the
+previous entry); `econ forward verify` and `econ check` recompute the chain.
+One filing per origin; a filing more than three days late needs a recorded
+reason; future and lockbox origins are refused. `econ ingest --append-new`
+refreshes data without rewriting history. `econ forward score` evaluates
+filings whose outcomes are published. After 24–36 months this is the first
+test of the v1.1 cards that their design could not have seen.
+
+### Density forecasts (plan A6)
+
+`econ density`: for each model, target and horizon, quantiles q05..q95 are the
+forecast minus the empirical quantiles of that model's last 60 errors whose
+outcomes were public at the origin (at least 24; Knüppel, 2014). Scores: CRPS
+approximated by the average quantile score (and its ratio to Focus on common
+origins), a normal log score matched to the median and 5–95 range, coverage of
+the 50% and 90% intervals, and a chi-square test of PIT uniformity (optimistic
+under overlap). Written to `eval/density_scoreboard.csv`; the registry's
+reserved `q05..q95` columns are not back-filled, because past runs are
+append-only.
+
+### Scenarios (plan A8)
+
+Every school model accepts an imposed Selic path (`forecast(panel,
+selic_path=...)`): the NK and FTPL rules and PK's exogenous rate are replaced,
+and the Monetarist BVAR conditions by substitution (not Waggoner–Zha).
+`econ scenario --origin D --shift 1` prints each school's response of inflation
+and GDP to a one-point higher Selic path. `econ scenario` imposes the realised
+Selic path over the 2015–16 tightening (validation origins 2014-10..2016-06)
+and compares each school's conditional accuracy with its unconditional one
+(`eval/scenario_scores.csv`). The realised path is future information by
+design: a conditional evaluation, not a forecast. The 2021–22 cycle is in the
+read lockbox and is not scored.
 
 ## Defect taxonomy
 
@@ -201,41 +240,12 @@ The critics are falsificationist: they return failure cases, not verdicts.
 Terminal states: `PASS`, `PASS_WITH_LIMITATIONS`, `REJECTED`, `UNESTIMABLE`,
 `UNRESOLVED`.
 
-## Validation result (New Keynesian, R1, purged)
+## Validation results
 
-Re-validated 2026-11-28; earlier cards, decisions and the reasons for the
-revision are in `specs/history/`.
-
-| Target | h | n | Theil U | MZ p(b=1) | Focus ratio | DM vs Focus p |
-|---|---:|---:|---:|---:|---:|---:|
-| IPCA 12m | 6 | 114 | 0.515 | 0.862 | 1.113 | 0.030 |
-| IPCA 12m | 12 | 108 | 0.462 | 0.505 | 0.992 | 0.943 |
-| Selic | 12 | 108 | 0.927 | 0.621 | 1.317 | 0.013 |
-| GDP q/q | 1 | 117 | 1.152 | 0.003 | 1.527 | 0.061 |
-| GDP q/q | 4 | 108 | 0.918 | 0.037 | 1.197 | 0.164 |
-
-The terminal state is `REJECTED` at R1, run `7fe5d2e5fe50c443`. Four
-high-severity defects fired: the NKPC output-gap coefficient is insignificant,
-FX pass-through is non-positive, IPCA h=6 is significantly worse than Focus, and
-there is no value added over Focus. No ladder rung targets a structural
-refutation, so R2/R3 were not reached.
-
-### All-school mean rank (validation)
-
-| Model | Mean rank |
-|---|---:|
-| Focus consensus | 1.20 |
-| New Keynesian | 1.67 (3 cells) |
-| AR | 4.00 |
-| BVAR | 4.60 |
-| IBC-Br bridge | 5.00 (2 cells) |
-| Monetarist | 5.33 |
-| Seasonal naive | 6.20 |
-| PK-SFC | 6.25 (4 cells) |
-| Random walk | 7.00 |
-| Fiscal/FTPL | 8.33 |
-
-All four schools are `REJECTED`; the full table is `eval/scoreboard.csv`.
+The cards v1.1 results (2026-11-28) are in `docs/STATUS.md`; the full score
+table is `eval/scoreboard.csv`, with nested, encompassing and combination
+columns. The v1.0 results are in `specs/history/` and in the 2026-11-24
+sections of `docs/STATUS.md`.
 
 ## Phase 3 ensembles and lockbox
 
@@ -300,25 +310,26 @@ same `run_id`. The curated data manifest records the parquet hash.
 ## Limitations
 
 - Pseudo-vintages remove publication-timing look-ahead but not revision
-  look-ahead.
+  look-ahead; officially adjusted series (IBC-Br, IBGE table 1621) also carry
+  hindsight from the agencies' re-estimation.
 - Validation targets are purged at the window end; the lockbox was opened
-  exactly once and remains sealed. It has been read, so it is not a clean
-  out-of-sample test for v1.1 card ideas, which are partly lockbox-informed.
-- Equation-by-equation OLS ignores simultaneity.
-- The HP gap is two-sided within the estimation sample and is re-estimated at
-  each origin; endpoint estimates are biased. It is not a true one-sided
-  real-time filter.
-- The survey expectations are treated as an anchor, not as model-consistent
-  expectations; the NKPC's 12-month-ahead term is horizon-mismatched for h < 12.
-- The Taylor rule's implied neutral nominal rate is 4.0 (r*) + 4.0 (target) =
-  8.0%, well above the post-2016 Selic. This is a known misspecification.
-- The GDP block is a shared satellite bridge, not a structural IS curve.
-- The QPM is not a DSGE; it is a transparent semi-structural forecasting model.
-- The FTPL debt identity uses the 12-month primary surplus divided by 12.
-- The SFC is SFC-lite, ignores component-specific deflators and uses an
-  exogenous Selic; its effective sample is 2012–2019.
+  exactly once and remains sealed. It has been read, and the v1.1 cards were
+  designed after the v1.0 validation results: neither window is a clean test
+  of the v1.1 designs. The forward ledger is.
+- Equation-by-equation OLS ignores simultaneity, except in `new_keynesian_ss`.
+- The v1.1 gaps are one-sided (Hamilton filter, Kalman filter); the v1.0 HP gap
+  was two-sided within the sample.
+- Survey expectations are an anchor, not model-consistent expectations.
+- The v1.1 neutral rate is a trailing 120-month mean (R1/R2) or a filtered
+  local level (R3), not an equilibrium estimate; `new_keynesian_ss` calibrates
+  two variances.
+- GDP is a shared satellite bridge for the NK, Monetarist and FTPL cards.
+- The SFC is SFC-lite: money wealth is proxied by broad money, wage costs by the
+  minimum wage, and there is no profit share, capacity utilisation or world
+  demand.
+- The FTPL card has no sovereign risk premium (licence not confirmed for a
+  public repository).
+- Error-based density forecasts are badly under-dispersed at 12 months; the
+  registry's `q05..q95` columns are not back-filled.
 - The ensemble is a synthesis of rejected models; its validation score is not a
   PASS, and the lockbox is a single reading.
-- Density forecasts are not yet implemented; the registry reserves nullable
-  `q05..q95` columns.
-- Real-time revision vintages are not available for most series.

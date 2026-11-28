@@ -1,173 +1,263 @@
 school: monetarist
 model_id: monetarist
-version: 1.0.0
+version: 1.1.0
 status: frozen
-frozen_at: "2026-11-24"
+frozen_at: "2026-11-28"
 primary_target: ipca_12m
 validation_end: "2019-12-31"
 description: >
-  Monetarist block for Brazil: a money-demand equation, a P-star price gap,
-  and a six-variable Bayesian VAR with money and credit growth. The VAR supplies
-  the monthly inflation and Selic paths; IBC-Br growth is mapped to GDP with the
-  shared satellite bridge. The school's claim is that money and credit growth
-  carry information about inflation beyond the output gap and the policy rate.
+  Monetarist model for Brazil: a long-run money-demand relation tested for
+  cointegration before use, a P-star price gap built from it at potential
+  output, and a Bayesian VAR in which the gap and money growth enter the
+  equation that forecasts inflation. The school's claim, that money carries
+  information about future inflation, is tested directly against the same VAR
+  without money (Clark-West).
+
+changelog:
+  - version: 1.0.0
+    note: Initial pre-registration (specs/history/monetarist.card.v1.0.0.yaml).
+  - version: 1.1.0
+    note: >
+      Improvement plan (specs/monetarist.plan.md) Phase 0 and 1.1-1.5, written
+      after the v1.0.0 validation result (REJECTED: P-star sign, no gain from
+      money, loss to Focus) and before any v1.1 estimate. The lockbox has been
+      read and some v1.1 ideas were lockbox-motivated (docs/STATUS.md); this
+      card is judged on validation and the forward ledger only.
+
+revision_basis:
+  pstar_sign: "0.1: v1.0 required the opposite sign to Hallman, Porter & Small (1991)."
+  seasonal: "0.2: monthly IPCA, M2 and credit are seasonal."
+  prior: "0.3: prior mean 0.5 on the Selic level dragged forecasts to the sample mean (bias +1.6 pp)."
+  own_rate: "0.4: most M2 pays interest; the opportunity cost is Selic minus an own rate."
+  cointegration: "1.1-1.2: the v1.0 money demand had long-run income elasticities of 2.5-3.9 (spurious levels regression)."
+  pstar: "1.3: the v1.0 gap used actual output and was neither P-star nor a real money gap."
+  in_forecast: "1.4: the money equations never reached the forecast."
+  nested: "1.5: the school's claim needs the nested comparison."
 
 equations:
   money_demand: >
-    (m2 - p)_t = a0 + a1*y_t + a2*i_t + a3*(m2 - p)_{t-1} + e_t,
-    where y = log IBC-Br, i = log(1 + Selic/100), and p is the cumulative
-    IPCA price level. Long-run income and interest elasticities are
-    a1/(1-a3) and a2/(1-a3).
-  pstar: >
-    p*_t = m_t - (a0 + a1*y_t + a2*i_t)/(1-a3);
-    pi_t = b0 + b1*pi_{t-1} + b2*(p - p*)_{t-1} + b3*dfx_{t-1} + e_t.
+    Long run: m_t - p_t = c + by*y_t + bo*oc_t + tau*t + u_t, estimated by
+    dynamic OLS (two leads and lags of the differenced regressors, HAC) on the
+    visible sample, where m is log M2, p log IPCA level, y log IBC-Br, oc the
+    opportunity cost in % per year, and t a linear trend for financial
+    deepening (Ball, 2001). Admissible only if the Johansen trace test (linear
+    trend, two lagged differences) rejects no cointegration among (m - p, y,
+    oc) at 5%; the elasticity without the trend is reported.
+  opportunity_cost: >
+    oc_t = Selic_t - own_t, both % per year, own_t the savings-deposit yield
+    for deposits made on the first of the month (SGS 25 before 2012-05-04,
+    SGS 195 after), annualised by compounding.
+  pstar_gap: >
+    gap_t = (m_t - p_t) - [c + by*y*_t + bo*oc_t + tau*t], with potential output
+    y*_t the Hamilton (2018) filter trend of log IBC-Br. gap = p* - p: positive
+    when prices are below their money-implied level. If cointegration is
+    rejected at an origin the gap is zero at that origin.
   bvar: >
-    Six-variable monthly BVAR in [IPCA, M2 growth, credit growth, IBC-Br growth,
-    Selic, FX growth], p = 2, Minnesota prior with lambda = 0.2.
-  gdp_bridge: >
-    GDP q/q is a satellite bridge on the IBC-Br path from the BVAR. It is not
-    evidence for the monetarist block.
+    Minnesota BVAR(2) in [pi_sa, dm, gap, ibc_g, selic, fx_g]: pi_sa is
+    STL-adjusted monthly IPCA, dm is STL-adjusted monthly M2 growth (100*dlog),
+    ibc_g monthly IBC-Br growth, fx_g monthly USD/BRL growth. Prior mean 1 on
+    the own first lag of levels (gap, selic) and 0 for growth rates; overall
+    tightness chosen at each origin by the marginal likelihood over
+    {0.05, 0.1, 0.2, 0.3, 0.5, 1.0} (Giannone, Lenza & Primiceri, 2015);
+    tightened by halves if unstable.
+  inflation: >
+    The forecast is the BVAR's pi_sa path plus the STL seasonal factor (mean of
+    the last three estimated factors for that month).
 
 observables:
-  pi: {series: ipca_m, freq: M, transform: none}
-  activity: {series: ibc_br, freq: M, transform: log}
-  policy_rate: {series: selic_target, freq: D, transform: month-end}
-  expectations: {series: focus_ipca_12m, freq: D, transform: none, role: reference}
-  m2: {series: m2, freq: M, transform: log}
-  credit: {series: credit_total, freq: M, transform: log}
-  fx: {series: fx_usdbrl, freq: M, transform: 100*dlog}
-  gdp: {series: gdp_qq, freq: Q, transform: none, role: satellite, shared_with: ibc_bridge}
+  pi:
+    series: ipca_m
+    freq: M
+    transform: STL adjustment at each origin; reseasonalised forecasts
+    adjustment: STL at each origin (period 12); forecasts unadjusted like the target
+  activity:
+    series: ibc_br
+    freq: M
+    transform: log, growth; Hamilton trend for potential
+    adjustment: official
+  policy_rate:
+    series: selic_target
+    freq: D
+    transform: month-end, % per year
+    adjustment: not applicable
+  expectations:
+    series: focus_ipca_12m
+    freq: D
+    transform: none
+    role: reference only
+    adjustment: not applicable
+  m2:
+    series: m2
+    freq: M
+    transform: log level (money demand); 100*dlog STL-adjusted (BVAR)
+    adjustment: STL at each origin for growth; levels enter a cointegrating relation with a trend
+  own_rate:
+    series: [savings_yield_old, savings_yield_new]
+    freq: D
+    transform: first-of-month yield, annualised
+    adjustment: not applicable
+  credit:
+    series: credit_total
+    freq: M
+    transform: 12-month growth (R3 only)
+    adjustment: 12-month growth removes the seasonal pattern
+  fx:
+    series: fx_usdbrl
+    freq: M
+    transform: 100*dlog
+    adjustment: none
+  gdp:
+    series: gdp_qq
+    freq: Q
+    transform: none
+    role: satellite
+    shared_with: ibc_bridge
+    adjustment: official
 
 identification: >
-  Money demand and the P-star inflation equation are estimated by OLS with
-  Newey-West HAC (12 lags). The long-run money-demand elasticities are derived
-  from the estimated AR(1) coefficient. The VAR is a Bayesian reduced form with
-  a Minnesota prior; no structural identification is claimed. The price gap is
-  an observable constructed from the estimated money-demand parameters, not a
-  latent state.
+  The long-run relation is identified only if cointegration holds; the trend
+  absorbs financial deepening. The BVAR is reduced form; the P-star test is
+  the posterior t statistic of the gap's lag in the inflation equation
+  (posterior mean over posterior standard deviation, with the equation's
+  residual variance fixed at its AR(1) estimate).
 
 calibration:
-  bvar_p: 2
-  bvar_lambda: 0.2
-  bvar_delta: 0.5
-  estimation_start: "2004-02-01"
+  bvar_lags: 2
+  lambda_grid: [0.05, 0.1, 0.2, 0.3, 0.5, 1.0]
+  dols_leads_lags: 2
+  johansen: "det_order=1 (linear trend), k_ar_diff=2, 5% trace critical value"
 
 estimation:
-  method: OLS with HAC for the money-demand and P-star equations; Bayesian VAR for the forecast block
+  method: DOLS with HAC (money demand); Minnesota BVAR posterior mean
   frequency: monthly
-  start: "2004-02"
+  start: "2004-01"
   sample: expanding window
-  software: statsmodels + local Minnesota BVAR
+  software: statsmodels 0.15, numpy
 
 forecast_recipe: >
-  At origin t: IPCA, M2, credit, IBC-Br and FX are available through M-1; the
-  Selic target through t. The BVAR is estimated on the common monthly sample
-  and iterated 15 months. The first 13 months supply IPCA and Selic. The
-  IBC-Br growth path is integrated from the last actual level and mapped to
-  GDP with the shared bridge. The 12-month IPCA rate is derived by compounding
-  the monthly path.
+  At each origin the Johansen test, money demand, Hamilton trend, STL
+  adjustment and BVAR are re-estimated on visible data. The BVAR is iterated
+  from its last complete month to M+14; the inflation path is reseasonalised;
+  the Selic path is the BVAR's; GDP uses the shared bridge on the BVAR's
+  IBC-Br growth path.
 
 refutation_conditions:
-  - A non-positive income elasticity in money demand would refute the transactions motive.
-  - A non-negative interest coefficient would refute the opportunity-cost channel.
-  - A non-positive P-star gap coefficient would refute the price-gap inflation channel.
-  - An unstable BVAR companion matrix would refute the forecast block.
-  - Failure of the core inflation and Focus gates would refute the forecasting claim.
+  - No cointegration between real money, activity and the opportunity cost means there is no stable money demand to build P-star from; the P-star block is unestimable.
+  - An implausible long-run income elasticity, or a non-negative opportunity-cost semi-elasticity, refutes the money-demand relation.
+  - A P-star gap that does not raise subsequent inflation (positive and significant) refutes the monetarist inflation channel.
+  - No forecasting gain from money over the same VAR without it refutes the school's forecasting claim.
 
 refutation_tests:
-  - id: money_income
+  - id: money_cointegration
     block: money_demand
-    key: "y"
+    key: trace_margin
     stat: coef
     op: gt
     threshold: 0.0
     code: D1
     severity: high
-    message: "Money-demand income coefficient is non-positive."
-  - id: money_interest
+    terminal: UNESTIMABLE
+    source: "Johansen (1991); Engle & Granger (1987)"
+    message: "The Johansen trace test does not find cointegration; there is no stable long-run money demand and the P-star block is unestimable."
+  - id: money_income_elasticity
     block: money_demand
-    key: "i"
+    key: y
+    stat: coef
+    op: between
+    lower: 0.2
+    upper: 1.5
+    code: D1
+    severity: high
+    source: "Lucas (1988); Ball (2001)"
+    message: "The long-run income elasticity of money demand is implausible."
+  - id: money_opportunity_cost
+    block: money_demand
+    key: oc
     stat: coef
     op: lt
     threshold: 0.0
     code: D1
     severity: high
-    message: "Money-demand interest coefficient is non-negative."
-  - id: money_persistence
-    block: money_demand
-    key: m2_real_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D1
-    severity: high
-    message: "Real money persistence is non-positive."
+    source: "Lucas (1988); Ball (2001)"
+    message: "Money demand does not fall with its opportunity cost."
   - id: pstar_gap
-    block: pstar_inflation
+    block: bvar_pi
     key: gap_1
-    stat: coef
+    stat: tstat
     op: gt
-    threshold: 0.0
+    threshold: 1.65
     code: D7
     severity: high
-    message: "P-star price gap has the wrong sign; the monetarist inflation channel is refuted."
-  - id: pstar_fx
-    block: pstar_inflation
-    key: fx_g_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: medium
-    message: "FX pass-through in the P-star equation is non-positive."
+    source: "Hallman, Porter & Small (1991); Gerlach & Svensson (2003)"
+    message: "Prices below their money-implied level do not raise subsequent inflation significantly; the P-star channel is refuted."
+
+nested_test:
+  restricted_model: monetarist_restricted
+  description: The same BVAR, prior and rung without money growth, the P-star gap and credit.
+  cells: [[ipca_12m, 12]]
+  alpha: 0.10
+  blocking: true
 
 discriminating_predictions:
-  - Money and credit growth carry information about inflation beyond the output gap and the policy rate.
-  - A positive price gap (p > p*) predicts higher inflation; the gap is the monetarist transmission variable.
-  - A credit boom raises inflation with a lag; a credit contraction lowers it.
-  - The P-star gap should be stable around zero in the long run.
+  - Excess real money relative to its long-run demand at potential output precedes higher inflation.
+  - Money's information is strongest at long horizons (12 months and beyond).
+  - A rise in the opportunity cost lowers real money demand.
 
 known_limitations:
-  - The VAR is reduced-form; no structural money-supply shock is identified.
-  - The money-demand equation uses a generated price index from IPCA and may be unstable.
-  - M2 and credit are available from 2001-12 and 1998-02; the common sample starts in 2004.
-  - GDP is a satellite bridge and is excluded from the school's gate.
-  - No real-time vintages for M2/credit revisions.
+  - M2 own rate proxied by the savings yield; time deposits pay close to the Selic, so the true opportunity cost is smaller.
+  - Potential output from a one-sided filter.
+  - BVAR posterior uses a fixed residual variance (not a full Normal-Wishart).
+  - Credit is a credit-view variable, tested only in R3.
+  - The card was designed after the v1.0 validation result and the lockbox were known.
 
 revision_policy:
-  max_rounds: 1
+  max_rounds: 3
   frozen_before_estimation: true
   lockbox_visible: false
-  R1: baseline specification described above.
+  cumulative: true
+  ladder:
+    - rung: R1
+      change: Baseline specification described above.
+      targets: []
+    - rung: R2
+      change: >
+        Low-frequency money: replace monthly M2 growth in the BVAR with
+        12-month M2 growth (Assenmacher-Wesche & Gerlach, 2007). Hypothesis:
+        money's information is at low frequencies and monthly growth is noise.
+      targets: [nested, value_added]
+    - rung: R3
+      change: >
+        Credit view: add 12-month credit growth to the BVAR as a separate
+        block (Bernanke & Blinder, 1988). Keeps R2. Hypothesis: credit, not
+        money, carries the information.
+      targets: [nested, value_added]
   forbidden:
-    - adding new variables not declared in this card
+    - adding variables not declared in this card
     - changing the estimation sample to improve scores
     - using the lockbox for any decision
+    - more than one new hypothesis per round
     - editing the card inside the loop
 
 pass_criteria:
-  blocking_high: [D1, D2, D3, D6, D7]
+  blocking_high: [D1, D2, D3, D6, D7, nested]
   core_target: ipca_12m
   core_horizons: [6, 12]
   core_rule: >
-    Theil U <= 1.05 vs random walk and MZ slope p >= 0.05 at h=6 and h=12,
-    and no significant loss to the Focus consensus (DM p >= 0.10 or
-    focus_ratio <= 1.05).
+    Theil U <= 1.05 and MZ slope p >= 0.05 at h=6 and h=12, no significant loss
+    to Focus, value added over Focus (2026-11-28 a or b), and the nested test.
   auxiliary_rule: >
     Selic h=12: Theil U <= 1.05 and MZ p >= 0.05; otherwise
-    PASS_WITH_LIMITATIONS after the ladder. GDP is a satellite and is excluded
-    from the school's gate and mean rank.
-  medium_defects: >
-    D4 residual autocorrelation and medium D7 sign issues are recorded as
-    limitations. A failed refutation test is blocking.
+    PASS_WITH_LIMITATIONS after the ladder. GDP is a satellite.
+  nested_rule: Clark-West p < 0.10 against monetarist_restricted at IPCA 12m h=12.
   terminal_states: [PASS, PASS_WITH_LIMITATIONS, REJECTED, UNESTIMABLE, UNRESOLVED]
 
 data_policy: >
-  Curated observations carry reference, release, and vintage dates. Validation
-  targets are purged at 2019-12-31. The lockbox 2020-01..2026-10 is sealed.
+  Pseudo-vintages from catalog release lags; no revision history. Validation
+  targets are purged at 2019-12-31. The lockbox has been read; a lockbox score
+  is a diagnostic, never a verdict.
 
 provenance:
-  data_source: "BCB SGS"
+  data_source: "BCB SGS/Olinda, IBGE SIDRA"
   data_hash: "recorded in registry manifest"
   code_hash: "recorded in registry manifest"
   spec_hash: "sha256 of this file"

@@ -252,3 +252,261 @@ series:
     start: 1996-01-01
     release_lag_days: 66
     role: [sfc]
+
+  # --- 2026-11-28 improvement plan (A10): one batched addition -----------
+  # Codes checked against the BCB open-data catalog, the IBGE metadata API and
+  # known values (docs/DATA.md, "2026-11-28 additions"). Release lags are
+  # conservative where the official calendar could not be confirmed.
+  ipca_free_m:
+    description: IPCA free (market) prices, monthly variation (% m/m)
+    source: sgs
+    code: 11428
+    freq: M
+    unit: percent_mom
+    start: 1994-01-01
+    release_lag_days: 12
+    role: [nk]
+
+  ipca_admin_m:
+    description: IPCA administered (regulated) prices, monthly variation (% m/m)
+    source: sgs
+    code: 4449
+    freq: M
+    unit: percent_mom
+    start: 1994-01-01
+    release_lag_days: 12
+    role: [nk]
+
+  focus_ipca_admin_annual:
+    description: Focus median administered-price IPCA expectation by reference year (%)
+    source: focus_annual
+    endpoint: ExpectativasMercadoAnuais
+    filter: "Indicador eq 'IPCA Administrados' and baseCalculo eq 0"
+    freq: D
+    unit: percent_annual
+    release_lag_days: 0
+    role: [nk]
+
+  focus_primary_annual:
+    description: Focus median primary balance expectation by reference year (% of GDP; positive is a SURPLUS)
+    source: focus_annual
+    endpoint: ExpectativasMercadoAnuais
+    filter: "Indicador eq 'Resultado primário' and baseCalculo eq 0"
+    freq: D
+    unit: percent_gdp
+    release_lag_days: 0
+    role: [fiscal]
+
+  commodities_brl:
+    description: IC-Br commodity price index in BRL (Dec 2005 = 100)
+    source: sgs
+    code: 27574
+    freq: M
+    unit: index
+    start: 1998-01-01
+    release_lag_days: 15
+    role: [nk, sfc]
+
+  interest_12m_gdp:
+    description: Consolidated public sector nominal interest, 12-month flow (% of GDP)
+    source: sgs
+    code: 5760
+    freq: M
+    unit: percent_gdp
+    start: 2002-11-01
+    release_lag_days: 30
+    role: [fiscal]
+
+  savings_yield_old:
+    description: Savings deposits (pre-2012-05-04 rule) monthly yield by anniversary date (% per month)
+    source: sgs
+    code: 25
+    freq: D
+    unit: percent_month
+    start: 2000-01-01
+    release_lag_days: 0
+    role: [monetarist]
+
+  savings_yield_new:
+    description: Savings deposits (rule from 2012-05-04) monthly yield by anniversary date (% per month)
+    source: sgs
+    code: 195
+    freq: D
+    unit: percent_month
+    start: 2012-05-04
+    release_lag_days: 0
+    role: [monetarist]
+
+  household_income_nominal:
+    description: Households' gross national disposable income, current prices, 3-month moving average (R$ millions)
+    source: sgs
+    code: 29023
+    freq: M
+    unit: brl_millions
+    start: 2003-01-01
+    release_lag_days: 60
+    role: [sfc]
+
+  min_wage:
+    description: National minimum wage (R$ per month)
+    source: sgs
+    code: 1619
+    freq: M
+    unit: brl
+    start: 1994-07-01
+    release_lag_days: 0
+    role: [sfc]
+
+  inventories_nominal:
+    description: Changes in inventories at current prices (R$ millions)
+    source: sidra
+    aggregate: 1846
+    variable: 585
+    classification: "11255[102880]"
+    freq: Q
+    unit: brl_millions
+    start: 1996-01-01
+    release_lag_days: 66
+    role: [sfc]
+
+  gdp_sa:
+    description: GDP chained volume index, seasonally adjusted by IBGE (1995 = 100)
+    source: sidra
+    aggregate: 1621
+    variable: 584
+    classification: "11255[90707]"
+    freq: Q
+    unit: index
+    start: 1996-01-01
+    release_lag_days: 66
+    sa: official
+    role: [sfc]
+
+  consumption_sa:
+    description: Household consumption chained volume index, seasonally adjusted by IBGE (1995 = 100)
+    source: sidra
+    aggregate: 1621
+    variable: 584
+    classification: "11255[93404]"
+    freq: Q
+    unit: index
+    start: 1996-01-01
+    release_lag_days: 66
+    sa: official
+    role: [sfc]
+
+  govt_consumption_sa:
+    description: Government consumption chained volume index, seasonally adjusted by IBGE (1995 = 100)
+    source: sidra
+    aggregate: 1621
+    variable: 584
+    classification: "11255[93405]"
+    freq: Q
+    unit: index
+    start: 1996-01-01
+    release_lag_days: 66
+    sa: official
+    role: [sfc]
+
+  investment_sa:
+    description: Gross fixed capital formation chained volume index, seasonally adjusted by IBGE (1995 = 100)
+    source: sidra
+    aggregate: 1621
+    variable: 584
+    classification: "11255[93406]"
+    freq: Q
+    unit: index
+    start: 1996-01-01
+    release_lag_days: 66
+    sa: official
+    role: [sfc]
+
+  exports_sa:
+    description: Exports chained volume index, seasonally adjusted by IBGE (1995 = 100)
+    source: sidra
+    aggregate: 1621
+    variable: 584
+    classification: "11255[93407]"
+    freq: Q
+    unit: index
+    start: 1996-01-01
+    release_lag_days: 66
+    sa: official
+    role: [sfc]
+
+  imports_sa:
+    description: Imports chained volume index, seasonally adjusted by IBGE (1995 = 100)
+    source: sidra
+    aggregate: 1621
+    variable: 584
+    classification: "11255[93408]"
+    freq: Q
+    unit: index
+    start: 1996-01-01
+    release_lag_days: 66
+    sa: official
+    role: [sfc]
+
+  # --- 2026-11-28 (c): PK Phase 2 sectoral balances --------------------------
+  nominal_balance_12m:
+    description: Public sector nominal borrowing requirement, 12m (% of GDP; positive is a DEFICIT)
+    source: sgs
+    code: 5727
+    freq: M
+    unit: percent_gdp
+    start: 2002-11-01
+    release_lag_days: 30
+    role: [sfc]
+
+  current_account_12m_gdp:
+    description: Current account balance, 12m (% of GDP; negative is a deficit)
+    source: sgs
+    code: 23079
+    freq: M
+    unit: percent_gdp
+    start: 1996-01-01
+    release_lag_days: 30
+    role: [sfc]
+
+  # --- 2026-11-28 (d): Divisia money and household balances ----------------
+  m1:
+    description: M1 money stock, new methodology (R$ thousands)
+    source: sgs
+    code: 27791
+    freq: M
+    unit: brl_thousands
+    start: 2001-08-01
+    release_lag_days: 30
+    role: [monetarist]
+
+  private_securities:
+    description: Private securities of depository institutions held by the public, in M2 (R$ thousands)
+    source: sgs
+    code: 27809
+    freq: M
+    unit: brl_thousands
+    start: 2001-08-01
+    release_lag_days: 30
+    role: [monetarist]
+
+  cdb_rate:
+    description: Average post-fixed time-deposit (CDB/RDB) rate (% p.a.); ends 2024-01
+    source: sgs
+    code: 28663
+    freq: M
+    unit: percent_pa
+    start: 2000-01-01
+    release_lag_days: 30
+    role: [monetarist]
+
+  household_gfcf:
+    description: Households' gross capital formation, annual (R$ millions); IBGE table 1196 ends in 2012
+    source: sidra
+    aggregate: 1196
+    variable: 2518
+    classification: "2848[119533]"
+    freq: A
+    unit: brl_millions
+    start: 1995-01-01
+    release_lag_days: 700
+    role: [sfc]

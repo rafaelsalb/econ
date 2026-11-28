@@ -92,6 +92,9 @@ class Panel:
     def quarterly(self, series_id: str) -> pd.Series:
         return self._converted("quarterly", series_id, self._quarterly)
 
+    def annual(self, series_id: str) -> pd.Series:
+        return self._converted("annual", series_id, self._annual)
+
     def daily(self, series_id: str) -> pd.Series:
         return self._converted("daily", series_id, self._daily)
 
@@ -118,6 +121,16 @@ class Panel:
         idx = pd.PeriodIndex(pd.to_datetime(g["ref_date"]), freq="Q")
         s = pd.Series(g["value"].to_numpy(), index=idx).sort_index()
         s.index.name = "quarter"
+        return s.astype(float)
+
+    def _annual(self, series_id: str) -> pd.Series:
+        g = self._raw(series_id)
+        freq = str(g["freq"].iloc[0])
+        if freq != "A":
+            raise ValueError(f"{series_id}: freq {freq} is not annual")
+        idx = pd.PeriodIndex(pd.to_datetime(g["ref_date"]), freq="Y")
+        s = pd.Series(g["value"].to_numpy(), index=idx).sort_index()
+        s.index.name = "year"
         return s.astype(float)
 
     def _daily(self, series_id: str) -> pd.Series:

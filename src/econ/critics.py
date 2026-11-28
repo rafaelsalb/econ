@@ -8,6 +8,8 @@ import pandas as pd
 
 from .config import EPISODES
 from .diagnostics import Defect
+from .evaluate import focus_value_added
+from .targets import ref_date_for
 
 
 def _num(params: dict, block: str, key: str) -> float:
@@ -16,6 +18,98 @@ def _num(params: dict, block: str, key: str) -> float:
 
 def _sig(params: dict, key: str, block: str = "nkpc") -> float:
     return _num(params, block, key)
+
+
+# Operators a refutation test may use. Each test states the condition the
+# estimate must satisfy; the defect fires when it does not hold or cannot be
+# computed. Multi-term operators name their coefficients in `terms`.
+SINGLE_OPS = {"gt", "lt", "abs_ge", "between"}
+GROUP_OPS = {"sum_gt", "sum_lt", "ratio_gt", "ratio_lt", "product_gt", "wald_p_lt"}
+REFUTATION_OPS = SINGLE_OPS | GROUP_OPS
+
+
+def _terms(test: dict) -> list[tuple[str, str]]:
+    if "terms" in test:
+        return [(t.get("block", test.get("block")), t["key"]) for t in test["terms"]]
+    return [(test["block"], test["key"])]
+
+
+def _cov(diag: dict, a: tuple[str, str], b: tuple[str, str]) -> float:
+    """Covariance of two estimates; zero across separately estimated blocks."""
+    if a[0] != b[0]:
+        return 0.0
+    try:
+        return float(diag["cov"][a[0]][a[1]][b[1]])
+    except (KeyError, TypeError):
+        return float("nan")
+
+
+def refutation_value(diag: dict, test: dict) -> float:
+    """The statistic a refutation test compares with its threshold."""
+    op = test["op"]
+    stat = test.get("stat", "coef")
+    params = diag.get("params", {})
+    if op in SINGLE_OPS:
+        source = diag.get("tstats", {}) if stat == "tstat" else params
+        return float(source.get(test["block"], {}).get(test["key"], float("nan")))
+
+    terms = _terms(test)
+    coefs = np.array([float(params.get(b, {}).get(k, float("nan"))) for b, k in terms])
+    if op in {"sum_gt", "sum_lt"}:
+        total = float(coefs.sum())
+        if stat != "tstat":
+            return total
+        var = sum(_cov(diag, a, b) for a in terms for b in terms)
+        return total / math.sqrt(var) if var > 0 else float("nan")
+    if op in {"ratio_gt", "ratio_lt"}:
+        # Long-run response: sum(numerator) / (1 - sum(persistence terms)).
+        persistence = [(t.get("block", test.get("block")), t["key"]) for t in test.get("persistence", [])]
+        rho = sum(float(params.get(b, {}).get(k, float("nan"))) for b, k in persistence)
+        denom = 1.0 - rho
+        if not math.isfinite(denom) or denom <= 0:
+            return float("nan")
+        return float(coefs.sum()) / denom
+    if op == "product_gt":
+        product = float(np.prod(coefs))
+        if stat != "tstat":
+            return product
+        # Sobel (first-order delta method) standard error; blocks independent.
+        var = 0.0
+        for i, term in enumerate(terms):
+            others = float(np.prod(np.delete(coefs, i)))
+            var += others**2 * _cov(diag, term, term)
+        return product / math.sqrt(var) if var > 0 else float("nan")
+    if op == "wald_p_lt":
+        blocks = {b for b, _ in terms}
+        if len(blocks) != 1:
+            return float("nan")
+        V = np.array([[_cov(diag, a, b) for b in terms] for a in terms])
+        if not np.all(np.isfinite(V)):
+            return float("nan")
+        try:
+            chi2 = float(coefs @ np.linalg.solve(V, coefs))
+        except np.linalg.LinAlgError:
+            return float("nan")
+        from scipy import stats
+
+        return float(stats.chi2.sf(chi2, df=len(terms)))
+    raise ValueError(f"unknown refutation operator {op!r}")
+
+
+def refutation_holds(test: dict, value: float) -> bool:
+    op = test["op"]
+    if not math.isfinite(value):
+        return False
+    if op == "between":
+        return float(test["lower"]) < value < float(test["upper"])
+    threshold = float(test["threshold"])
+    if op in {"gt", "sum_gt", "ratio_gt", "product_gt"}:
+        return value > threshold
+    if op in {"lt", "sum_lt", "ratio_lt", "wald_p_lt"}:
+        return value < threshold
+    if op == "abs_ge":
+        return abs(value) >= threshold
+    raise ValueError(f"unknown refutation operator {op!r}")
 
 
 def check_refutations(diag: dict, card: dict) -> list[Defect]:
@@ -27,118 +121,35 @@ def check_refutations(diag: dict, card: dict) -> list[Defect]:
     """
     out: list[Defect] = []
     for test in card.get("refutation_tests", []) or []:
-        block = test["block"]
-        key = test["key"]
-        stat = test.get("stat", "coef")
-        source = diag["tstats"] if stat == "tstat" else diag["params"]
-        val = float(source.get(block, {}).get(key, float("nan")))
-        op = test["op"]
-        threshold = float(test["threshold"])
-        ok = False
-        if math.isfinite(val):
-            if op == "gt":
-                ok = val > threshold
-            elif op == "lt":
-                ok = val < threshold
-            elif op == "abs_ge":
-                ok = abs(val) >= threshold
-        if not ok:
+        val = refutation_value(diag, test)
+        if not refutation_holds(test, val):
+            evidence = {
+                "test": test.get("id", ""),
+                "op": test["op"],
+                "stat": test.get("stat", "coef"),
+                "value": val,
+            }
+            if "terms" in test:
+                evidence["terms"] = [f"{b}.{k}" for b, k in _terms(test)]
+            else:
+                evidence.update(block=test["block"], key=test["key"])
+            if test["op"] == "between":
+                evidence.update(lower=test["lower"], upper=test["upper"])
+            else:
+                evidence["threshold"] = float(test["threshold"])
+            if test.get("source"):
+                evidence["source"] = test["source"]
+            if test.get("terminal"):
+                evidence["terminal"] = test["terminal"]
             out.append(
                 Defect(
                     test.get("code", "D1"),
                     test.get("severity", "high"),
                     test["message"],
-                    {
-                        "test": test.get("id", ""),
-                        "block": block,
-                        "key": key,
-                        "stat": stat,
-                        "value": val,
-                        "threshold": threshold,
-                    },
+                    evidence,
                 )
             )
     return out
-
-
-def fidelity_critique(diag: dict, irf: dict, card: dict) -> list[Defect]:
-    p = diag["params"]
-    t = diag["tstats"]
-    defects: list[Defect] = []
-
-    checks = [
-        ("rr", "is", -1, "Real-rate coefficient in the IS curve must be negative"),
-        ("gap_1", "nkpc", 1, "Output-gap coefficient in the NKPC must be positive"),
-        ("i_lag", "taylor", 1, "Policy smoothing coefficient must lie in (0,1)"),
-        ("pi_gap", "taylor", 1, "Inflation response in the Taylor rule must be positive"),
-        ("gap_1", "taylor", 1, "Gap response in the Taylor rule must be positive"),
-    ]
-    for key, block, expected, msg in checks:
-        val = _num(p, block, key)
-        if not math.isfinite(val):
-            defects.append(Defect("D7", "high", f"{msg}; coefficient missing", {"block": block, "key": key}))
-            continue
-        if expected > 0 and val <= 0:
-            defects.append(Defect("D7", "high", msg, {"block": block, "key": key, "value": val}))
-        if expected < 0 and val >= 0:
-            defects.append(Defect("D7", "high", msg, {"block": block, "key": key, "value": val}))
-
-    rho = _num(p, "taylor", "i_lag")
-    if not (0 < rho < 1):
-        defects.append(Defect("D7", "high", "Taylor-rule smoothing outside (0,1)", {"rho": rho}))
-    elif rho > 0.98:
-        defects.append(
-            Defect(
-                "D7",
-                "medium",
-                "Policy inertia is near a unit root; the rate path may respond too slowly",
-                {"rho": rho},
-            )
-        )
-
-    # Long-run neutrality is imposed by construction. It is a restriction, not
-    # an estimated test; the unrestricted alternative is not fitted here.
-    fx_coef = _sig(p, "dfx_1")
-    # The sign restriction is evaluated by the card's refutation tests below.
-    # Keep a fallback for cards that predate the machine-readable tests.
-    if not card.get("refutation_tests") and math.isfinite(fx_coef) and fx_coef <= 0:
-        defects.append(
-            Defect(
-                "D7",
-                "high",
-                "FX pass-through coefficient is non-positive; the external channel is not identified",
-                {"fx_coef": fx_coef},
-            )
-        )
-
-    for key, block, label in [
-        ("rr", "is", "real-rate"),
-        ("pi_gap", "taylor", "inflation-response"),
-    ]:
-        tval = _num(t, block, key)
-        if math.isfinite(tval) and abs(tval) < 1.65:
-            defects.append(
-                Defect(
-                    "D1",
-                    "medium",
-                    f"{label} coefficient is not precisely estimated (|t| < 1.65)",
-                    {"block": block, "key": key, "tstat": tval},
-                )
-            )
-
-    if card.get("observables", {}).get("expectations", {}).get("series") != "focus_ipca_12m":
-        defects.append(
-            Defect("D1", "high", "Expectations are not mapped to the survey series declared in the card")
-        )
-
-    for name, sign in irf.items():
-        if name == "real_rate_to_gap" and sign >= 0:
-            defects.append(Defect("D7", "high", "Monetary transmission sign wrong: real rate does not lower the gap"))
-        if name == "gap_to_inflation" and sign <= 0:
-            defects.append(Defect("D7", "high", "Monetary transmission sign wrong: gap does not raise inflation"))
-
-    defects.extend(check_refutations(diag, card))
-    return defects
 
 
 # The targets each card's `core_rule` and `auxiliary_rule` cover. Only a D5
@@ -159,12 +170,23 @@ VALUE_ADDED_EPISODE_MIN_ORIGINS = 12
 VALUE_ADDED_EPISODES = ("recession_2015_16", "truckers_2018")
 
 
+# Value added through information rather than head-to-head accuracy, written
+# down on 2026-11-28 before any v1.1 card was estimated (plan A5): at a core
+# horizon, the Harvey-Leybourne-Newbold test rejects "Focus encompasses the
+# model" at 5% (one-sided) AND a real-time Focus/model combination is at least
+# 3% more accurate than Focus on the same origins. Both, so that neither a
+# significant but negligible gain nor a large but noisy one counts.
+ENCOMPASSING_P = 0.05
+COMBINATION_RATIO = 0.97
+
+
 def value_added(errors: pd.DataFrame, model_id: str) -> tuple[bool, dict]:
-    """Whether the model beats Focus anywhere the rule counts.
+    """Whether the model beats Focus, or adds to it, anywhere the rule counts.
 
     `errors` has one row per model, target, horizon and origin with `error`.
     """
     checked: dict[str, float] = {}
+    encompassing: dict[str, dict] = {}
     won = False
     for target, horizon in sorted(CORE_CELLS):
         cell = errors[(errors["target"] == target) & (errors["horizon"] == horizon)]
@@ -189,7 +211,65 @@ def value_added(errors: pd.DataFrame, model_id: str) -> tuple[bool, dict]:
             ratio = float((rows["error"] ** 2).mean() ** 0.5) / focus
             checked[f"{target} h={horizon} {name}"] = round(ratio, 4)
             won = won or ratio <= limit
-    return won, {"focus_ratios": checked}
+
+        if joint.empty:
+            continue
+        if "ref_date" not in joint:
+            joint = joint.assign(
+                ref_date=[ref_date_for(target, o, int(horizon)) for o in joint["origin_date"]]
+            )
+        added = focus_value_added(joint, target, int(horizon))
+        p, combo = added["enc_focus_p"], added["combo_focus_ratio"]
+        passes = bool(
+            pd.notna(p) and p < ENCOMPASSING_P and pd.notna(combo) and combo <= COMBINATION_RATIO
+        )
+        encompassing[f"{target} h={horizon}"] = {
+            "enc_focus_p": None if pd.isna(p) else round(float(p), 4),
+            "combo_focus_ratio": None if pd.isna(combo) else round(float(combo), 4),
+            "combo_n": added["combo_n"],
+            "passes": passes,
+        }
+        won = won or passes
+    return won, {"focus_ratios": checked, "encompassing": encompassing}
+
+
+def nested_defects(nested: pd.DataFrame, card: dict) -> list[Defect]:
+    """The card's nested comparison (plan A4) as a gate.
+
+    The school's variables must improve on the restricted model at one of the
+    named cells (Clark-West one-sided p below `alpha`). Reported always; it
+    blocks only when the card says `blocking: true`.
+    """
+    spec = card.get("nested_test")
+    if not spec:
+        return []
+    alpha = float(spec.get("alpha", 0.10))
+    cells = [(str(t), int(h)) for t, h in spec.get("cells", [])]
+    found = {}
+    for target, horizon in cells:
+        row = nested[(nested["target"] == target) & (nested["horizon"] == horizon)]
+        if row.empty:
+            found[f"{target} h={horizon}"] = None
+            continue
+        found[f"{target} h={horizon}"] = {
+            "cw_p": None if pd.isna(row["cw_p"].iloc[0]) else round(float(row["cw_p"].iloc[0]), 4),
+            "rmse_ratio": round(float(row["rmse_ratio"].iloc[0]), 4),
+        }
+    ok = any(v is not None and v["cw_p"] is not None and v["cw_p"] < alpha for v in found.values())
+    if ok:
+        return []
+    blocking = bool(spec.get("blocking", False))
+    target, horizon = cells[0] if cells else ("ipca_12m", 12)
+    return [
+        Defect(
+            "D5",
+            "high" if blocking else "medium",
+            f"The school's variables do not improve on the restricted model "
+            f"({spec.get('restricted_model')}) at any named cell (Clark-West p >= {alpha})",
+            {"target": target, "horizon": horizon, "rule": "nested" if blocking else None,
+             "test": "nested", "cells": found, "restricted_model": spec.get("restricted_model")},
+        )
+    ]
 
 
 def _forecast_defects(row: pd.Series, model_id: str) -> list[Defect]:

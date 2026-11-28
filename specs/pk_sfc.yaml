@@ -1,243 +1,387 @@
 school: pk_sfc
 model_id: pk_sfc
-version: 1.0.1
+version: 1.1.0
 status: frozen
-frozen_at: "2026-11-24"
+frozen_at: "2026-11-28"
 primary_target: ipca_12m
 validation_end: "2019-12-31"
 description: >
-  Post-Keynesian stock-flow-consistent (SFC-lite) block for Brazil. Real
-  expenditure components are estimated behaviorally, GDP closes through the
-  expenditure identity, a markup/deflator block determines inflation, and a
-  government debt identity tracks the fiscal stock. The Selic path is an
-  exogenous scenario assumption. This is a simplified SFC model: it preserves
-  the accounting identity and sectoral budget logic, not a full transaction-flow
-  matrix.
+  A small Post-Keynesian stock-flow-consistent model for Brazil on seasonally
+  adjusted data. Quarterly demand block: household consumption out of
+  disposable income and money wealth, disposable income fed by interest on
+  public debt, accelerator investment, government, exports and imports on the
+  real exchange rate, and the expenditure identity in growth contributions.
+  Monthly cost-push inflation block: inertia, wage costs (the institutional
+  minimum-wage rule) and import costs in BRL. The Selic is an exogenous
+  scenario (endogenous money; Moore, 1988).
 
 changelog:
   - version: 1.0.0
     note: Initial pre-registration.
   - version: 1.0.1
+    note: Primary-balance and identity corrections (specs/history/pk_sfc.card.v1.0.1.yaml).
+  - version: 1.1.0
     note: >
-      Correction of a data definition and of units, not a performance-driven
-      revision. SGS 5793 is a borrowing requirement (positive is a deficit) and
-      had been used as a surplus; the debt identity now receives the primary
-      surplus. The annual Selic rate is converted to a quarterly rate by
-      compounding instead of dividing by four. Version 1.0.0 card and decision
-      are kept in specs/history/. The one-time lockbox results for this model
-      keep the sign error and are not recomputed.
+      Improvement plan (specs/pk_sfc.plan.md) Phase 0 and 1.1-1.7, written
+      after the v1.0.1 validation result (REJECTED: both refutations were
+      calendar effects in unadjusted data; GDP forecast and scored in different
+      definitions; flat inflation) and before any v1.1 estimate.
+
+revision_basis:
+  sa_data: "0.1: v1.0 used unadjusted components; government spending swings -16% in Q1 and +15% in Q4."
+  target_definition: "0.2: v1.0 forecast unadjusted growth and was scored on adjusted growth."
+  identity: "0.3: v1.0's identity check compared the data with itself; inventories were missing."
+  volumes: "0.4: chain-linked volumes are not additive (Whelan, 2002); growth contributions use nominal shares."
+  real_rate: "0.5: quarterly compounded real rate."
+  sfc: "1.1-1.4: no disposable income, wealth or interest feedback in v1.0."
+  cost_push: "1.6: v1.0 inflation was demand-driven and came out flat."
+
+transactions_flow_matrix: |
+  Rows are flows, columns sectors; each row and column sums to zero.
+  Real block in growth contributions; nominal flows define the shares.
+
+                        Households   Firms (curr.)  Firms (cap.)  Government   Rest of world   Sum
+  Consumption              -C            +C                                                    0
+  Investment                             +I             -I                                     0
+  Government spending                    +G                          -G                        0
+  Exports                                +X                                        -X          0
+  Imports                                -M                                        +M          0
+  Change in inventories                  +dN            -dN                                    0
+  Wages and profits        +W+FD         -W-FD                                                 0
+  Interest on public debt  +iB                                       -iB                       0
+  Taxes net of transfers   -T                                        +T                        0
+  Saving / net lending     -S_h            0          +S_f           -DEF          -CA         0
+  Sum                        0             0             0             0             0          0
+
+  Stocks: household money wealth V accumulates S_h; public debt B accumulates
+  DEF (the debt identity); interest iB on B is household income.
 
 equations:
   consumption: >
-    C_real_t = c0 + c1*Y_{t-1} + c2*(selic_{t-1}/4 - pi_deflator_{t-1}) + e_t.
+    gC_t = a0 + a1*gYD_t + a2*gYD_{t-1} + a3*wy_{t-1} + e_t, where gC is SA
+    consumption volume growth (IBGE table 1621, 100*dlog), gYD real disposable
+    income growth and wy = log(V/YD) the money-wealth to annual-income ratio.
+    The marginal propensity to consume out of income is (a1 + a2) times the
+    mean nominal consumption-to-income ratio over the sample (mpc).
+  income: >
+    gYD_t = b0 + b1*gY_t + b2*dint_t + e_t, YD households' gross disposable
+    income (BCB SGS 29023, quarterly flow, deflated by IPCA, log STL-adjusted
+    at each origin), gY SA GDP growth, dint the change in public interest
+    flows (% of GDP, 12-month).
   investment: >
-    I_real_t = i0 + i1*Y_{t-1} + i2*(selic_{t-1}/4 - pi_deflator_{t-1}) + e_t.
-  government: >
-    G_real_t = g0 + g1*G_real_{t-1} + e_t.
-  exports: >
-    X_real_t = x0 + x1*X_real_{t-1} + x2*dfx_{t-1} + e_t.
+    gI_t = c0 + c1*gI_{t-1} + c2*gY_{t-1} + c3*rq_{t-1} + e_t, rq the
+    quarterly Fisher real rate of Selic on quarterly IPCA (% per quarter); c3
+    is not sign-restricted (Bhaduri & Marglin, 1990).
+  government: gG_t = d0 + d1*gG_{t-1} + e_t.
+  exports: gX_t = e0 + e1*gX_{t-1} + e2*drer_{t-1} + e_t, drer = 100*dlog(USD/BRL) - quarterly IPCA.
   imports: >
-    M_real_t = m0 + m1*Y_{t-1} + m2*dfx_{t-1} + e_t.
-  gdp_identity: >
-    Y_real_t = C_real_t + I_real_t + G_real_t + X_real_t - M_real_t.
-  deflator: >
-    pi_deflator_t = d0 + d1*pi_deflator_{t-1} + d2*dfx_{t-1}
-                    + d3*gdp_g_{t-1} + e_t.
-  ipca_bridge: >
-    pi_ipca_q_t = p0 + p1*pi_deflator_t + e_t. This is a satellite mapping
-    from the GDP deflator to quarterly IPCA; monthly IPCA is interpolated
-    within the quarter.
-  debt: >
-    debt_t = debt_{t-1}*(1 + r)/(1 + g_t) - s_t/4, where
-    r = (1 + selic/100)^(1/4) - 1 is the quarterly rate, g_t is quarterly
-    nominal growth and s is the 12-month primary surplus (surplus positive;
-    minus SGS 5793) divided by 4. This is an approximation.
-  selic: >
-    The Selic target is held at its origin value for the forecast horizon.
-    It is a scenario assumption, not a school forecast.
+    gM_t = f0 + f1*gDD_t + f2*drer_{t-1} + e_t, gDD the share-weighted growth
+    of C, I and G.
+  wealth: >
+    gV_t = h0 + h1*(gYD_t - gC_t) + h2*gV_{t-1} + e_t, V real broad money (M2
+    deflated by IPCA, quarter end, log STL-adjusted) as households' money
+    wealth: it grows faster when income outpaces consumption.
+  identity: >
+    gY_t = sC*gC_t + sI*gI_t + sG*gG_t + sX*gX_t - sM*gM_t + inv_t, s the
+    nominal expenditure shares over the previous four quarters (IBGE table
+    1846) and inv the contribution of inventories and adjustment discrepancy
+    (historical residual; AR(1) in forecasts).
+  public_debt: >
+    Quarterly debt identity with the Selic held at its origin value, the
+    primary surplus held, and nominal growth from the simulated real growth and
+    inflation. Interest flows scale with debt: int_t = int_last*debt_t/debt_last.
+  inflation: >
+    pi_t = c + b1*pi_{t-1} + b2*pi_{t-2} + w*wage_{t-1} + sum_{j=1..6} k_j*dcom_{t-j}
+           + sum_{j=1..3} f_j*dfx_{t-j} + e_t, pi the STL-adjusted monthly
+    IPCA, wage the monthly equivalent of 12-month minimum-wage growth, dcom and
+    dfx 100*dlog of IC-Br in BRL and USD/BRL. No expectations term.
+  wage_rule: >
+    In forecasts the minimum wage rises each January by the previous year's
+    12-month IPCA plus real GDP growth two years earlier (the Law 12,382/2011
+    rule), IPCA standing in for INPC.
 
 observables:
-  pi: {series: ipca_m, freq: M, transform: none, quarterly: compound}
-  activity: {series: gdp_level, freq: Q, transform: log}
-  policy_rate: {series: selic_target, freq: D, transform: quarter average, role: exogenous}
-  expectations: {series: focus_ipca_12m, freq: D, transform: none, role: reference}
-  nominal_gdp: {series: gdp_nominal, freq: Q}
-  consumption: {series: consumption_nominal, freq: Q}
-  government: {series: govt_consumption_nominal, freq: Q}
-  investment: {series: investment_nominal, freq: Q}
-  exports: {series: exports_nominal, freq: Q}
-  imports: {series: imports_nominal, freq: Q}
-  taxes: {series: taxes_nominal, freq: Q}
-  debt: {series: debt_gdp, freq: M, transform: quarter-end}
-  primary_surplus: {series: primary_balance_12m, freq: M, transform: sign reversed, quarter average}
+  pi:
+    series: ipca_m
+    freq: M
+    transform: STL at each origin; reseasonalised forecasts
+    adjustment: STL at each origin; forecasts unadjusted like the target
+  activity:
+    series: gdp_sa
+    freq: Q
+    transform: 100*dlog
+    adjustment: official (IBGE 1621); revised with hindsight
+  policy_rate:
+    series: selic_target
+    freq: D
+    transform: quarter average; exogenous scenario
+    role: exogenous
+    adjustment: not applicable
+  expectations:
+    series: focus_ipca_12m
+    freq: D
+    transform: none
+    role: reference only
+    adjustment: not applicable
+  components:
+    series: [consumption_sa, investment_sa, govt_consumption_sa, exports_sa, imports_sa]
+    freq: Q
+    transform: 100*dlog
+    adjustment: official (IBGE 1621)
+  shares:
+    series: [gdp_nominal, consumption_nominal, investment_nominal, govt_consumption_nominal, exports_nominal, imports_nominal, inventories_nominal]
+    freq: Q
+    transform: four-quarter sums for shares
+    adjustment: four-quarter sums remove the seasonal pattern
+  disposable_income:
+    series: household_income_nominal
+    freq: M
+    transform: quarter flow, deflated by IPCA, log
+    adjustment: STL at each origin (period 4)
+  wealth:
+    series: m2
+    freq: M
+    transform: quarter end, deflated by IPCA, log
+    adjustment: STL at each origin (period 4)
+  interest:
+    series: interest_12m_gdp
+    freq: M
+    transform: quarter end
+    adjustment: 12-month flow
+  debt:
+    series: debt_gdp
+    freq: M
+    transform: quarter end
+    adjustment: none
+  primary_surplus:
+    series: primary_balance_12m
+    freq: M
+    transform: sign reversed, quarter average
+    adjustment: 12-month flow
+  wages:
+    series: min_wage
+    freq: M
+    transform: 12-month growth, monthly equivalent
+    adjustment: 12-month growth
+  import_costs:
+    series: [commodities_brl, fx_usdbrl]
+    freq: M
+    transform: 100*dlog
+    adjustment: none
+  credit:
+    series: credit_total
+    freq: M
+    transform: quarter end over annual disposable income (R2 only)
+    adjustment: ratio of a stock to a four-quarter flow
 
 identification: >
-  The behavioral equations are OLS with Newey-West HAC (12 lags). The GDP
-  identity and the debt identity are accounting, not estimated. Real components
-  are nominal national-accounts components deflated by the GDP deflator; this
-  ignores component-specific deflators and is a stated limitation. The model is
-  a demand-led SFC-lite, not a full social-accounting matrix.
+  Equation-by-equation OLS with Newey-West HAC (4 lags quarterly, 12 monthly).
+  Behavioural equations are estimated; the identity and the debt identity are
+  imposed exactly in simulation. The inflation block is separate from demand
+  by design (cost-push). Profit share and capacity utilisation are not used:
+  no quarterly income-side accounts, and the capacity series could not be
+  verified.
 
 calibration:
-  estimation_start: "2006Q4"
-  selic_path: "held at the origin value"
-  debt_identity: "quarterly, compound quarterly rate, surplus/4"
+  identity_tolerance: 0.001
+  share_window_quarters: 4
+  stl_period_quarterly: 4
 
 estimation:
-  method: OLS with HAC
-  frequency: quarterly
-  start: "2006Q4"
+  method: OLS with Newey-West HAC
+  frequency: quarterly (demand), monthly (inflation)
+  start: "2004-01"
   sample: expanding window
-  software: statsmodels
+  software: statsmodels 0.15
 
 forecast_recipe: >
-  At origin t the latest national accounts are used; the model iterates the
-  behavioral components for the current and next four quarters. GDP closes
-  through the identity. The deflator follows the estimated equation and the
-  IPCA bridge maps it to quarterly IPCA; monthly IPCA is the within-quarter
-  equivalent of that rate. The Selic path is held at the origin value. The
-  debt identity is iterated. Quarterly GDP q/q is reported directly; the
-  12-month IPCA rate is derived by compounding the monthly path.
+  Inflation is simulated monthly first (costs: minimum wage by rule, FX and
+  commodities flat after the last observation), then the quarterly demand
+  block from the last quarter with complete data to q0+4, with the Selic held
+  at its origin value. GDP q/q is the simulated SA growth, the scored
+  definition. The simulated identity error must stay below 0.1%.
 
 refutation_conditions:
-  - A non-positive marginal propensity to consume or invest would refute the demand-led closure.
-  - A non-negative consumption or investment response to the real rate would refute the interest-rate channel.
-  - A non-positive deflator persistence or FX pass-through would refute the markup/inflation block.
-  - A non-positive IPCA bridge slope would refute the mapping from the deflator to consumer prices.
-  - A GDP identity discrepancy above 5% would refute the accounting closure.
-  - Failure of the core inflation and GDP gates would refute the forecasting claim.
+  - A marginal propensity to consume out of income outside (0, 1), or no positive wealth effect, refutes the model PC consumption function.
+  - Investment that does not respond to demand refutes the accelerator.
+  - Wage or import costs that do not pass through to prices, or a long-run cost pass-through far from one, refute cost-push pricing with a stable markup.
+  - A simulated identity that does not close is an accounting failure.
+  - No forecasting gain from the stock feedbacks over the same model without them refutes "stocks matter".
 
 refutation_tests:
-  - id: consumption_income
+  - id: consumption_mpc
     block: consumption
-    key: real_gdp_1
+    key: mpc
+    stat: coef
+    op: between
+    lower: 0.0
+    upper: 1.0
+    code: D7
+    severity: high
+    source: "Godley & Lavoie (2007), ch. 4, model PC"
+    message: "The marginal propensity to consume out of disposable income lies outside (0, 1)."
+  - id: consumption_wealth
+    block: consumption
+    key: wy_1
     stat: coef
     op: gt
     threshold: 0.0
-    code: D1
-    severity: high
-    message: "Consumption does not respond positively to income."
-  - id: consumption_rate
-    block: consumption
-    key: real_rate_1
-    stat: coef
-    op: lt
-    threshold: 0.0
     code: D7
     severity: high
-    message: "Consumption responds positively to the real rate; the interest-rate channel is refuted."
-  - id: investment_income
+    source: "Godley & Lavoie (2007), ch. 4, model PC"
+    message: "Consumption does not rise with wealth relative to income."
+  - id: investment_accelerator
     block: investment
-    key: real_gdp_1
+    key: gy_1
     stat: coef
     op: gt
     threshold: 0.0
-    code: D1
+    code: D7
     severity: high
-    message: "Investment does not respond positively to income."
-  - id: investment_rate
-    block: investment
-    key: real_rate_1
+    source: "Kalecki (1971); Bhaduri & Marglin (1990)"
+    message: "Investment does not respond positively to demand growth."
+  - id: wage_cost_passthrough
+    block: inflation
+    key: wage_1
     stat: coef
-    op: lt
+    op: gt
     threshold: 0.0
     code: D7
     severity: high
-    message: "Investment responds positively to the real rate."
-  - id: exports_persistence
-    block: exports
-    key: exports_real_1
+    source: "Rowthorn (1977); Lavoie (2014), ch. 8"
+    message: "Wage costs do not raise prices."
+  - id: import_cost_passthrough
+    terms:
+      - {block: inflation, key: dcom_1}
+      - {block: inflation, key: dcom_2}
+      - {block: inflation, key: dcom_3}
+      - {block: inflation, key: dcom_4}
+      - {block: inflation, key: dcom_5}
+      - {block: inflation, key: dcom_6}
+      - {block: inflation, key: dfx_1}
+      - {block: inflation, key: dfx_2}
+      - {block: inflation, key: dfx_3}
+    stat: coef
+    op: sum_gt
+    threshold: 0.0
+    code: D7
+    severity: high
+    source: "Lavoie (2014), ch. 8"
+    message: "Import costs in BRL do not raise prices."
+  - id: full_cost_passthrough_low
+    terms: &cost_terms
+      - {block: inflation, key: wage_1}
+      - {block: inflation, key: dcom_1}
+      - {block: inflation, key: dcom_2}
+      - {block: inflation, key: dcom_3}
+      - {block: inflation, key: dcom_4}
+      - {block: inflation, key: dcom_5}
+      - {block: inflation, key: dcom_6}
+      - {block: inflation, key: dfx_1}
+      - {block: inflation, key: dfx_2}
+      - {block: inflation, key: dfx_3}
+    persistence: &inertia
+      - {block: inflation, key: pi_1}
+      - {block: inflation, key: pi_2}
+    stat: coef
+    op: ratio_gt
+    threshold: 0.5
+    code: D7
+    severity: high
+    source: "Rowthorn (1977); Lavoie (2014), ch. 8"
+    message: "Long-run cost pass-through is below 0.5; prices are not cost-determined with a stable markup."
+  - id: full_cost_passthrough_high
+    terms: *cost_terms
+    persistence: *inertia
+    stat: coef
+    op: ratio_lt
+    threshold: 1.5
+    code: D7
+    severity: high
+    source: "Rowthorn (1977); Lavoie (2014), ch. 8"
+    message: "Long-run cost pass-through is above 1.5; the markup is not stable."
+  - id: interest_income
+    block: income
+    key: dint
     stat: coef
     op: gt
     threshold: 0.0
     code: D7
     severity: medium
-    message: "Export persistence is non-positive."
-  - id: imports_income
-    block: imports
-    key: real_gdp_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: medium
-    message: "Imports do not respond positively to income."
-  - id: deflator_persistence
-    block: deflator
-    key: pi_deflator_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: high
-    message: "Deflator inflation persistence is non-positive."
-  - id: deflator_fx
-    block: deflator
-    key: fx_g_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: high
-    message: "FX pass-through into the deflator is non-positive."
-  - id: ipca_bridge
-    block: ipca_bridge
-    key: pi_deflator
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: high
-    message: "The deflator-to-IPCA bridge has the wrong sign."
+    source: "Godley & Lavoie (2007), ch. 4-5"
+    message: "Interest on public debt does not raise household disposable income."
+
+nested_test:
+  restricted_model: pk_sfc_restricted
+  description: The same model and rung without the stock feedbacks (wealth in consumption, interest income in disposable income).
+  cells: [[gdp_qq, 1], [gdp_qq, 4]]
+  alpha: 0.10
+  blocking: true
 
 discriminating_predictions:
-  - Demand components drive output through the expenditure identity; fiscal or external demand shocks move GDP and imports.
-  - A higher real rate lowers consumption and investment, and the effect is visible in the sectoral balances.
-  - A nominal depreciation raises the deflator and, with a lag, consumer inflation.
-  - The government debt path follows the primary surplus and the interest-growth differential.
+  - Consumption responds to wealth relative to income; a higher Selic can raise disposable income through interest.
+  - Inflation follows wage and import costs, not the output gap.
+  - Fiscal consolidation lowers output through the expenditure identity with stock effects that build over time.
 
 known_limitations:
-  - SFC-lite: no full transaction-flow matrix or sectoral balance sheets.
-  - Nominal components are deflated by the GDP deflator; component-specific deflators are ignored.
-  - The Selic path is exogenous and held constant; it is not a school forecast.
-  - Quarterly IPCA is interpolated to months; the monthly path is not independently identified.
-  - The debt identity uses the 12-month primary surplus divided by four.
-  - National accounts are revised and released with a lag; the sample starts in 2006Q4 because of the debt series.
-  - The model is a scenario/accounting tool, not a high-frequency nowcast.
+  - Money wealth proxied by broad money, which includes firms' deposits and excludes direct bond holdings.
+  - Minimum wage as the wage-cost proxy; no unit labour cost before 2012.
+  - No profit share or capacity utilisation; no world demand.
+  - Officially adjusted national accounts are revised with hindsight.
+  - The card was designed after the v1.0.1 validation result was known.
 
 revision_policy:
-  max_rounds: 1
+  max_rounds: 3
   frozen_before_estimation: true
   lockbox_visible: false
-  R1: baseline specification described above.
+  cumulative: true
+  ladder:
+    - rung: R1
+      change: Baseline specification described above.
+      targets: []
+    - rung: R2
+      change: >
+        Credit cycle: add the change in household credit relative to annual
+        disposable income (total credit stock as the proxy) to the consumption
+        equation, held at zero after the origin. Hypothesis: debt-financed
+        spending is missing from consumption.
+      targets: [consumption_wealth, consumption_mpc, nested, "aux:gdp_qq"]
+    - rung: R3
+      change: >
+        Endogenous markup: add the lagged log gap between the IPCA level and a
+        cost index (minimum wage and IC-Br in BRL, geometric, weights equal to
+        their estimated pass-through shares from the same origin's R2 fit) to
+        the inflation equation. Keeps R2. Hypothesis: the markup adjusts to the
+        wage share (conflict inflation).
+      targets: [full_cost_passthrough_low, full_cost_passthrough_high, wage_cost_passthrough, core, value_added]
   forbidden:
-    - adding new variables not declared in this card
+    - adding variables not declared in this card
     - changing the estimation sample to improve scores
     - using the lockbox for any decision
+    - more than one new hypothesis per round
     - editing the card inside the loop
 
 pass_criteria:
-  blocking_high: [D1, D2, D3, D6, D7]
+  blocking_high: [D1, D2, D3, D6, D7, nested]
   core_target: ipca_12m
   core_horizons: [6, 12]
   core_rule: >
-    Theil U <= 1.05 vs random walk and MZ slope p >= 0.05 at h=6 and h=12,
-    and no significant loss to the Focus consensus (DM p >= 0.10 or
-    focus_ratio <= 1.05).
+    Theil U <= 1.05 and MZ slope p >= 0.05 at h=6 and h=12, no significant loss
+    to Focus, value added over Focus (2026-11-28 a or b).
   auxiliary_rule: >
-    GDP q/q h=1 and h=4: Theil U <= 1.05 and MZ p >= 0.05. Selic is an
-    exogenous scenario and is excluded from the school's gate.
-  medium_defects: >
-    D4 residual autocorrelation and medium D7 issues are limitations. A failed
-    refutation test is blocking.
+    GDP q/q h=1 and h=4: Theil U <= 1.05 and MZ p >= 0.05. The Selic is an
+    exogenous scenario and is excluded.
+  nested_rule: Clark-West p < 0.10 against pk_sfc_restricted at GDP h=1 or h=4.
+  identity_rule: The simulated expenditure identity closes within 0.1% (D2).
   terminal_states: [PASS, PASS_WITH_LIMITATIONS, REJECTED, UNESTIMABLE, UNRESOLVED]
 
 data_policy: >
-  Curated observations carry reference, release, and vintage dates. Validation
-  targets are purged at 2019-12-31. The lockbox 2020-01..2026-10 is sealed.
+  Pseudo-vintages from catalog release lags; no revision history; officially
+  adjusted series carry hindsight. Validation targets are purged at
+  2019-12-31. The lockbox has been read and is not a test of this card.
 
 provenance:
-  data_source: "BCB SGS, IBGE SIDRA"
+  data_source: "BCB SGS/Olinda, IBGE SIDRA"
   data_hash: "recorded in registry manifest"
   code_hash: "recorded in registry manifest"
   spec_hash: "sha256 of this file"

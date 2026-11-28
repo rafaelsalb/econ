@@ -1,25 +1,849 @@
 {
   "model_id": "fiscal_ftpl",
-  "card_hash": "c8b5dc7e5778b183f6a58a5572d33be2a7f3bf001342c4d5e5a4f0921babc404",
+  "card_version": "1.1.0",
+  "card_hash": "ad6ee45212e3e33fe2da8910aec010f465d8d2a76f296a189460d11d129f58a9",
   "validation_window": [
     "2010-01-01",
     "2019-12-31"
   ],
-  "max_rounds": 1,
+  "max_rounds": 3,
   "history": [
     {
       "round": 1,
       "variant": "R1",
-      "run_id": "dbdfdeea24133136",
-      "status": "REJECTED",
+      "run_id": "1b6424efc9185114",
+      "status": "REVISE",
       "reason": "high-severity defects remain",
-      "n_high": 3,
-      "n_medium": 7,
+      "n_high": 2,
+      "n_medium": 5,
       "defect_codes": [
         "D4",
         "D5",
         "D7"
-      ]
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.4673911367154684,
+          "mz_slope_p": 0.8975403955997588
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.3898425119112731,
+          "mz_slope_p": 0.10628492242772822
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9695740169271212,
+          "cw_stat": 1.5542501484586488,
+          "cw_p": 0.060062379833419624
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9277657779402112,
+          "cw_stat": 1.580576453405138,
+          "cw_p": 0.05698745660959286
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.8381459331013171,
+          "cw_stat": 1.6726679785312777,
+          "cw_p": 0.04719633818616531
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0092238771250401,
+          "cw_stat": -0.9116442279511163,
+          "cw_p": 0.8190219839650487
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 0.9887396735500131,
+          "cw_stat": 1.3913334105901116,
+          "cw_p": 0.08206217344164762
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 0.9751995616188812,
+          "cw_stat": 1.9669853281663545,
+          "cw_p": 0.024592451131903312
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9729362177110791,
+          "cw_stat": 1.7182073536813123,
+          "cw_p": 0.04287940035305522
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 0.9734331050450336,
+          "cw_stat": 1.3898236471535022,
+          "cw_p": 0.08229121775342185
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 0.9716404442349218,
+          "cw_stat": 1.4958325379585513,
+          "cw_p": 0.0673486499545901
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9651015559114959,
+          "cw_stat": 1.574257218353684,
+          "cw_p": 0.05771399799701206
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 0.9691503355286147,
+          "cw_stat": 2.162723348338886,
+          "cw_p": 0.015281232094447468
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 0.9681996877583765,
+          "cw_stat": 2.17169097128497,
+          "cw_p": 0.014939490002150122
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 0.9635336623854043,
+          "cw_stat": 1.6230464690124258,
+          "cw_p": 0.05228973578694477
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 0.9706801932329311,
+          "cw_stat": 1.5522719960519897,
+          "cw_p": 0.06029857779600613
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 0.9764187558417905,
+          "cw_stat": 1.667549668842374,
+          "cw_p": 0.04770257835721173
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9579990679078925,
+          "cw_stat": 1.4880944612936169,
+          "cw_p": 0.06836299197561643
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        }
+      ],
+      "advisory": []
+    },
+    {
+      "round": 2,
+      "variant": "R2",
+      "run_id": "a3458d697806c77a",
+      "status": "REVISE",
+      "reason": "high-severity defects remain",
+      "n_high": 2,
+      "n_medium": 5,
+      "defect_codes": [
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.4877451491558171,
+          "mz_slope_p": 0.9916159508597385
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.41941654057920463,
+          "mz_slope_p": 0.2378486809953427
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9929838060378855,
+          "cw_stat": 0.8229970423150167,
+          "cw_p": 0.20525483768652142
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9681682475262373,
+          "cw_stat": 1.4614326973415028,
+          "cw_p": 0.07194836648598103
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9017289213493769,
+          "cw_stat": 2.212625962367161,
+          "cw_p": 0.013461721791738565
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.011766496834063,
+          "cw_stat": -0.5592267642734295,
+          "cw_p": 0.7119965152863168
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0045818179076749,
+          "cw_stat": 0.2533677567224902,
+          "cw_p": 0.3999920206618689
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 0.9843131324615868,
+          "cw_stat": 1.4980303834276978,
+          "cw_p": 0.06706267831466306
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9844439088338174,
+          "cw_stat": 1.4420084243072828,
+          "cw_p": 0.0746499985405
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 0.986398581267899,
+          "cw_stat": 1.1650199552127134,
+          "cw_p": 0.12200545769942861
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 0.9854731265375581,
+          "cw_stat": 1.177967317189987,
+          "cw_p": 0.11940481798937191
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9763243208650575,
+          "cw_stat": 1.4955594248760362,
+          "cw_p": 0.06738425168228061
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 0.9792659148864067,
+          "cw_stat": 1.6607591586231243,
+          "cw_p": 0.04838091336008301
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 0.9725759731430127,
+          "cw_stat": 1.7068684945150252,
+          "cw_p": 0.043923248933074796
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 0.9718943458116039,
+          "cw_stat": 1.5054845952773186,
+          "cw_p": 0.06609976721146829
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 0.9780240088518495,
+          "cw_stat": 1.5150192068810253,
+          "cw_p": 0.06488377008479461
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 0.9897602069270319,
+          "cw_stat": 1.3144686718235032,
+          "cw_p": 0.09434426701572818
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9776591951628538,
+          "cw_stat": 1.7092836523827586,
+          "cw_p": 0.043699209980961565
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        }
+      ],
+      "advisory": []
+    },
+    {
+      "round": 3,
+      "variant": "R3",
+      "run_id": "56fc929a298a333d",
+      "status": "REJECTED",
+      "reason": "high-severity defects remain",
+      "n_high": 2,
+      "n_medium": 5,
+      "defect_codes": [
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.49072020712940173,
+          "mz_slope_p": 0.994301037468091
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.41957407829790444,
+          "mz_slope_p": 0.24409188017988306
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9958334128315067,
+          "cw_stat": 0.7090514809180698,
+          "cw_p": 0.2391462651947806
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9740737017774167,
+          "cw_stat": 1.3658986252085674,
+          "cw_p": 0.0859853921614604
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9020676211940679,
+          "cw_stat": 2.3744324117423017,
+          "cw_p": 0.008787976845071632
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.011766496834063,
+          "cw_stat": -0.5592267642734295,
+          "cw_p": 0.7119965152863168
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0060295568768929,
+          "cw_stat": 0.1568721315783347,
+          "cw_p": 0.4376728118356593
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 0.9861430216871963,
+          "cw_stat": 1.385887561013507,
+          "cw_p": 0.08289061982972806
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9863606839097872,
+          "cw_stat": 1.3358827300640865,
+          "cw_p": 0.09079380327223918
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 0.9878968207211843,
+          "cw_stat": 1.13924804536542,
+          "cw_p": 0.12729985571262598
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 0.9883055102300389,
+          "cw_stat": 1.0855316478756964,
+          "cw_p": 0.1388431272946134
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9818890378574165,
+          "cw_stat": 1.3885346821739721,
+          "cw_p": 0.08248714570335242
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 0.9824751832991924,
+          "cw_stat": 1.562101060236524,
+          "cw_p": 0.05913209158652045
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 0.9757590452081558,
+          "cw_stat": 1.5535819725914142,
+          "cw_p": 0.0601420810894159
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 0.975115998839583,
+          "cw_stat": 1.461901513354382,
+          "cw_p": 0.07188410011396915
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 0.977431710551892,
+          "cw_stat": 1.5210632256230079,
+          "cw_p": 0.06412198588784739
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 0.9831315789157071,
+          "cw_stat": 1.4910489412008692,
+          "cw_p": 0.0679743230487284
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9717564136904694,
+          "cw_stat": 1.7390060575258015,
+          "cw_p": 0.041016848711594014
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "fiscal_ftpl",
+          "restricted_id": "fiscal_ftpl_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        }
+      ],
+      "advisory": []
     }
   ],
   "terminal": {
@@ -29,51 +853,42 @@
       {
         "code": "D7",
         "severity": "high",
-        "message": "Debt lowers inflation; the fiscal-inflation channel has the wrong sign.",
+        "message": "Monetary policy was active (long-run response above one); the FTPL regime does not hold.",
         "evidence": {
-          "test": "ftpl_debt_inflation",
-          "block": "inflation",
-          "key": "debt_gdp_1",
+          "test": "leeper_monetary_passive",
+          "op": "ratio_lt",
           "stat": "coef",
-          "value": -0.010609503068630698,
-          "threshold": 0.0
+          "value": 3.669515845909579,
+          "terms": [
+            "rule.pi_gap"
+          ],
+          "threshold": 1.0,
+          "source": "Leeper (1991); Davig & Leeper (2006)"
         },
         "owner": "modeler"
       },
       {
-        "code": "D5",
+        "code": "D7",
         "severity": "high",
-        "message": "ipca_12m h=6 does not improve on the Focus consensus (RMSE ratio 1.543, DM p=0.000)",
+        "message": "Deficit news does not raise inflation through the exchange rate (indirect effect not positive and significant).",
         "evidence": {
-          "target": "ipca_12m",
-          "horizon": 6,
-          "rule": "core",
-          "focus_ratio": 1.5431430543007152,
-          "dm_focus_p": 0.0004931555784197794
-        },
-        "owner": "modeler"
-      },
-      {
-        "code": "D5",
-        "severity": "high",
-        "message": "No value added over the Focus consensus at a core horizon or validation episode",
-        "evidence": {
-          "target": "ipca_12m",
-          "horizon": 12,
-          "rule": "core",
-          "focus_ratios": {
-            "ipca_12m h=6 validation": 1.5431,
-            "ipca_12m h=6 recession_2015_16": 1.5552,
-            "ipca_12m h=12 validation": 1.4625,
-            "ipca_12m h=12 recession_2015_16": 1.721
-          }
+          "test": "blanchard_channel",
+          "op": "product_gt",
+          "stat": "tstat",
+          "value": -0.18075391889085368,
+          "terms": [
+            "fx.fn_1",
+            "inflation.dfx6_1"
+          ],
+          "threshold": 1.65,
+          "source": "Blanchard (2005); Favero & Giavazzi (2004)"
         },
         "owner": "modeler"
       }
     ],
     "next": null,
-    "round": 1,
-    "variant": "R1",
-    "run_id": "dbdfdeea24133136"
+    "round": 3,
+    "variant": "R3",
+    "run_id": "56fc929a298a333d"
   }
 }

@@ -1,0 +1,253 @@
+# Monetarist Phase 2 card, derived from specs/monetarist.yaml v1.1.0 and frozen on 2026-11-28.
+school: monetarist
+model_id: monetarist_hbvar
+version: 2.0.0
+status: frozen
+frozen_at: '2026-11-28'
+primary_target: ipca_12m
+validation_end: '2019-12-31'
+description: 'Monetarist Phase 2 (specs/monetarist.plan.md): the v1.1 R3 system (12-month money and credit
+  growth, the P-star gap when money demand cointegrates) with sum-of-coefficients dummy observations (Doan,
+  Litterman & Sims, 1984; tightness mu = 10 lambda, Banbura, Giannone & Reichlin, 2010) to discipline
+  long-run behaviour, and predictive densities from posterior coefficient and shock draws. Runs beside
+  monetarist v1.1 and does not replace it.'
+changelog:
+- version: 2.0.0
+  note: 'New card, frozen on 2026-11-28 before its first estimate and after the monetarist v1.1 loop had
+    run (UNESTIMABLE; credit significant at R3). Divisia money is not implemented: it needs the yields
+    of each M2 component, which are not in the catalog.'
+equations:
+  money_demand: 'Long run: m_t - p_t = c + by*y_t + bo*oc_t + tau*t + u_t, estimated by dynamic OLS (two
+    leads and lags of the differenced regressors, HAC) on the visible sample, where m is log M2, p log
+    IPCA level, y log IBC-Br, oc the opportunity cost in % per year, and t a linear trend for financial
+    deepening (Ball, 2001). Admissible only if the Johansen trace test (linear trend, two lagged differences)
+    rejects no cointegration among (m - p, y, oc) at 5%; the elasticity without the trend is reported.
+
+    '
+  opportunity_cost: 'oc_t = Selic_t - own_t, both % per year, own_t the savings-deposit yield for deposits
+    made on the first of the month (SGS 25 before 2012-05-04, SGS 195 after), annualised by compounding.
+
+    '
+  pstar_gap: 'gap_t = (m_t - p_t) - [c + by*y*_t + bo*oc_t + tau*t], with potential output y*_t the Hamilton
+    (2018) filter trend of log IBC-Br. gap = p* - p: positive when prices are below their money-implied
+    level. If cointegration is rejected at an origin the gap is zero at that origin.
+
+    '
+  bvar: Minnesota BVAR(2) in [pi_sa, dm12, gap (if cointegrated), credit12, ibc_g, selic, fx_g]; prior
+    mean 1 on levels and 0 on growth rates; lambda by marginal likelihood over the grid; sum-of-coefficients
+    dummies (one row per variable, its initial mean on every own lag, divided by mu = 10 lambda).
+  inflation: 'The forecast is the BVAR''s pi_sa path plus the STL seasonal factor (mean of the last three
+    estimated factors for that month).
+
+    '
+  densities: '300 predictive paths per origin: coefficients drawn from their Normal posterior, shocks
+    from N(0, Sigma), seed 7; IPCA paths reseasonalised and compounded; quantiles q05..q95 stored with
+    each forecast.'
+observables:
+  pi:
+    series: ipca_m
+    freq: M
+    transform: STL adjustment at each origin; reseasonalised forecasts
+    adjustment: STL at each origin (period 12); forecasts unadjusted like the target
+  activity:
+    series: ibc_br
+    freq: M
+    transform: log, growth; Hamilton trend for potential
+    adjustment: official
+  policy_rate:
+    series: selic_target
+    freq: D
+    transform: month-end, % per year
+    adjustment: not applicable
+  expectations:
+    series: focus_ipca_12m
+    freq: D
+    transform: none
+    role: reference only
+    adjustment: not applicable
+  m2:
+    series: m2
+    freq: M
+    transform: log level (money demand); 100*dlog STL-adjusted (BVAR)
+    adjustment: STL at each origin for growth; levels enter a cointegrating relation with a trend
+  own_rate:
+    series:
+    - savings_yield_old
+    - savings_yield_new
+    freq: D
+    transform: first-of-month yield, annualised
+    adjustment: not applicable
+  credit:
+    series: credit_total
+    freq: M
+    transform: 12-month growth (R3 only)
+    adjustment: 12-month growth removes the seasonal pattern
+  fx:
+    series: fx_usdbrl
+    freq: M
+    transform: 100*dlog
+    adjustment: none
+  gdp:
+    series: gdp_qq
+    freq: Q
+    transform: none
+    role: satellite
+    shared_with: ibc_bridge
+    adjustment: official
+identification: 'The long-run relation is identified only if cointegration holds; the trend absorbs financial
+  deepening. The BVAR is reduced form; the P-star test is the posterior t statistic of the gap''s lag
+  in the inflation equation (posterior mean over posterior standard deviation, with the equation''s residual
+  variance fixed at its AR(1) estimate).
+
+  '
+calibration:
+  bvar_lags: 2
+  lambda_grid:
+  - 0.05
+  - 0.1
+  - 0.2
+  - 0.3
+  - 0.5
+  - 1.0
+  dols_leads_lags: 2
+  johansen: det_order=1 (linear trend), k_ar_diff=2, 5% trace critical value
+  sum_coef_mu_over_lambda: 10
+  predictive_draws: 300
+estimation:
+  method: DOLS with HAC (money demand); Minnesota BVAR posterior mean
+  frequency: monthly
+  start: 2004-01
+  sample: expanding window
+  software: statsmodels 0.15, numpy
+forecast_recipe: 'At each origin the Johansen test, money demand, Hamilton trend, STL adjustment and BVAR
+  are re-estimated on visible data. The BVAR is iterated from its last complete month to M+14; the inflation
+  path is reseasonalised; the Selic path is the BVAR''s; GDP uses the shared bridge on the BVAR''s IBC-Br
+  growth path.
+
+  '
+refutation_conditions:
+- No cointegration between real money, activity and the opportunity cost means there is no stable money
+  demand to build P-star from; the P-star block is unestimable.
+- An implausible long-run income elasticity, or a non-negative opportunity-cost semi-elasticity, refutes
+  the money-demand relation.
+- A P-star gap that does not raise subsequent inflation (positive and significant) refutes the monetarist
+  inflation channel.
+- No forecasting gain from money over the same VAR without it refutes the school's forecasting claim.
+refutation_tests:
+- id: money_cointegration
+  block: money_demand
+  key: trace_margin
+  stat: coef
+  op: gt
+  threshold: 0.0
+  code: D1
+  severity: high
+  terminal: UNESTIMABLE
+  source: Johansen (1991); Engle & Granger (1987)
+  message: The Johansen trace test does not find cointegration; there is no stable long-run money demand
+    and the P-star block is unestimable.
+- id: money_income_elasticity
+  block: money_demand
+  key: y
+  stat: coef
+  op: between
+  lower: 0.2
+  upper: 1.5
+  code: D1
+  severity: high
+  source: Lucas (1988); Ball (2001)
+  message: The long-run income elasticity of money demand is implausible.
+- id: money_opportunity_cost
+  block: money_demand
+  key: oc
+  stat: coef
+  op: lt
+  threshold: 0.0
+  code: D1
+  severity: high
+  source: Lucas (1988); Ball (2001)
+  message: Money demand does not fall with its opportunity cost.
+- id: pstar_gap
+  block: bvar_pi
+  key: gap_1
+  stat: tstat
+  op: gt
+  threshold: 1.65
+  code: D7
+  severity: high
+  source: Hallman, Porter & Small (1991); Gerlach & Svensson (2003)
+  message: Prices below their money-implied level do not raise subsequent inflation significantly; the
+    P-star channel is refuted.
+nested_test:
+  restricted_model: monetarist_hbvar_restricted
+  description: The same BVAR and prior without money, the gap and credit.
+  cells:
+  - - ipca_12m
+    - 12
+  alpha: 0.1
+  blocking: true
+discriminating_predictions:
+- Excess real money relative to its long-run demand at potential output precedes higher inflation.
+- Money's information is strongest at long horizons (12 months and beyond).
+- A rise in the opportunity cost lowers real money demand.
+known_limitations:
+- M2 own rate proxied by the savings yield; time deposits pay close to the Selic, so the true opportunity
+  cost is smaller.
+- Potential output from a one-sided filter.
+- BVAR posterior uses a fixed residual variance (not a full Normal-Wishart).
+- Credit is a credit-view variable, tested only in R3.
+- The card was designed after the v1.0 validation result and the lockbox were known.
+- Posterior draws treat coefficients as independent and Sigma as known.
+- Divisia money not implemented (component yields unavailable).
+revision_policy:
+  max_rounds: 1
+  frozen_before_estimation: true
+  lockbox_visible: false
+  ladder:
+  - rung: R1
+    change: Baseline specification described above.
+    targets: []
+  forbidden:
+  - adding variables not declared in this card
+  - changing the estimation sample to improve scores
+  - using the lockbox for any decision
+  - more than one new hypothesis per round
+  - editing the card inside the loop
+pass_criteria:
+  blocking_high:
+  - D1
+  - D2
+  - D3
+  - D6
+  - D7
+  - nested
+  core_target: ipca_12m
+  core_horizons:
+  - 6
+  - 12
+  core_rule: 'Theil U <= 1.05 and MZ slope p >= 0.05 at h=6 and h=12, no significant loss to Focus, value
+    added over Focus (2026-11-28 a or b), and the nested test.
+
+    '
+  auxiliary_rule: 'Selic h=12: Theil U <= 1.05 and MZ p >= 0.05; otherwise PASS_WITH_LIMITATIONS after
+    the ladder. GDP is a satellite.
+
+    '
+  nested_rule: Clark-West p < 0.10 against monetarist_hbvar_restricted at IPCA 12m h=12.
+  terminal_states:
+  - PASS
+  - PASS_WITH_LIMITATIONS
+  - REJECTED
+  - UNESTIMABLE
+  - UNRESOLVED
+  density_report: CRPS, coverage and PIT of the stored quantiles are reported (eval/density_scoreboard.csv);
+    not a gate.
+data_policy: 'Pseudo-vintages from catalog release lags; no revision history. Validation targets are purged
+  at 2019-12-31. The lockbox has been read; a lockbox score is a diagnostic, never a verdict.
+
+  '
+provenance:
+  data_source: BCB SGS/Olinda, IBGE SIDRA
+  data_hash: recorded in registry manifest
+  code_hash: recorded in registry manifest
+  spec_hash: sha256 of this file

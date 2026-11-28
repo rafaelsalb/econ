@@ -1,0 +1,107 @@
+{
+  "model_id": "new_keynesian",
+  "card_hash": "bdaebdd440873f3ad16471fe24f48702db886d74b7e5eebb5db699c41729c581",
+  "validation_window": [
+    "2010-01-01",
+    "2019-12-31"
+  ],
+  "max_rounds": 3,
+  "history": [
+    {
+      "round": 1,
+      "variant": "R1",
+      "run_id": "7fe5d2e5fe50c443",
+      "status": "REVISE",
+      "reason": "high-severity defects remain",
+      "n_high": 4,
+      "n_medium": 3,
+      "defect_codes": [
+        "D1",
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.5153423746243666,
+          "mz_slope_p": 0.8620195632280522
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.46212796868753386,
+          "mz_slope_p": 0.5052973034307007
+        }
+      ],
+      "advisory": []
+    }
+  ],
+  "terminal": {
+    "status": "REJECTED",
+    "reason": "high-severity defects remain; no admissible revision targets the blocking defect",
+    "blocking": [
+      {
+        "code": "D1",
+        "severity": "high",
+        "message": "Output-gap coefficient in the NKPC is statistically insignificant; the card's core transmission refutation condition is triggered.",
+        "evidence": {
+          "test": "nkpc_gap_significance",
+          "block": "nkpc",
+          "key": "gap_1",
+          "stat": "tstat",
+          "value": 1.159273415380795,
+          "threshold": 1.65
+        },
+        "owner": "modeler"
+      },
+      {
+        "code": "D7",
+        "severity": "high",
+        "message": "FX pass-through coefficient is non-positive; the external channel violates the declared sign restriction.",
+        "evidence": {
+          "test": "fx_pass_through_sign",
+          "block": "nkpc",
+          "key": "dfx_1",
+          "stat": "coef",
+          "value": -0.0005977350954549478,
+          "threshold": 0.0
+        },
+        "owner": "modeler"
+      },
+      {
+        "code": "D5",
+        "severity": "high",
+        "message": "ipca_12m h=6 does not improve on the Focus consensus (RMSE ratio 1.113, DM p=0.030)",
+        "evidence": {
+          "target": "ipca_12m",
+          "horizon": 6,
+          "rule": "core",
+          "focus_ratio": 1.1132121077653914,
+          "dm_focus_p": 0.0301965511115998
+        },
+        "owner": "modeler"
+      },
+      {
+        "code": "D5",
+        "severity": "high",
+        "message": "No value added over the Focus consensus at a core horizon or validation episode",
+        "evidence": {
+          "target": "ipca_12m",
+          "horizon": 12,
+          "rule": "core",
+          "focus_ratios": {
+            "ipca_12m h=6 validation": 1.1132,
+            "ipca_12m h=6 recession_2015_16": 0.9835,
+            "ipca_12m h=12 validation": 0.9919,
+            "ipca_12m h=12 recession_2015_16": 1.0365
+          }
+        },
+        "owner": "modeler"
+      }
+    ],
+    "next": null,
+    "round": 1,
+    "variant": "R1",
+    "run_id": "7fe5d2e5fe50c443"
+  }
+}

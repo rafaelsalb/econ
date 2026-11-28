@@ -1,25 +1,849 @@
 {
   "model_id": "pk_sfc",
-  "card_hash": "6ffab4a660e36004538e7ff829bff3d9edc6b60578a703a7aa7796db08e1de0c",
+  "card_version": "1.1.0",
+  "card_hash": "12dc8a77dbf60ed419ed063b2f18f29dae733d754c9d48af415ecc0f50a00d81",
   "validation_window": [
     "2010-01-01",
     "2019-12-31"
   ],
-  "max_rounds": 1,
+  "max_rounds": 3,
   "history": [
     {
       "round": 1,
       "variant": "R1",
-      "run_id": "b31648f785642881",
-      "status": "REJECTED",
+      "run_id": "9b36297243faed63",
+      "status": "REVISE",
       "reason": "high-severity defects remain",
-      "n_high": 6,
-      "n_medium": 10,
+      "n_high": 5,
+      "n_medium": 4,
       "defect_codes": [
         "D4",
         "D5",
         "D7"
-      ]
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.6291345536537343,
+          "mz_slope_p": 0.8482498064706003
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.5955844033700556,
+          "mz_slope_p": 0.043587895605051934
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 0.9344479102388037,
+          "cw_stat": 3.1733186755166805,
+          "cw_p": 0.0007535350304271085
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 0.9213342700783194,
+          "cw_stat": 2.877640509738468,
+          "cw_p": 0.002003307174758904
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 0.9141674795173714,
+          "cw_stat": 2.8219952915278625,
+          "cw_p": 0.002386293898148403
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 0.9099481687999947,
+          "cw_stat": 2.8235591608969046,
+          "cw_p": 0.0023746829908990585
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 0.9030504177970776,
+          "cw_stat": 2.9761587646352017,
+          "cw_p": 0.0014594185564517836
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        }
+      ],
+      "advisory": []
+    },
+    {
+      "round": 2,
+      "variant": "R2",
+      "run_id": "9899fbd1f52c38a1",
+      "status": "REVISE",
+      "reason": "high-severity defects remain",
+      "n_high": 5,
+      "n_medium": 4,
+      "defect_codes": [
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.6291345536537343,
+          "mz_slope_p": 0.8482498064706003
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.5955844033700556,
+          "mz_slope_p": 0.043587895605051934
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 0.9540601907313444,
+          "cw_stat": 3.002289264822647,
+          "cw_p": 0.001339787125362374
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 0.9532201600036337,
+          "cw_stat": 2.356923685519822,
+          "cw_p": 0.009213516669491417
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 0.95312117753094,
+          "cw_stat": 2.2544959462271423,
+          "cw_p": 0.012082492703401206
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 0.9498851224097313,
+          "cw_stat": 2.514435475470169,
+          "cw_p": 0.005961155843846204
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 0.9464248885727812,
+          "cw_stat": 2.787873641819322,
+          "cw_p": 0.002652761657104371
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        }
+      ],
+      "advisory": []
+    },
+    {
+      "round": 3,
+      "variant": "R3",
+      "run_id": "e5c01b384448286c",
+      "status": "REJECTED",
+      "reason": "high-severity defects remain",
+      "n_high": 5,
+      "n_medium": 5,
+      "defect_codes": [
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.6566187131473665,
+          "mz_slope_p": 0.6646803038202105
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.6305044154913593,
+          "mz_slope_p": 0.009770270983420277
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 0.9543079875526035,
+          "cw_stat": 3.0064663090026804,
+          "cw_p": 0.0013215167027801845
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 0.9541092187575883,
+          "cw_stat": 2.3580926312153627,
+          "cw_p": 0.009184554314744563
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 0.9545367158524641,
+          "cw_stat": 2.237557122910471,
+          "cw_p": 0.012624975149118148
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 0.9516157889004504,
+          "cw_stat": 2.4761580912004852,
+          "cw_p": 0.006640237909764468
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 0.9477423737879973,
+          "cw_stat": 2.7437292073013686,
+          "cw_p": 0.003037281219295313
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "pk_sfc",
+          "restricted_id": "pk_sfc_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        }
+      ],
+      "advisory": []
     }
   ],
   "terminal": {
@@ -29,66 +853,70 @@
       {
         "code": "D7",
         "severity": "high",
-        "message": "Consumption responds positively to the real rate; the interest-rate channel is refuted.",
+        "message": "Consumption does not rise with wealth relative to income.",
         "evidence": {
-          "test": "consumption_rate",
-          "block": "consumption",
-          "key": "real_rate_1",
+          "test": "consumption_wealth",
+          "op": "gt",
           "stat": "coef",
-          "value": 655.1163708585125,
-          "threshold": 0.0
+          "value": -1.1092022623722098,
+          "block": "consumption",
+          "key": "wy_1",
+          "threshold": 0.0,
+          "source": "Godley & Lavoie (2007), ch. 4, model PC"
         },
         "owner": "modeler"
       },
       {
         "code": "D7",
         "severity": "high",
-        "message": "Deflator inflation persistence is non-positive.",
+        "message": "Wage costs do not raise prices.",
         "evidence": {
-          "test": "deflator_persistence",
-          "block": "deflator",
-          "key": "pi_deflator_1",
+          "test": "wage_cost_passthrough",
+          "op": "gt",
           "stat": "coef",
-          "value": -0.6117846376273235,
-          "threshold": 0.0
+          "value": -0.02377736679822102,
+          "block": "inflation",
+          "key": "wage_1",
+          "threshold": 0.0,
+          "source": "Rowthorn (1977); Lavoie (2014), ch. 8"
         },
         "owner": "modeler"
       },
       {
-        "code": "D5",
+        "code": "D7",
         "severity": "high",
-        "message": "ipca_12m h=6 does not improve on the Focus consensus (RMSE ratio 1.434, DM p=0.000)",
+        "message": "Long-run cost pass-through is below 0.5; prices are not cost-determined with a stable markup.",
         "evidence": {
-          "target": "ipca_12m",
-          "horizon": 6,
-          "rule": "core",
-          "focus_ratio": 1.4341027754188367,
-          "dm_focus_p": 0.0002133016305381208
+          "test": "full_cost_passthrough_low",
+          "op": "ratio_gt",
+          "stat": "coef",
+          "value": -0.0008676448247643557,
+          "terms": [
+            "inflation.wage_1",
+            "inflation.dcom_1",
+            "inflation.dcom_2",
+            "inflation.dcom_3",
+            "inflation.dcom_4",
+            "inflation.dcom_5",
+            "inflation.dcom_6",
+            "inflation.dfx_1",
+            "inflation.dfx_2",
+            "inflation.dfx_3"
+          ],
+          "threshold": 0.5,
+          "source": "Rowthorn (1977); Lavoie (2014), ch. 8"
         },
         "owner": "modeler"
       },
       {
         "code": "D5",
         "severity": "high",
-        "message": "ipca_12m h=12 fails Mincer-Zarnowitz calibration (p=0.0340)",
+        "message": "ipca_12m h=12 fails Mincer-Zarnowitz calibration (p=0.0098)",
         "evidence": {
           "target": "ipca_12m",
           "horizon": 12,
           "rule": "core",
-          "mz_p": 0.034043620351218544
-        },
-        "owner": "modeler"
-      },
-      {
-        "code": "D5",
-        "severity": "high",
-        "message": "ipca_12m h=12 does not improve on the Focus consensus (RMSE ratio 1.319, DM p=0.029)",
-        "evidence": {
-          "target": "ipca_12m",
-          "horizon": 12,
-          "rule": "core",
-          "focus_ratio": 1.3192207699229879,
-          "dm_focus_p": 0.02884132423228758
+          "mz_p": 0.009770270983420277
         },
         "owner": "modeler"
       },
@@ -100,19 +928,34 @@
           "target": "ipca_12m",
           "horizon": 12,
           "rule": "core",
+          "test": "value_added",
           "focus_ratios": {
-            "ipca_12m h=6 validation": 1.4341,
-            "ipca_12m h=6 recession_2015_16": 1.2795,
-            "ipca_12m h=12 validation": 1.3192,
-            "ipca_12m h=12 recession_2015_16": 1.2021
+            "ipca_12m h=6 validation": 1.4184,
+            "ipca_12m h=6 recession_2015_16": 1.4189,
+            "ipca_12m h=12 validation": 1.3533,
+            "ipca_12m h=12 recession_2015_16": 1.2474
+          },
+          "encompassing": {
+            "ipca_12m h=6": {
+              "enc_focus_p": 0.2754,
+              "combo_focus_ratio": 1.1409,
+              "combo_n": 96,
+              "passes": false
+            },
+            "ipca_12m h=12": {
+              "enc_focus_p": 0.4986,
+              "combo_focus_ratio": 1.2092,
+              "combo_n": 84,
+              "passes": false
+            }
           }
         },
         "owner": "modeler"
       }
     ],
     "next": null,
-    "round": 1,
-    "variant": "R1",
-    "run_id": "b31648f785642881"
+    "round": 3,
+    "variant": "R3",
+    "run_id": "e5c01b384448286c"
   }
 }

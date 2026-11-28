@@ -367,14 +367,18 @@ econ sandbox run --role critic_fidelity --run-id review \
 
 | Command | Purpose |
 |---|---|
-| `econ ingest` | Fetch all catalog series and write curated parquet + manifest |
+| `econ ingest` | Fetch all catalog series and write curated parquet + manifest; `--add-missing` adds new catalog series, `--append-new` adds new periods, both without rewriting history |
 | `econ backtest` | Run models over monthly origins, purge targets after the window |
 | `econ score` | Evaluate the latest run per model; scoreboard, Focus ratio, episodes |
-| `econ loop` | Run the deterministic critic loop; `--agents` adds advisory LLM critics |
+| `econ loop` | Run the card's pre-registered ladder loop (any school); `--agents` adds advisory LLM critics |
+| `econ forward file/verify/score/status` | The forward ledger: hash-chained forecasts filed at each month-end before outcomes exist |
+| `econ density` | Real-time density forecasts and CRPS, log score, coverage, PIT for the validation runs |
+| `econ scenario` | Conditional Selic scenarios: policy responses and 2015-16 conditional scores |
+| `econ phase2` | Pre-registered FTPL regime-switching and decomposition analyses and PK sectoral balances |
 | `econ report` | Build the monthly report and fan chart |
 | `econ check` | Run the Phase 0 / Phase 1 gates, including the purge check |
 | `econ spec` | Validate and hash a model card |
-| `econ audit --origin` | Print diagnostics for the NK model at an origin |
+| `econ audit --model --origin` | Print a school model's diagnostics at an origin |
 | `econ panel --origin` | Inspect an as-of data slice |
 | `econ ensemble` | Equal/performance ensembles, weights, disagreement, fan chart |
 | `econ lockbox open/status` | One-time lockbox evaluation; refuses a second open |

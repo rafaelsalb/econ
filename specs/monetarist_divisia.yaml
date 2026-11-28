@@ -1,0 +1,185 @@
+# Monetarist Phase 2 card (Divisia money), frozen on 2026-11-28.
+school: monetarist
+model_id: monetarist_divisia
+version: 2.0.0
+status: frozen
+frozen_at: '2026-11-28'
+primary_target: ipca_12m
+validation_end: '2019-12-31'
+description: 'Monetarist Phase 2, Divisia money (Barnett, 1980): a Törnqvist index of M2 that weights
+  each component by its user cost, so interest-bearing deposits count less as money than currency. The
+  v1.1 R2 BVAR with 12-month Divisia growth in place of 12-month simple-sum M2 growth; no P-star block.
+  Runs beside monetarist v1.1.'
+changelog:
+- version: 2.0.0
+  note: New card, frozen on 2026-11-28 before its first estimate (docs/PREREGISTRATION.md, 2026-11-28
+    d), after the monetarist v1.1 and hbvar loops had run.
+equations:
+  divisia: 'Components: M1 (own rate 0), savings deposits (M2 - M1 - private securities; savings yield),
+    private securities (SGS 27809; CDB rate SGS 28663, then Selic times its last 12-month CDB/Selic ratio).
+    Benchmark R = max(Selic, own rates) + 1 point. User cost u_i = (R - r_i)/(1 + R); growth = sum_i 0.5*(s_i,t
+    + s_i,t-1)*100*dlog m_i,t.'
+  bvar: 'Minnesota BVAR(2) in [pi_sa, div12, ibc_g, selic, fx_g]: pi_sa is STL-adjusted monthly IPCA,
+    div12 is 12-month Divisia growth, ibc_g monthly IBC-Br growth, fx_g monthly USD/BRL growth. Prior
+    mean 1 on the own first lag of levels (gap, selic) and 0 for growth rates; overall tightness chosen
+    at each origin by the marginal likelihood over {0.05, 0.1, 0.2, 0.3, 0.5, 1.0} (Giannone, Lenza &
+    Primiceri, 2015); tightened by halves if unstable.
+
+    '
+  inflation: 'The forecast is the BVAR''s pi_sa path plus the STL seasonal factor (mean of the last three
+    estimated factors for that month).
+
+    '
+observables:
+  pi:
+    series: ipca_m
+    freq: M
+    transform: STL adjustment at each origin; reseasonalised forecasts
+    adjustment: STL at each origin (period 12); forecasts unadjusted like the target
+  activity:
+    series: ibc_br
+    freq: M
+    transform: log, growth; Hamilton trend for potential
+    adjustment: official
+  policy_rate:
+    series: selic_target
+    freq: D
+    transform: month-end, % per year
+    adjustment: not applicable
+  expectations:
+    series: focus_ipca_12m
+    freq: D
+    transform: none
+    role: reference only
+    adjustment: not applicable
+  money_components:
+    series:
+    - m1
+    - m2
+    - private_securities
+    freq: M
+    transform: Divisia aggregation
+    adjustment: 12-month growth removes the seasonal pattern
+  own_rates:
+    series:
+    - savings_yield_old
+    - savings_yield_new
+    - cdb_rate
+    freq: M
+    transform: annualised
+    adjustment: not applicable
+  fx:
+    series: fx_usdbrl
+    freq: M
+    transform: 100*dlog
+    adjustment: none
+  gdp:
+    series: gdp_qq
+    freq: Q
+    transform: none
+    role: satellite
+    shared_with: ibc_bridge
+    adjustment: official
+identification: Reduced-form BVAR; the test is the posterior t of Divisia growth's first lag in the inflation
+  equation.
+calibration:
+  bvar_lags: 2
+  lambda_grid:
+  - 0.05
+  - 0.1
+  - 0.2
+  - 0.3
+  - 0.5
+  - 1.0
+  benchmark_premium_points: 1.0
+estimation:
+  method: DOLS with HAC (money demand); Minnesota BVAR posterior mean
+  frequency: monthly
+  start: 2004-01
+  sample: expanding window
+  software: statsmodels 0.15, numpy
+forecast_recipe: 'At each origin the Johansen test, money demand, Hamilton trend, STL adjustment and BVAR
+  are re-estimated on visible data. The BVAR is iterated from its last complete month to M+14; the inflation
+  path is reseasonalised; the Selic path is the BVAR''s; GDP uses the shared bridge on the BVAR''s IBC-Br
+  growth path.
+
+  '
+refutation_conditions:
+- Divisia money growth that does not raise subsequent inflation refutes the monetarist channel even with
+  the correct aggregate.
+- No forecasting gain from Divisia money over the money-free VAR refutes the school's forecasting claim.
+refutation_tests:
+- id: divisia_inflation
+  block: bvar_pi
+  key: div12_1
+  stat: tstat
+  op: gt
+  threshold: 1.65
+  code: D7
+  severity: high
+  source: Barnett (1980); Belongia & Ireland (2014)
+  message: Divisia money growth does not raise subsequent inflation significantly.
+nested_test:
+  restricted_model: monetarist_divisia_restricted
+  description: The same BVAR without Divisia money.
+  cells:
+  - - ipca_12m
+    - 12
+  alpha: 0.1
+  blocking: true
+discriminating_predictions:
+- A properly weighted money aggregate carries information about inflation that simple-sum M2 hides.
+known_limitations:
+- Three components only; the CDB rate stands in for every private security's own rate and ends in 2024.
+- The CDB series looks like an average over outstanding contracts, not a new-issue yield.
+- The card was designed after the monetarist v1.1 results were known.
+revision_policy:
+  max_rounds: 1
+  frozen_before_estimation: true
+  lockbox_visible: false
+  ladder:
+  - rung: R1
+    change: Baseline specification described above.
+    targets: []
+  forbidden:
+  - adding variables not declared in this card
+  - changing the estimation sample to improve scores
+  - using the lockbox for any decision
+  - more than one new hypothesis per round
+  - editing the card inside the loop
+pass_criteria:
+  blocking_high:
+  - D1
+  - D2
+  - D3
+  - D6
+  - D7
+  - nested
+  core_target: ipca_12m
+  core_horizons:
+  - 6
+  - 12
+  core_rule: 'Theil U <= 1.05 and MZ slope p >= 0.05 at h=6 and h=12, no significant loss to Focus, value
+    added over Focus (2026-11-28 a or b), and the nested test.
+
+    '
+  auxiliary_rule: 'Selic h=12: Theil U <= 1.05 and MZ p >= 0.05; otherwise PASS_WITH_LIMITATIONS after
+    the ladder. GDP is a satellite.
+
+    '
+  nested_rule: Clark-West p < 0.10 against monetarist_divisia_restricted at IPCA 12m h=12.
+  terminal_states:
+  - PASS
+  - PASS_WITH_LIMITATIONS
+  - REJECTED
+  - UNESTIMABLE
+  - UNRESOLVED
+data_policy: 'Pseudo-vintages from catalog release lags; no revision history. Validation targets are purged
+  at 2019-12-31. The lockbox has been read; a lockbox score is a diagnostic, never a verdict.
+
+  '
+provenance:
+  data_source: BCB SGS/Olinda, IBGE SIDRA
+  data_hash: recorded in registry manifest
+  code_hash: recorded in registry manifest
+  spec_hash: sha256 of this file

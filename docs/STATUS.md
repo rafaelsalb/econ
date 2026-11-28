@@ -1,5 +1,75 @@
 # Implementation status
 
+## Improvement plan, 2026-11-28 (b): cards v1.1
+
+The plans in `specs/IMPROVEMENT_PLAN.md` were applied in their suggested
+order (status per item in that file). Gate rules were pre-registered first
+(`docs/PREREGISTRATION.md`), then each card was frozen and run once through
+the ladder loop on the 2010-2019 validation window. **No school passes.**
+Two results are new: every school except the New Keynesian carries forecasting
+information beyond its own restricted model, and the FTPL and the state-space
+New Keynesian forecast 12-month inflation better than Focus at h=12.
+
+| Card | Terminal | Rungs | Blocking defects at the terminal rung | Nested test (Clark-West p) | IPCA 12m h=12, RMSE / Focus |
+|---|---|---|---|---|---|
+| `new_keynesian` 1.1.0 | REJECTED, R3 (`8ea400785c0f65b4`) | R1, R3 | FX pass-through negative; IS real-rate sign; no value added; gap adds nothing | 0.53 | 0.97 |
+| `monetarist` 1.1.0 | UNESTIMABLE, R3 (`7707b76de6ba3b6b`) | R1, R2, R3 | no cointegration (pre-registered UNESTIMABLE); income elasticity 2.05; no P-star gap; no value added | 0.004 (credit, R3); money alone fails (R1 0.05, R2 0.71) | 1.10 |
+| `fiscal_ftpl` 1.1.0 | REJECTED, R3 (`56fc929a298a333d`) | R1, R2, R3 | monetary policy active (long-run response 3.7); deficit news does not pass through FX | 0.009 | **0.90** |
+| `pk_sfc` 1.1.0 | REJECTED, R3 (`e5c01b384448286c`) | R1, R2, R3 | wealth effect negative; wage and full cost pass-through fail; MZ at h=12; no value added | GDP h=1 0.009, h=4 0.003 | 1.35 |
+| `new_keynesian_ss` 2.0.0 | REJECTED, R1 (`e4dba252ad684a3e`) | R1 | FX pass-through; gap adds nothing over the restricted model | 0.30 | **0.94** |
+
+Reading the results:
+
+- **Theory tests failed where the data could identify them.** Brazil
+  2006-2019 looks like monetary dominance (FTPL's Leeper test), money demand
+  is not a stable long-run relation (Monetarist), and FX pass-through is not
+  positive once free prices and gradual lags are used (both NK cards). The
+  PK cost-push block finds no wage pass-through with the minimum wage as the
+  cost proxy.
+- **Several schools' variables do carry information.** Fiscal news (FTPL),
+  credit growth (Monetarist R3, a credit-view result, not a monetarist one)
+  and PK's stock feedbacks significantly improve on the same models without
+  them. The New Keynesian gap does not, though in the state-space model it is
+  significant in the Phillips curve (t = 2.3).
+- **Value added.** FTPL (0.90) and the state-space NK (0.94) beat Focus by more
+  than 5% at h=12 (not significant by DM); the encompassing route passed for
+  no model.
+- **Density forecasts** (`eval/density_scoreboard.csv`): error-based 90% bands
+  cover only about half the outcomes at 12 months for every model, Focus
+  included.
+- **Scenarios** (`eval/scenario_scores.csv`): a higher Selic path raises NK
+  and Monetarist inflation (wrong sign / price puzzle); imposing the realised
+  2015-16 Selic path helps only the Monetarist model.
+
+### Phase 2 and 3 (pre-registered 2026-11-28 c)
+
+| Item | Result |
+|---|---|
+| Monetarist Phase 2, `monetarist_hbvar` 2.0.0 (`4930b67ad6f82311`) | UNESTIMABLE (no cointegration). Credit again beats the money-free BVAR (Clark-West p 0.004); no value added. The marginal likelihood picks the loosest tightness (lambda 1, the grid edge), so the sum-of-coefficients prior barely binds. Its posterior densities are far too wide (90% bands cover 100%; CRPS 2.2-2.7 times Focus) |
+| Monetarist Phase 2, `monetarist_divisia` 2.0.0 (`114a34d92b7d5ae3`) | REJECTED. With a Divisia aggregate money growth still does not raise inflation (t 0.95) and makes 12-month forecasts worse than the money-free BVAR (RMSE ratio 1.10, Clark-West p 0.76). The monetarist claim fails with simple-sum and Divisia money alike; only credit carries information |
+| FTPL Phase 3, regime switching | One monetary regime, active throughout 2004-2019 (long-run response about 18); the other is never occupied. Both fiscal regimes are active. **No month is an FTPL regime**; the claim that 2015-16 was one is not supported |
+| FTPL Phase 2, valuation decomposition | Not readable: with book-value returns the variance shares sum to -0.92 instead of 1 (the method itself is checked on synthetic data). The surplus-news share is negative; the "material share" claim fails |
+| PK Phase 2, sectoral balances | Godley's claim is not supported: the private balance's coefficient is positive but insignificant (t 1.04) and adds nothing to real-time four-quarter GDP forecasts (RMSE ratio 1.13, Clark-West p 0.69) |
+
+| PK Phase 2, households and firms | Described for 2004-2009 only (IBGE household capital formation ends in 2009): households ran deficits of about 1% of GDP in 2006-2009, firms surpluses; no test is possible |
+
+Full output: `eval/phase2_analyses.json`, `eval/ftpl_regime_probabilities.csv`.
+
+Three implementation bugs found by the first loop run were fixed with tests
+and the affected loops run once more (`specs/history/README.md`). The
+validation window is not a clean test of designs made after its v1.0 results;
+the forward ledger (`econ forward`, first origin 2026-11-30) is.
+
+Data hash `c26543925bb490431e9715d5dc524048a76654ddd8fc7480b00f0b51c7a36b5f`
+for the v1.1 runs (17 series added; existing rows unchanged), then
+`53f8042cd5e303240567b4ce5d7cc126a158091d3f8dc3b3514c7179c4255c5a` after two
+balance series were added for PK Phase 2, and
+`4d85e74f07507dfb135d860dc709e6f6cf2082938f2b30f5c7bd451b86008e85` after four
+more for Divisia money and the household split (each time without touching
+existing rows). Benchmarks re-run as
+`36ccaef9a47d3a81` (120 origins, 0 failures).
+
+
 Status as of 2026-11-24. All four phases are complete. No school model passed
 its pre-registered validation gate; the one-time lockbox is sealed; the final
 report is reproducible from the registry and the evaluator.

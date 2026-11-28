@@ -79,6 +79,83 @@ Focus annual series contain multiple reference years per survey date. They are
 stored with `extra = DataReferencia` and deduplicated on
 `(series_id, ref_date, extra)`.
 
+## 2026-11-28 additions (improvement plan A10)
+
+Seventeen series were added in **one** batch with `econ ingest --add-missing`,
+which fetches only catalog series that are not yet curated and leaves every
+existing row byte-for-byte unchanged (checked: the 23 original series are
+identical to the previous snapshot). The data hash changed to
+`c26543925bb490431e9715d5dc524048a76654ddd8fc7480b00f0b51c7a36b5f`; every run
+id after that date differs from earlier ones.
+
+| ID | Source | Code | Freq | Lag | Use | How the code was checked |
+|---|---|---|---|---|---|---|
+| `ipca_free_m` | SGS | 11428 | M | 12 | NK free-price Phillips curve | BCB open-data catalog title; free + administered reproduce headline with weights 0.74/0.26 |
+| `ipca_admin_m` | SGS | 4449 | M | 12 | NK administered block | catalog title; as above |
+| `focus_ipca_admin_annual` | Focus | `IPCA Administrados` | D | 0 | NK administered path | Olinda query, 2003-05 onwards |
+| `focus_primary_annual` | Focus | `Resultado primário` | D | 0 | FTPL R2 survey news | Olinda; 1999 median 3.03 = the surplus Brazil ran (positive is a surplus) |
+| `commodities_brl` | SGS | 27574 | M | 15 | NK and PK import costs | IC-Br pattern: 2015 BRL spike, 2020-21 surge |
+| `interest_12m_gdp` | SGS | 5760 | M | 30 | FTPL implicit rate, PK interest income | catalog title (NFSP nominal interest, 12 months, % GDP) |
+| `savings_yield_old` | SGS | 25 | D | 0 | Monetarist own rate before 2012-05-04 | catalog title |
+| `savings_yield_new` | SGS | 195 | D | 0 | Monetarist own rate from 2012-05-04 | catalog title |
+| `household_income_nominal` | SGS | 29023 | M | 60 | PK disposable income | catalog title; consumption/income about 0.86 |
+| `min_wage` | SGS | 1619 | M | 0 | PK wage costs | values match the decreed minimum wage (R$510 in 2010, R$998 in 2019, R$1,621 in 2026) |
+| `inventories_nominal` | SIDRA | 1846/585, class 11255[102880] | Q | 66 | PK identity | IBGE metadata; C+I+G+X−M+ΔN reproduces nominal GDP to 6e-7 |
+| `gdp_sa` and five components (`consumption_sa`, `govt_consumption_sa`, `investment_sa`, `exports_sa`, `imports_sa`) | SIDRA | 1621/584 | Q | 66 | PK on adjusted volumes | IBGE metadata; `gdp_sa` growth matches the `gdp_qq` target (max gap 0.05 pp) |
+
+`sa_flag` is now set from the catalog's `sa: official` key (the six table 1621
+series). Official adjustment is re-estimated by IBGE with later data, so these
+series carry hindsight the pseudo-vintages do not remove; models that adjust
+data themselves use STL on the as-of sample (`models/transforms.py`).
+
+Release lags for IC-Br (15 days) and household income (60 days) are
+conservative choices: the official calendars were not confirmed. At month-end
+origins anything up to 30 days behaves identically.
+
+**Not added.**
+
+- *EMBI+ Brazil* (FTPL risk premium): JPMorgan's index redistributed by
+  IPEADATA. Its licence for a **public** repository could not be confirmed, so
+  the FTPL v1.1 card drops the risk-premium link.
+- *Capacity utilisation* (PK investment): SGS codes 1344, 24352 and 28561 return
+  plausible values, but their names could not be verified (the SGS metadata
+  page refuses automated requests). The PK card uses the accelerator only.
+- *Wages or unit labour costs*: PNAD Contínua starts in 2012; the minimum wage
+  (an institutional wage-setting rule) is used instead.
+- *Deposit rates (CDB)*: SGS 28663 stopped in 2024; the savings yield is the
+  own-rate proxy.
+
+### Two more series for PK Phase 2 (2026-11-28 c)
+
+| ID | Source | Code | Freq | Lag | Use | Check |
+|---|---|---|---|---|---|---|
+| `nominal_balance_12m` | SGS | 5727 | M | 30 | Government balance (sign reversed) | catalog title; 10.2% deficit in Dec 2015 |
+| `current_account_12m_gdp` | SGS | 23079 | M | 30 | Rest-of-world balance (sign reversed) | catalog title; -3.5% in Dec 2015 |
+
+Added with `econ ingest --add-missing`; existing rows unchanged; data hash
+`53f8042cd5e303240567b4ce5d7cc126a158091d3f8dc3b3514c7179c4255c5a`.
+
+### Four more for Divisia money and the household split (2026-11-28 d)
+
+| ID | Source | Code | Freq | Lag | Use | Check |
+|---|---|---|---|---|---|---|
+| `m1` | SGS | 27791 | M | 30 | Divisia component | catalog title (M1, new methodology) |
+| `private_securities` | SGS | 27809 | M | 30 | Divisia component | catalog title; time deposits + financial bills + credit bills + other = this series (Dec 2015) |
+| `cdb_rate` | SGS | 28663 | M | 30 | Own rate of private securities | catalog title; ends 2024-01; 0.64-0.95 of the Selic, so likely an average over outstanding contracts |
+| `household_gfcf` | SIDRA | 1196/2518, class 2848[119533] | A | 700 | Household capital formation | IBGE metadata; data only to 2009 |
+
+Savings deposits are M2 − M1 − private securities (R$659bn in Dec 2015,
+matching the published savings stock). Annual SIDRA tables are now supported
+(`Panel.annual`). Data hash
+`4d85e74f07507dfb135d860dc709e6f6cf2082938f2b30f5c7bd451b86008e85`.
+
+### Forward refresh
+
+`econ ingest --append-new` re-fetches every series and appends only periods
+that are not curated yet; a revised past value is ignored, so history stays as
+it was filed. It exists for the forward ledger (`docs/METHOD.md`), which needs
+data through each new origin.
+
 ## Pseudo-vintages
 
 At forecast origin `t`:

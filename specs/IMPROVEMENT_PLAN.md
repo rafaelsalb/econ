@@ -17,6 +17,27 @@ a **new pre-registered card version** (for example `new_keynesian` v1.1 or
 v2.0) that then goes through the critic loop (`AGENTS.md`, "Scientific
 invariants"). The plans below are the raw material for those cards.
 
+## Status (applied 2026-11-28, in the suggested order)
+
+| Step | Item | State | Where |
+|---|---|---|---|
+| 1 | A1 seasonal layer | Done: dummies, centred contrasts, STL at each origin, reseasonalising, F-test | `src/econ/models/transforms.py` |
+| 1 | A2 unit-safe rates | Done: compounding conversions, `real_rate` refuses mixed units | `src/econ/models/units.py` |
+| 1 | A10 catalog | Done: 17 series in one ingest that kept every existing row; EMBI+ (licence), capacity utilisation (unverifiable code), PNAD wages and CDB rates not added | `catalog.yaml`, `docs/DATA.md` |
+| 2 | A3 theory-derived tests | Done: sum, ratio, product, between, Wald operators; `source` required | `src/econ/critics.py` |
+| 2 | A4 nested comparison | Done: Clark-West against each card's restricted model, blocking | `src/econ/evaluate.py`, `src/econ/backtest.py` |
+| 2 | A5 value added relative to Focus | Done: HLN encompassing plus real-time combination | `docs/PREREGISTRATION.md` |
+| 3 | Phase 0 + 1, all four schools | Done: cards v1.1.0 frozen and run through the ladder loop; all fail (one UNESTIMABLE) | `specs/*.yaml`, `specs/*.decision.json`, `docs/STATUS.md` |
+| 4 | A7 forward ledger | Built and tested; **first filing due 2026-11-30**, needs a monthly scheduled run | `src/econ/forward.py` |
+| 5 | A6 density forecasts | Done (error-based quantiles, CRPS, log score, coverage, PIT) | `src/econ/density.py`, `eval/density_scoreboard.csv` |
+| 5 | A8 scenarios | Done: imposed Selic paths, policy responses, 2015-16 conditional scores | `src/econ/scenario.py`, `eval/scenario_scores.csv` |
+| 5 | A9 state-space toolkit | Done: local level and local linear trend, one-sided | `src/econ/models/statespace.py` |
+| 5 | NK Phase 2 (2.1-2.5) | Done: `new_keynesian_ss` 2.0.0, joint ML state-space QPM; time-varying r* (R3); densities; scenarios | `specs/new_keynesian_ss.yaml` |
+| 5 | Monetarist Phase 2 | Done: `monetarist_hbvar` 2.0.0 (data-chosen tightness, sum-of-coefficients prior, posterior-draw densities in the registry) and `monetarist_divisia` 2.0.0 (Törnqvist Divisia M2 from M1, savings and private securities with their own rates) | `specs/monetarist_hbvar.yaml`, `specs/monetarist_divisia.yaml` |
+| 5 | FTPL Phase 3 (regime switching) | Done: two-regime Markov switching for the policy and fiscal rules | `src/econ/fiscal_analysis.py`, `eval/phase2_analyses.json` |
+| 5 | FTPL Phase 2 (valuation decomposition) | Done with **book-value** returns (implicit rate) in place of market returns, which this repository cannot build; the identity gap is reported | `src/econ/fiscal_analysis.py` |
+| 5 | PK Phase 2 (sectoral financial balances) | Done: Godley's three balances (government, rest of the world, private by identity) with the pre-registered growth test, and the household/firm split for 2004-2009, the years IBGE publishes household capital formation (table 1196); descriptive only | `src/econ/sectoral.py` |
+
 ## 1. How a forecasting model is judged here (plain language)
 
 - **The task.** On the last weekday of every month from 2010 to 2019 (an

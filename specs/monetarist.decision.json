@@ -1,65 +1,905 @@
 {
   "model_id": "monetarist",
-  "card_hash": "e3162bcbdf1265f4f78e4325da417b84b52d8336c4005851ffa26645e417413a",
+  "card_version": "1.1.0",
+  "card_hash": "d1479a8409dc0134d5fe7a1a5d37b9f0640311c9c6ad7f07abe0d364b26b26fe",
   "validation_window": [
     "2010-01-01",
     "2019-12-31"
   ],
-  "max_rounds": 1,
+  "max_rounds": 3,
   "history": [
     {
       "round": 1,
       "variant": "R1",
-      "run_id": "af3322074ffe1aae",
+      "run_id": "4859f38ba7d20251",
+      "status": "REVISE",
+      "reason": "high-severity defects remain",
+      "n_high": 6,
+      "n_medium": 6,
+      "defect_codes": [
+        "D1",
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.6140825756269668,
+          "mz_slope_p": 0.3408216474328192
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.5703787419775199,
+          "mz_slope_p": 0.06303420309763352
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0344907111570505,
+          "cw_stat": 0.2826105208672291,
+          "cw_p": 0.38873770725041545
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.0629412759277639,
+          "cw_stat": -0.4520452333026681,
+          "cw_p": 0.6743818017353016
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.038501772779914,
+          "cw_stat": -0.41353928841690096,
+          "cw_p": 0.6603942281899803
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.0269500053333187,
+          "cw_stat": -0.7817316741750755,
+          "cw_p": 0.7828138585472578
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.0343344854169418,
+          "cw_stat": -1.186879610372407,
+          "cw_p": 0.8823624445132738
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0086746298135467,
+          "cw_stat": -0.25538053354390633,
+          "cw_p": 0.600785397792651
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0072690147252448,
+          "cw_stat": 0.05734661565298489,
+          "cw_p": 0.477134543751812
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9937402238818137,
+          "cw_stat": 1.6326030025675777,
+          "cw_p": 0.05127625966965478
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0006300990850006,
+          "cw_stat": 0.28841756873390934,
+          "cw_p": 0.3865135604743246
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0040384303822867,
+          "cw_stat": -0.18543547188575005,
+          "cw_p": 0.573556255845753
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 1.0075256201638143,
+          "cw_stat": -0.6895642844098125,
+          "cw_p": 0.7547658829584325
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.003910155809513,
+          "cw_stat": -0.0802065267645885,
+          "cw_p": 0.5319635003595342
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 1.000731558449555,
+          "cw_stat": 0.5327111085852032,
+          "cw_p": 0.29711678761828986
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 0.9995071857183916,
+          "cw_stat": 0.8284750001895375,
+          "cw_p": 0.20370077364560796
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9960166986893341,
+          "cw_stat": 1.6645336826177717,
+          "cw_p": 0.04800291286181702
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 0.998028871173261,
+          "cw_stat": 1.252431085114853,
+          "cw_p": 0.10520641262763436
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 0.9980419222974564,
+          "cw_stat": 1.0865537603098367,
+          "cw_p": 0.13861703486966942
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 0.9970973615884765,
+          "cw_stat": 1.1575465548752042,
+          "cw_p": 0.1235245651722589
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 0.9977457872359099,
+          "cw_stat": 0.8290370103058212,
+          "cw_p": 0.2035417324827215
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 0.9974970078072111,
+          "cw_stat": 0.6925839195071221,
+          "cw_p": 0.24428535232940474
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.993198226669367,
+          "cw_stat": 1.3401501264317464,
+          "cw_p": 0.0900982711086264
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0066986993369977,
+          "cw_stat": 0.46730804135487486,
+          "cw_p": 0.320139752019854
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.99990933733222,
+          "cw_stat": 0.37952983948010766,
+          "cw_p": 0.3521472250595573
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.982084705892001,
+          "cw_stat": 0.695899540222859,
+          "cw_p": 0.2432458726388259
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9245059812341083,
+          "cw_stat": 2.118276358239044,
+          "cw_p": 0.01707583482568671
+        }
+      ],
+      "advisory": []
+    },
+    {
+      "round": 2,
+      "variant": "R2",
+      "run_id": "6342f9ac8381e35d",
+      "status": "REVISE",
+      "reason": "high-severity defects remain",
+      "n_high": 6,
+      "n_medium": 4,
+      "defect_codes": [
+        "D1",
+        "D4",
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.6408454958859584,
+          "mz_slope_p": 0.9689707406482353
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.6153544233436782,
+          "mz_slope_p": 0.015578859773668272
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0928601517736434,
+          "cw_stat": -0.674983576648373,
+          "cw_p": 0.7501569003394302
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.0999257902168542,
+          "cw_stat": -0.2703032639809235,
+          "cw_p": 0.6065365227504573
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.0782618603165177,
+          "cw_stat": -0.8140280133055674,
+          "cw_p": 0.7921855484743514
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.052381172403297,
+          "cw_stat": -1.0846997127928693,
+          "cw_p": 0.8609726624376879
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.040215724383655,
+          "cw_stat": -1.309387318448113,
+          "cw_p": 0.9047984075115257
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0407177304373447,
+          "cw_stat": -0.36556007613330865,
+          "cw_p": 0.6426533146797688
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0511677693722428,
+          "cw_stat": -0.3053889513402228,
+          "cw_p": 0.6199650321565405
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0720989360510074,
+          "cw_stat": -0.5458180888622794,
+          "cw_p": 0.7074045060854007
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0137388391479114,
+          "cw_stat": -0.16385942059063047,
+          "cw_p": 0.5650790935431753
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0177533597965214,
+          "cw_stat": -0.2769439241353814,
+          "cw_p": 0.609088417725661
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 1.0290529990594541,
+          "cw_stat": -0.7133515076138167,
+          "cw_p": 0.7621858639651431
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0237621150813563,
+          "cw_stat": -0.4560692131592952,
+          "cw_p": 0.675829895978898
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 1.0178327264529046,
+          "cw_stat": -0.2373805663122636,
+          "cw_p": 0.5938192176203321
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 1.0191342432752513,
+          "cw_stat": -0.36316311059742806,
+          "cw_p": 0.6417584787076237
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0169627581697736,
+          "cw_stat": -0.3060359905565456,
+          "cw_p": 0.6202113784637234
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 1.0196430068313795,
+          "cw_stat": -0.5304488319332783,
+          "cw_p": 0.7020996116383342
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 1.0188828527890066,
+          "cw_stat": -0.6200165673807981,
+          "cw_p": 0.7323765602190379
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 1.0226759779120314,
+          "cw_stat": -0.8147920644244631,
+          "cw_p": 0.7924043279581818
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 1.0243542403941563,
+          "cw_stat": -0.8737441282927907,
+          "cw_p": 0.8088711932669398
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 1.023162563050495,
+          "cw_stat": -0.7890519183146535,
+          "cw_p": 0.7849591687408224
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0221515997678736,
+          "cw_stat": -0.7570670645814025,
+          "cw_p": 0.775495157675721
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 0.989156424025163,
+          "cw_stat": 2.466676812214873,
+          "cw_p": 0.006818669091214853
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9632012100639488,
+          "cw_stat": 1.2661485159890171,
+          "cw_p": 0.1027299578569737
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9689600931459988,
+          "cw_stat": 0.9855371942464646,
+          "cw_p": 0.16218013547440158
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9628091690392129,
+          "cw_stat": 0.7803647070764671,
+          "cw_p": 0.21758811772655418
+        }
+      ],
+      "advisory": []
+    },
+    {
+      "round": 3,
+      "variant": "R3",
+      "run_id": "7707b76de6ba3b6b",
       "status": "REJECTED",
       "reason": "high-severity defects remain",
       "n_high": 4,
       "n_medium": 4,
       "defect_codes": [
+        "D1",
         "D4",
-        "D5"
-      ]
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.5505662957803786,
+          "mz_slope_p": 0.6895652690844357
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.5128454149942333,
+          "mz_slope_p": 0.6212375640334333
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.1200026542547525,
+          "cw_stat": -1.2964351457584329,
+          "cw_p": 0.9025871949117874
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.140811523704227,
+          "cw_stat": -0.6218061482322953,
+          "cw_p": 0.7329653284662034
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.107938123286447,
+          "cw_stat": -0.9234314341272561,
+          "cw_p": 0.8221087916234273
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.0698879947646192,
+          "cw_stat": -0.9652233345038997,
+          "cw_p": 0.8327835191286925
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.0643572373947556,
+          "cw_stat": -1.5804498628387766,
+          "cw_p": 0.9429980599126037
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9423647924050963,
+          "cw_stat": 1.8570231869975142,
+          "cw_p": 0.03165392764877525
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9030843608051015,
+          "cw_stat": 2.622481685748065,
+          "cw_p": 0.004364597963540732
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.8935030007363371,
+          "cw_stat": 2.6683338128514,
+          "cw_p": 0.0038114239708726383
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 0.9695529306462475,
+          "cw_stat": 2.6268877406362723,
+          "cw_p": 0.00430848783765225
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 0.9720355320586391,
+          "cw_stat": 1.9681052992181032,
+          "cw_p": 0.02452796162973703
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 0.971811169640727,
+          "cw_stat": 2.0143349309629754,
+          "cw_p": 0.02198719045861554
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.968191375706814,
+          "cw_stat": 2.338802986507935,
+          "cw_p": 0.009672816047093557
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 0.9671047349825935,
+          "cw_stat": 2.6786113217000063,
+          "cw_p": 0.003696407663906576
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 0.9634803848594236,
+          "cw_stat": 3.571840275648686,
+          "cw_p": 0.00017724079525817887
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9581236525113594,
+          "cw_stat": 3.149896087114492,
+          "cw_p": 0.0008166427198090091
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 0.9696358592262003,
+          "cw_stat": 2.287791770064555,
+          "cw_p": 0.011074825171782097
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 0.9785412779319383,
+          "cw_stat": 2.3678020710670395,
+          "cw_p": 0.008947052978287151
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 0.984894086521715,
+          "cw_stat": 2.0216462806353395,
+          "cw_p": 0.021606453615269194
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 0.9853790849362335,
+          "cw_stat": 1.4958825262463682,
+          "cw_p": 0.06734213529262842
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 0.9919267144676815,
+          "cw_stat": 1.2302235100710412,
+          "cw_p": 0.10930670917640556
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9856505757516641,
+          "cw_stat": 1.2826387532776042,
+          "cw_p": 0.0998093332615358
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0191109859130703,
+          "cw_stat": 2.8183911329857714,
+          "cw_p": 0.0024132487674863234
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9498631796040026,
+          "cw_stat": 1.599767258282508,
+          "cw_p": 0.054825112412241084
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.944167020338665,
+          "cw_stat": 1.349931018381523,
+          "cw_p": 0.08851905545405137
+        },
+        {
+          "model_id": "monetarist",
+          "restricted_id": "monetarist_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9435146223392857,
+          "cw_stat": 1.0451371736525403,
+          "cw_p": 0.14797978766906195
+        }
+      ],
+      "advisory": []
     }
   ],
   "terminal": {
-    "status": "REJECTED",
+    "status": "UNESTIMABLE",
     "reason": "high-severity defects remain",
     "blocking": [
       {
-        "code": "D5",
+        "code": "D1",
         "severity": "high",
-        "message": "ipca_12m h=6 does not improve on the Focus consensus (RMSE ratio 1.372, DM p=0.000)",
+        "message": "The Johansen trace test does not find cointegration; there is no stable long-run money demand and the P-star block is unestimable.",
         "evidence": {
-          "target": "ipca_12m",
-          "horizon": 6,
-          "rule": "core",
-          "focus_ratio": 1.371881394281241,
-          "dm_focus_p": 1.4863270154652497e-06
+          "test": "money_cointegration",
+          "op": "gt",
+          "stat": "coef",
+          "value": -3.3265931550367576,
+          "block": "money_demand",
+          "key": "trace_margin",
+          "threshold": 0.0,
+          "source": "Johansen (1991); Engle & Granger (1987)",
+          "terminal": "UNESTIMABLE"
         },
         "owner": "modeler"
       },
       {
-        "code": "D5",
+        "code": "D1",
         "severity": "high",
-        "message": "ipca_12m h=12 fails Mincer-Zarnowitz calibration (p=0.0374)",
+        "message": "The long-run income elasticity of money demand is implausible.",
         "evidence": {
-          "target": "ipca_12m",
-          "horizon": 12,
-          "rule": "core",
-          "mz_p": 0.03742828937465476
+          "test": "money_income_elasticity",
+          "op": "between",
+          "stat": "coef",
+          "value": 2.0503185695255715,
+          "block": "money_demand",
+          "key": "y",
+          "lower": 0.2,
+          "upper": 1.5,
+          "source": "Lucas (1988); Ball (2001)"
         },
         "owner": "modeler"
       },
       {
-        "code": "D5",
+        "code": "D7",
         "severity": "high",
-        "message": "ipca_12m h=12 does not improve on the Focus consensus (RMSE ratio 1.229, DM p=0.061)",
+        "message": "Prices below their money-implied level do not raise subsequent inflation significantly; the P-star channel is refuted.",
         "evidence": {
-          "target": "ipca_12m",
-          "horizon": 12,
-          "rule": "core",
-          "focus_ratio": 1.2287153272415305,
-          "dm_focus_p": 0.06123760878863771
+          "test": "pstar_gap",
+          "op": "gt",
+          "stat": "tstat",
+          "value": NaN,
+          "block": "bvar_pi",
+          "key": "gap_1",
+          "threshold": 1.65,
+          "source": "Hallman, Porter & Small (1991); Gerlach & Svensson (2003)"
         },
         "owner": "modeler"
       },
@@ -71,19 +911,34 @@
           "target": "ipca_12m",
           "horizon": 12,
           "rule": "core",
+          "test": "value_added",
           "focus_ratios": {
-            "ipca_12m h=6 validation": 1.3719,
-            "ipca_12m h=6 recession_2015_16": 1.2149,
-            "ipca_12m h=12 validation": 1.2287,
-            "ipca_12m h=12 recession_2015_16": 1.1513
+            "ipca_12m h=6 validation": 1.1893,
+            "ipca_12m h=6 recession_2015_16": 1.2802,
+            "ipca_12m h=12 validation": 1.1008,
+            "ipca_12m h=12 recession_2015_16": 1.0185
+          },
+          "encompassing": {
+            "ipca_12m h=6": {
+              "enc_focus_p": 0.1124,
+              "combo_focus_ratio": 1.0483,
+              "combo_n": 96,
+              "passes": false
+            },
+            "ipca_12m h=12": {
+              "enc_focus_p": 0.0613,
+              "combo_focus_ratio": 1.032,
+              "combo_n": 84,
+              "passes": false
+            }
           }
         },
         "owner": "modeler"
       }
     ],
     "next": null,
-    "round": 1,
-    "variant": "R1",
-    "run_id": "af3322074ffe1aae"
+    "round": 3,
+    "variant": "R3",
+    "run_id": "7707b76de6ba3b6b"
   }
 }

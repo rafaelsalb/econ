@@ -24,17 +24,44 @@ QUANTILES = ["q05", "q10", "q25", "q50", "q75", "q90", "q95"]
 
 
 def model_registry() -> dict[str, type[Model]]:
-    from .models.fiscal_ftpl import FiscalFTPL
-    from .models.monetarist import Monetarist
-    from .models.new_keynesian import NewKeynesian
-    from .models.pk_sfc import PostKeynesianSFC
+    from .models.fiscal_ftpl import FiscalFTPL, FiscalFTPLRestricted
+    from .models.monetarist import (
+        Monetarist,
+        MonetaristDivisia,
+        MonetaristDivisiaRestricted,
+        MonetaristHBVAR,
+        MonetaristHBVARRestricted,
+        MonetaristRestricted,
+    )
+    from .models.new_keynesian import NewKeynesian, NewKeynesianRestricted
+    from .models.new_keynesian_ss import NewKeynesianSS, NewKeynesianSSRestricted
+    from .models.pk_sfc import PostKeynesianSFC, PostKeynesianSFCRestricted
 
     reg = dict(BENCHMARK_MODELS)
     reg["new_keynesian"] = NewKeynesian
     reg["monetarist"] = Monetarist
     reg["fiscal_ftpl"] = FiscalFTPL
     reg["pk_sfc"] = PostKeynesianSFC
+    # The nested comparisons (plan A4): the same model without the school's variables.
+    reg["new_keynesian_restricted"] = NewKeynesianRestricted
+    reg["monetarist_restricted"] = MonetaristRestricted
+    reg["fiscal_ftpl_restricted"] = FiscalFTPLRestricted
+    reg["pk_sfc_restricted"] = PostKeynesianSFCRestricted
+    # New Keynesian Phase 2: the jointly estimated state-space QPM (card 2.0.0).
+    reg["new_keynesian_ss"] = NewKeynesianSS
+    reg["new_keynesian_ss_restricted"] = NewKeynesianSSRestricted
+    # Monetarist Phase 2: sum-of-coefficients prior, predictive densities (card 2.0.0).
+    reg["monetarist_hbvar"] = MonetaristHBVAR
+    reg["monetarist_hbvar_restricted"] = MonetaristHBVARRestricted
+    # Monetarist Phase 2: Divisia money (card 2.0.0).
+    reg["monetarist_divisia"] = MonetaristDivisia
+    reg["monetarist_divisia_restricted"] = MonetaristDivisiaRestricted
     return reg
+
+
+SCHOOL_MODELS = ("new_keynesian", "monetarist", "fiscal_ftpl", "pk_sfc")
+# Cards beside the four schools' main cards; they file in the forward ledger too.
+EXTRA_CARDS = ("new_keynesian_ss", "monetarist_hbvar", "monetarist_divisia")
 
 
 def run_backtest(
@@ -120,7 +147,7 @@ def run_backtest(
                     "notes": f.notes,
                 }
                 for q in QUANTILES:
-                    row[q] = None
+                    row[q] = None if not f.quantiles else f.quantiles.get(q)
                 rows.append(row)
         if (i + 1) % 24 == 0:
             print(f"  {i + 1}/{len(origins)} origins, {len(rows)} rows, {len(failures)} failures")

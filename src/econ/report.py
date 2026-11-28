@@ -12,7 +12,6 @@ from . import config
 from .backtest import model_registry
 from .ingest import load_observations
 from .models.base import Forecast
-from .models.new_keynesian import NewKeynesian
 from .narrative import school_summary
 from .utils import last_weekday
 from .vintage import Panel
@@ -20,18 +19,24 @@ from .vintage import Panel
 OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
 
 
-def _instances():
+def _terminal_variant(model_id: str) -> str:
+    """The rung each school's recorded decision ended on (R1 if none)."""
     import json
 
-    variant = "R3"
-    decision_path = config.SPECS / "new_keynesian.decision.json"
-    if decision_path.exists():
-        decision = json.loads(decision_path.read_text())
-        variant = decision.get("terminal", {}).get("variant", variant)
-    reg = model_registry()
+    path = config.SPECS / f"{model_id}.decision.json"
+    if path.exists():
+        return json.loads(path.read_text()).get("terminal", {}).get("variant", "R1")
+    return "R1"
+
+
+def _instances():
+    from .backtest import SCHOOL_MODELS
+
     out = {}
-    for name, cls in reg.items():
-        out[name] = cls(variant=variant) if name == "new_keynesian" else cls()
+    for name, cls in model_registry().items():
+        if name.endswith("_restricted"):
+            continue
+        out[name] = cls(variant=_terminal_variant(name)) if name in SCHOOL_MODELS else cls()
     return out
 
 

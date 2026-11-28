@@ -1,191 +1,298 @@
 school: fiscal_ftpl
 model_id: fiscal_ftpl
-version: 1.0.1
+version: 1.1.0
 status: frozen
-frozen_at: "2026-11-24"
+frozen_at: "2026-11-28"
 primary_target: ipca_12m
 validation_end: "2019-12-31"
 description: >
-  Fiscal theory of the price level (FTPL) block for Brazil: a fiscal reaction
-  function, a debt-dynamics identity, a fiscal-augmented inflation equation, an
-  activity equation, and a policy rule with a debt term. The school's claim is
-  that fiscal credibility and the debt path carry information about inflation
-  and the exchange rate beyond the output gap.
+  Fiscal-theory model for Brazil built around tests that can tell the theory
+  apart from monetary dominance: Leeper's joint regime condition (a passive
+  monetary rule and a fiscal policy too weak to stabilise debt) and a
+  Blanchard-style channel in which fiscal news depreciates the real and the
+  depreciation passes through to inflation. Net public debt follows its
+  identity with an implicit interest rate; the Bohn regression is reported as
+  a sustainability diagnostic, not a regime test.
 
 changelog:
   - version: 1.0.0
     note: Initial pre-registration.
   - version: 1.0.1
+    note: Primary-balance sign and debt-identity corrections (specs/history/fiscal_ftpl.card.v1.0.1.yaml).
+  - version: 1.1.0
     note: >
-      Correction of a data definition and of units, not a performance-driven
-      revision. SGS 5793 is a borrowing requirement (positive is a deficit) and
-      had been used as a surplus; the equations now receive the primary surplus
-      (the series with its sign turned). The monthly debt step applied the
-      annual Selic rate each month; it now compounds it to a monthly rate.
-      Version 1.0.0 card and decision are kept in specs/history/. The one-time
-      lockbox results for this model keep both errors and are not recomputed.
+      Improvement plan (specs/fiscal_ftpl.plan.md) Phase 0 and 1.1-1.6,
+      written after the v1.0.1 validation result (REJECTED: debt-inflation
+      sign, loss to Focus) and before any v1.1 estimate. The sovereign risk
+      premium (EMBI+) is not used: its licence for a public repository could
+      not be confirmed (docs/DATA.md), so the channel is fiscal news -> FX ->
+      inflation, without the risk-premium link.
+
+revision_basis:
+  real_rate: "0.1: v1.0 subtracted monthly inflation from an annual rate."
+  seasonal: "0.2: raw monthly IPCA."
+  net_debt: "0.3: Brazil's reserves make net debt the credibility measure; gross debt does not pay the Selic."
+  fx_endogenous: "0.4: the Blanchard channel needs an exchange-rate equation."
+  changes: "0.5: levels of debt and surplus correlate mechanically."
+  bohn: "1.1: the surplus-on-debt sign cannot distinguish regimes (Cochrane, 1998)."
+  leeper: "1.2: the regime condition is joint."
+  blanchard: "1.3: the Brazil-specific channel is indirect."
+  debt_level: "1.4: 'more debt, more inflation' is not implied and is biased by the denominator."
+  rule: "1.5: the same forward-looking rule as the New Keynesian card."
+  nested: "1.6: the school's forecasting claim."
 
 equations:
-  fiscal_reaction: >
-    s_t = a0 + a1*debt_{t-1} + a2*ibc_g_{t-1} + a3*selic_{t-1} + e_t,
-    where s is the 12-month primary surplus (% of GDP, surplus positive; minus
-    SGS 5793) and debt is gross general government debt (% of GDP). A non-positive a1 is the FTPL
-    non-Ricardian regime; a positive a1 is a stabilizing/Ricardian response.
-  inflation: >
-    pi_t = b0 + b1*pi_{t-1} + b2*s_{t-1} + b3*debt_{t-1}
-           + b4*dfx_{t-1} + b5*ibc_g_{t-1} + e_t.
-  activity: >
-    ibc_g_t = c0 + c1*ibc_g_{t-1} + c2*(selic_{t-1} - pi_{t-1}) + e_t.
-  policy: >
-    i_t = d0 + d1*i_{t-1} + d2*pi_{t-1} + d3*ibc_g_{t-1}
-          + d4*debt_{t-1} + e_t.
   debt: >
-    debt_t = debt_{t-1}*(1 + r_{t-1})/(1 + g_t) - s_t/12,
-    where r = (1 + selic/100)^(1/12) - 1 is the monthly rate, g_t is monthly
-    nominal growth and s is the 12-month primary surplus divided by 12, an
-    approximation.
-  gdp_bridge: >
-    GDP q/q is a satellite bridge on the IBC-Br path. It is not evidence for
-    the fiscal block.
+    nd_t = nd_{t-1}*(1 + i_m)/(1 + g_m) - s_t/12, with nd net public debt (%
+    GDP), i_m the monthly equivalent of the implicit annual rate (12-month
+    nominal interest, % GDP, over net debt 12 months earlier), g_m the monthly
+    equivalent of nominal growth and s the 12-month primary surplus (% GDP).
+  sustainability: >
+    s_t = c + gamma*nd_{t-1} + beta*ibc12_{t-1} + e_t (Bohn, 1998), with ibc12
+    the 12-month IBC-Br growth. fiscal_margin = gamma - (r - g)/(1 + g), r the
+    sample-mean implicit real rate (implicit rate deflated by 12-month IPCA,
+    Fisher) and g the sample-mean 12-month IBC-Br growth, both % per year / 100.
+    A negative margin means the surplus response is too weak to stabilise debt.
+  rule: >
+    Identical to the New Keynesian v1.1 rule: i_t - (r* + target_t) =
+    rho*(i_{t-1} - (r* + target_t)) + bp*(E_t pi_{t+12} - target_t) +
+    by*gap_{t-1} + e_t, with the same r* (120-month mean real rate), Hamilton
+    gap and expectations path.
+  fx: >
+    dfx_t = c + rho_x*dfx_{t-1} + kappa*fn_{t-1} + e_t, with fn_t = -(s_t -
+    s_{t-12}) the 12-month change in the primary deficit (% GDP).
+  inflation: >
+    pi_t - pe_t = c + b1*(pi_{t-1} - pe_t) + b2*(pi_{t-2} - pe_t)
+                  + f*dfx6_{t-1} + theta*fn_{t-1} + a*ibc_g_{t-1} + e_t,
+    pi the STL-adjusted monthly IPCA, pe the monthly equivalent of the
+    expectations path, dfx6 the 6-month cumulative USD/BRL change (100*dlog).
+    Long-run neutrality to expectations is imposed.
+  activity: >
+    ibc_g_t = c + a1*ibc_g_{t-1} + d*(r_{t-1} - r*) + e_t, r the Fisher real
+    rate of Selic on Focus 12m, % per year.
+  blanchard_channel: kappa*f, the effect of a deficit shock on inflation through the exchange rate.
 
 observables:
-  pi: {series: ipca_m, freq: M, transform: none}
-  activity: {series: ibc_br, freq: M, transform: log, output: ibc_g}
-  policy_rate: {series: selic_target, freq: D, transform: month-end}
-  expectations: {series: focus_ipca_12m, freq: D, transform: none, role: reference}
-  debt: {series: debt_gdp, freq: M, transform: none}
-  primary_surplus: {series: primary_balance_12m, freq: M, transform: sign reversed (surplus positive)}
-  fx: {series: fx_usdbrl, freq: M, transform: 100*dlog}
-  gdp: {series: gdp_qq, freq: Q, transform: none, role: satellite, shared_with: ibc_bridge}
+  pi:
+    series: ipca_m
+    freq: M
+    transform: STL at each origin; reseasonalised forecasts
+    adjustment: STL at each origin; forecasts unadjusted like the target
+  activity:
+    series: ibc_br
+    freq: M
+    transform: log growth; Hamilton gap for the rule
+    adjustment: official
+  policy_rate:
+    series: selic_target
+    freq: D
+    transform: month-end, % per year
+    adjustment: not applicable
+  expectations:
+    series: focus_ipca_12m
+    freq: D
+    transform: month-end, % per year; expectations path as in the New Keynesian card
+    adjustment: not applicable
+  long_expectations:
+    series: focus_ipca_annual
+    freq: D
+    transform: latest survey by year
+    adjustment: not applicable
+  net_debt:
+    series: net_debt_gdp
+    freq: M
+    transform: none
+    adjustment: none (stock ratio)
+  interest:
+    series: interest_12m_gdp
+    freq: M
+    transform: 12-month flow over lagged net debt
+    adjustment: 12-month flow
+  primary_surplus:
+    series: primary_balance_12m
+    freq: M
+    transform: sign reversed (surplus positive)
+    adjustment: 12-month flow
+  fiscal_expectations:
+    series: focus_primary_annual
+    freq: D
+    transform: 3-month change in the next-year median, sign reversed (R2 only)
+    adjustment: not applicable
+  fx:
+    series: fx_usdbrl
+    freq: M
+    transform: 100*dlog
+    adjustment: none
+  gdp:
+    series: gdp_qq
+    freq: Q
+    transform: none
+    role: satellite
+    shared_with: ibc_bridge
+    adjustment: official
 
 identification: >
-  All equations are estimated by OLS with Newey-West HAC (12 lags). The debt
-  identity is accounting, not estimated. The FTPL mechanism is tested by the
-  signs of the fiscal reaction and the debt coefficient in the inflation
-  equation; the model is a reduced-form fiscal block, not a structural FTPL
-  DSGE. The policy rule includes debt as a fiscal response term.
+  Equation-by-equation OLS with Newey-West HAC (12 lags). The regime is judged
+  by two estimated quantities, the long-run policy response and the fiscal
+  margin; the indirect channel by the product of two coefficients from
+  separately estimated equations (Sobel standard error). Fiscal news is
+  measured from realised surpluses (R2 adds survey news).
 
 calibration:
-  estimation_start: "2007-01-01"
-  debt_identity: "monthly, compound monthly rate, surplus/12"
+  fx_cumulation_months: 6
+  identity_tolerance_pp: 1.0
+  rstar_window_months: 120
+  regime_dummy: "2014-01..2016-12 (R3 only): from the first primary deficit after the 1999 regime to the spending cap (EC 95, December 2016)"
 
 estimation:
-  method: OLS with HAC
+  method: OLS with Newey-West HAC standard errors (12 lags)
   frequency: monthly
-  start: "2007-01"
+  start: "2006-01"
   sample: expanding window
-  software: statsmodels
+  software: statsmodels 0.15
 
 forecast_recipe: >
-  At origin t, fiscal, price, activity and FX series are available through
-  M-1; the Selic target through t. The model iterates the fiscal reaction,
-  activity, inflation, policy rule and debt identity for 15 months. The first
-  13 months supply IPCA and Selic. FX growth is zero after the first forecast
-  month (random walk). The IBC-Br growth path is integrated and mapped to GDP
-  with the shared bridge. The 12-month IPCA rate is derived by compounding.
+  At origin t the six equations are iterated from the last complete month to
+  M+14: surplus from the sustainability equation, net debt from its identity,
+  fiscal news from the surplus path, FX from its equation, inflation (adjusted)
+  from the inflation equation, activity and the Selic from their equations
+  with the expectations path. Inflation is reseasonalised. The Selic for M is
+  observed. GDP uses the shared bridge on the activity path.
 
 refutation_conditions:
-  - A positive fiscal reaction to debt would indicate a Ricardian regime and refute the FTPL non-Ricardian mechanism.
-  - A non-positive debt coefficient in the inflation equation would refute the fiscal-inflation channel.
-  - A non-negative primary-surplus coefficient in the inflation equation would refute the fiscal-tightening channel.
-  - A policy smoothing coefficient outside (0,1) would refute the policy block.
-  - Failure of the core inflation and Focus gates would refute the forecasting claim.
+  - A long-run policy response to expected inflation above one means monetary policy was active; with it, the FTPL regime is refuted for the sample.
+  - A fiscal response strong enough to stabilise debt (non-negative fiscal margin) means fiscal policy was passive; the FTPL regime is refuted.
+  - No positive, significant indirect effect of deficit news on inflation through the exchange rate refutes the Brazilian fiscal-dominance channel.
+  - No forecasting gain from the fiscal variables over the same model without them refutes the school's forecasting claim.
 
 refutation_tests:
-  - id: ftpl_non_ricardian
-    block: fiscal_reaction
-    key: debt_gdp_1
+  - id: leeper_monetary_passive
+    terms:
+      - {block: rule, key: pi_gap}
+    persistence:
+      - {block: rule, key: i_lag}
     stat: coef
-    op: lt
-    threshold: 0.0
-    code: D1
-    severity: high
-    message: "Primary surplus responds positively to debt; the sample is Ricardian and the FTPL mechanism is refuted."
-  - id: ftpl_debt_inflation
-    block: inflation
-    key: debt_gdp_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: high
-    message: "Debt lowers inflation; the fiscal-inflation channel has the wrong sign."
-  - id: ftpl_primary_inflation
-    block: inflation
-    key: primary_surplus_12m_1
-    stat: coef
-    op: lt
-    threshold: 0.0
-    code: D7
-    severity: high
-    message: "A higher primary surplus raises inflation; the fiscal-tightening channel is refuted."
-  - id: policy_persistence
-    block: policy
-    key: selic_target_1
-    stat: coef
-    op: gt
-    threshold: 0.0
-    code: D7
-    severity: high
-    message: "Policy smoothing is non-positive."
-  - id: policy_persistence_upper
-    block: policy
-    key: selic_target_1
-    stat: coef
-    op: lt
+    op: ratio_lt
     threshold: 1.0
     code: D7
     severity: high
-    message: "Policy smoothing is at or above one."
+    source: "Leeper (1991); Davig & Leeper (2006)"
+    message: "Monetary policy was active (long-run response above one); the FTPL regime does not hold."
+  - id: leeper_fiscal_active
+    block: sustainability
+    key: fiscal_margin
+    stat: coef
+    op: lt
+    threshold: 0.0
+    code: D7
+    severity: high
+    source: "Leeper (1991); Bohn (1998); Canzoneri, Cumby & Diba (2001)"
+    message: "The surplus responds enough to stabilise net debt; fiscal policy was passive and the FTPL regime does not hold."
+  - id: blanchard_channel
+    terms:
+      - {block: fx, key: fn_1}
+      - {block: inflation, key: dfx6_1}
+    stat: tstat
+    op: product_gt
+    threshold: 1.65
+    code: D7
+    severity: high
+    source: "Blanchard (2005); Favero & Giavazzi (2004)"
+    message: "Deficit news does not raise inflation through the exchange rate (indirect effect not positive and significant)."
+  - id: rule_smoothing
+    block: rule
+    key: i_lag
+    stat: coef
+    op: between
+    lower: 0.0
+    upper: 1.0
+    code: D7
+    severity: high
+    source: "Clarida, Galí & Gertler (2000)"
+    message: "Policy smoothing lies outside (0, 1)."
+  - id: activity_real_rate
+    block: activity
+    key: rr
+    stat: coef
+    op: lt
+    threshold: 0.0
+    code: D7
+    severity: medium
+    source: "Standard demand channel; Leeper (1991) model block"
+    message: "A higher real rate does not lower activity growth."
+
+nested_test:
+  restricted_model: fiscal_ftpl_restricted
+  description: The same model and rung without fiscal news in the FX and inflation equations.
+  cells: [[ipca_12m, 6], [ipca_12m, 12]]
+  alpha: 0.10
+  blocking: true
 
 discriminating_predictions:
-  - Fiscal credibility and the debt path move inflation and the exchange rate beyond the output gap.
-  - A weak primary-surplus response to debt (non-Ricardian regime) makes inflation sensitive to debt.
-  - A fiscal tightening lowers inflation; a fiscal expansion raises it.
-  - The policy rule responds to debt, not only to inflation and activity.
+  - In a fiscal-dominance regime, deficit news depreciates the real and raises inflation even when the policy rate rises.
+  - The policy rule's long-run response to expected inflation is below one.
+  - Net debt is not stabilised by surplus adjustment.
 
 known_limitations:
-  - The primary surplus is a 12-month flow divided by 12 in the monthly debt identity.
-  - The fiscal reaction may be Ricardian; that is a finding, not a nuisance.
-  - The model is a reduced-form fiscal block, not a structural FTPL DSGE.
-  - The policy rule is fiscal-augmented but remains ad hoc.
-  - Debt data start in 2006-12; the common sample starts in 2007.
-  - GDP is a satellite bridge and is excluded from the school's gate.
-  - No real-time vintages for fiscal revisions.
+  - No sovereign risk premium: licence not confirmed for a public repository.
+  - No market value of debt; the Cochrane valuation decomposition is v2.0.
+  - A single regime for 2006-2019; switching regimes are a Phase 3 extension.
+  - The FTPL is about crises; average monthly accuracy is not its natural test.
+  - The card was designed after the v1.0.1 validation result was known.
 
 revision_policy:
-  max_rounds: 1
+  max_rounds: 3
   frozen_before_estimation: true
   lockbox_visible: false
-  R1: baseline specification described above.
+  cumulative: true
+  ladder:
+    - rung: R1
+      change: Baseline specification described above.
+      targets: []
+    - rung: R2
+      change: >
+        Surplus news from the survey: add the 3-month change in the Focus
+        median primary balance for the next calendar year, sign reversed, to
+        the FX and inflation equations (zero after the origin). Hypothesis:
+        realised surpluses miss news about future surpluses.
+      targets: [blanchard_channel, nested, value_added]
+    - rung: R3
+      change: >
+        Credibility-crisis regime: interact fiscal news with a dummy for
+        2014-01..2016-12 in the FX equation (held at its origin value over the
+        forecast). Keeps R2. Hypothesis: fiscal news moved the real only in the
+        credibility crisis.
+      targets: [blanchard_channel, nested]
   forbidden:
-    - adding new variables not declared in this card
+    - adding variables not declared in this card
     - changing the estimation sample to improve scores
     - using the lockbox for any decision
+    - more than one new hypothesis per round
     - editing the card inside the loop
 
 pass_criteria:
-  blocking_high: [D1, D2, D3, D6, D7]
+  blocking_high: [D1, D2, D3, D6, D7, nested]
   core_target: ipca_12m
   core_horizons: [6, 12]
   core_rule: >
-    Theil U <= 1.05 vs random walk and MZ slope p >= 0.05 at h=6 and h=12,
-    and no significant loss to the Focus consensus (DM p >= 0.10 or
-    focus_ratio <= 1.05).
+    Theil U <= 1.05 and MZ slope p >= 0.05 at h=6 and h=12, no significant loss
+    to Focus, value added over Focus (2026-11-28 a or b), and the nested test.
   auxiliary_rule: >
     Selic h=12: Theil U <= 1.05 and MZ p >= 0.05; otherwise
-    PASS_WITH_LIMITATIONS after the ladder. GDP is a satellite and is excluded.
-  medium_defects: >
-    D4 residual autocorrelation and medium D7 issues are limitations. A failed
-    refutation test is blocking.
+    PASS_WITH_LIMITATIONS after the ladder. GDP is a satellite.
+  nested_rule: Clark-West p < 0.10 against fiscal_ftpl_restricted at IPCA 12m h=6 or h=12.
+  identity_rule: The net-debt identity's mean absolute one-month error is below 1.0 pp of GDP (D2).
   terminal_states: [PASS, PASS_WITH_LIMITATIONS, REJECTED, UNESTIMABLE, UNRESOLVED]
 
 data_policy: >
-  Curated observations carry reference, release, and vintage dates. Validation
-  targets are purged at 2019-12-31. The lockbox 2020-01..2026-10 is sealed.
+  Pseudo-vintages from catalog release lags; no revision history. Validation
+  targets are purged at 2019-12-31. The lockbox has been read; a lockbox score
+  is a diagnostic, never a verdict. A finding of monetary dominance for
+  2006-2019 is a result against the FTPL for this period, not a modelling
+  failure.
 
 provenance:
-  data_source: "BCB SGS"
+  data_source: "BCB SGS/Olinda, IBGE SIDRA"
   data_hash: "recorded in registry manifest"
   code_hash: "recorded in registry manifest"
   spec_hash: "sha256 of this file"

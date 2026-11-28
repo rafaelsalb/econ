@@ -53,7 +53,8 @@ def _windows(start: date, end: date, years: int):
 
 
 def fetch_sgs(spec: SeriesSpec, end: date) -> pd.DataFrame:
-    span = 9 if spec.freq == "D" else 20
+    # Daily queries over about five years are refused for some series.
+    span = 5 if spec.freq == "D" else 20
     rows = []
     for lo, hi in _windows(date.fromisoformat(spec.start), end, span):
         params = {
@@ -77,6 +78,8 @@ def fetch_sgs(spec: SeriesSpec, end: date) -> pd.DataFrame:
 
 
 def _sidra_period(d: date, freq: str = "M") -> str:
+    if freq == "A":
+        return f"{d.year:04d}"
     if freq == "Q":
         quarter = (d.month - 1) // 3 + 1
         return f"{d.year:04d}{quarter:02d}"
@@ -85,6 +88,8 @@ def _sidra_period(d: date, freq: str = "M") -> str:
 
 def _sidra_ref_date(period: str, freq: str) -> date:
     year = int(period[:4])
+    if freq == "A":
+        return date(year, 1, 1)
     code = int(period[4:6])
     if freq == "Q":
         month = (code - 1) * 3 + 1

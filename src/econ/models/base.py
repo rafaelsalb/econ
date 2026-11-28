@@ -17,6 +17,8 @@ class Forecast:
     point: float
     anchor: float | None = None
     notes: str = ""
+    # Optional predictive quantiles, keyed q05..q95 (plan A6).
+    quantiles: dict[str, float] | None = None
 
 
 class Model(Protocol):

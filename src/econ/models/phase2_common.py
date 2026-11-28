@@ -51,6 +51,7 @@ def ols_hac(y: pd.Series, X: pd.DataFrame, maxlags: int = 12) -> dict:
     return {
         "params": res.params,
         "tstats": res.tvalues,
+        "cov": res.cov_params(),
         "resid": pd.Series(res.resid.to_numpy(), index=y.index),
         "rsquared": float(res.rsquared),
         "condition": scaled_condition(X),
@@ -78,6 +79,14 @@ def diagnostics_payload(
         "resid_sd": {name: float(eq["resid"].std()) for name, eq in equations.items()},
         "params": {name: {k: float(v) for k, v in eq["params"].items()} for name, eq in equations.items()},
         "tstats": {name: {k: float(v) for k, v in eq["tstats"].items()} for name, eq in equations.items()},
+        "cov": {
+            name: {
+                a: {b: float(eq["cov"].loc[a, b]) for b in eq["cov"].columns}
+                for a in eq["cov"].index
+            }
+            for name, eq in equations.items()
+            if eq.get("cov") is not None
+        },
         "leak_ok": panel.is_as_of(),
         "max_release": str(panel.obs["release_date"].max()),
         **(extra or {}),

@@ -63,7 +63,8 @@ def test_monetarist_with_late_money_data_stays_on_the_calendar(obs, monkeypatch)
     panel = Panel.build(ORIGIN, _late(obs, "m2", ORIGIN))
     assert panel.monthly("m2").index[-1] == month_of(ORIGIN) - 2
     _tag_steps(monkeypatch, [month_of(ORIGIN) - 2])
-    _assert_calendar(Monetarist().forecast(panel), ORIGIN)
+    # v1.1 reseasonalises inflation, so the Selic carries the calendar check.
+    _assert_calendar(Monetarist().forecast(panel), ORIGIN, targets=("selic",))
 
 
 def test_bvar_benchmark_with_late_activity_data_stays_on_the_calendar(obs, monkeypatch):
@@ -90,14 +91,18 @@ def test_ipca_horizon_zero_is_the_origin_month_at_every_validation_origin(obs, m
     from econ.models import monetarist
 
     real_estimate = monetarist.estimate
+    fits = []
 
-    def estimate(panel):
-        fit = real_estimate(panel)
+    def estimate(*args, **kwargs):
+        fit = real_estimate(*args, **kwargs)
         last[0] = fit.Y.index[-1]
+        fits.append(fit)
         return fit
 
     monkeypatch.setattr(monetarist, "estimate", estimate)
     for origin in monthly_origins(date(2010, 1, 1), date(2019, 12, 31)):
         rows = model.forecast(Panel.build(origin, obs))
         zero = next(r for r in rows if r.target == "ipca_m" and r.horizon == 0)
-        assert zero.point == pytest.approx(month_of(origin).ordinal / 1000), origin
+        # v1.1 adds the origin month's projected seasonal factor back.
+        seasonal = fits[-1].stl.factor(month_of(origin))
+        assert zero.point == pytest.approx(month_of(origin).ordinal / 1000 + seasonal), origin

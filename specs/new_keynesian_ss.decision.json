@@ -1,0 +1,339 @@
+{
+  "model_id": "new_keynesian_ss",
+  "card_version": "2.0.0",
+  "card_hash": "f34cbda2882a344b42993b9435f3349f803a7442f406f2e3543ff78edf509e8c",
+  "validation_window": [
+    "2010-01-01",
+    "2019-12-31"
+  ],
+  "max_rounds": 1,
+  "history": [
+    {
+      "round": 1,
+      "variant": "R1",
+      "run_id": "e4dba252ad684a3e",
+      "status": "REJECTED",
+      "reason": "high-severity defects remain",
+      "n_high": 2,
+      "n_medium": 1,
+      "defect_codes": [
+        "D5",
+        "D7"
+      ],
+      "core": [
+        {
+          "horizon": 6,
+          "theil_u": 0.45832227923193647,
+          "mz_slope_p": 0.22034123611013876
+        },
+        {
+          "horizon": 12,
+          "theil_u": 0.4363946060377971,
+          "mz_slope_p": 0.13483974067014343
+        }
+      ],
+      "nested": [
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "gdp_qq",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "gdp_qq",
+          "horizon": 1,
+          "n": 117,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "gdp_qq",
+          "horizon": 2,
+          "n": 114,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "gdp_qq",
+          "horizon": 3,
+          "n": 111,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "gdp_qq",
+          "horizon": 4,
+          "n": 108,
+          "rmse_ratio": 1.0,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_12m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0046601458581876,
+          "cw_stat": 0.3359975571838906,
+          "cw_p": 0.368436354292201
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_12m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9940645295890334,
+          "cw_stat": 0.8202633401236805,
+          "cw_p": 0.2060330001805492
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_12m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 0.9962577184826426,
+          "cw_stat": 0.5393065672122065,
+          "cw_p": 0.29483766907759645
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": 0.9989575711428377,
+          "cw_stat": 0.6241774329810812,
+          "cw_p": 0.26625553280699366
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 1,
+          "n": 119,
+          "rmse_ratio": 1.0035677258333453,
+          "cw_stat": 0.2296172668339883,
+          "cw_p": 0.40919459417515014
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 2,
+          "n": 118,
+          "rmse_ratio": 1.0074923882184246,
+          "cw_stat": -0.06464201765152498,
+          "cw_p": 0.5257704852991605
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 1.0051038628337063,
+          "cw_stat": 0.053811934165094305,
+          "cw_p": 0.47854250060436854
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 4,
+          "n": 116,
+          "rmse_ratio": 0.9988626544985406,
+          "cw_stat": 0.5754850336792584,
+          "cw_p": 0.28248165482975485
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 5,
+          "n": 115,
+          "rmse_ratio": 0.9948647851222215,
+          "cw_stat": 1.5386617606622477,
+          "cw_p": 0.06194344615983245
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 0.9936517124961215,
+          "cw_stat": 1.5008546607707178,
+          "cw_p": 0.06669657859798993
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 7,
+          "n": 113,
+          "rmse_ratio": 0.9922649095650159,
+          "cw_stat": 1.8897871084289115,
+          "cw_p": 0.02939321919632584
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 8,
+          "n": 112,
+          "rmse_ratio": 0.9979472688273086,
+          "cw_stat": 0.6141859856663452,
+          "cw_p": 0.2695462165437275
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 9,
+          "n": 111,
+          "rmse_ratio": 1.0017151908066302,
+          "cw_stat": 0.23690467104760934,
+          "cw_p": 0.40636537308027204
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 10,
+          "n": 110,
+          "rmse_ratio": 1.007193119454101,
+          "cw_stat": -0.15742634438761816,
+          "cw_p": 0.5625455737535199
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 11,
+          "n": 109,
+          "rmse_ratio": 1.0059729149551375,
+          "cw_stat": -0.12667299997599665,
+          "cw_p": 0.5504003917217231
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "ipca_m",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0031875278142872,
+          "cw_stat": 0.10026077675921535,
+          "cw_p": 0.4600686480749675
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "selic",
+          "horizon": 0,
+          "n": 120,
+          "rmse_ratio": NaN,
+          "cw_stat": NaN,
+          "cw_p": NaN
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "selic",
+          "horizon": 3,
+          "n": 117,
+          "rmse_ratio": 0.9909268526744671,
+          "cw_stat": 1.186497059588046,
+          "cw_p": 0.11771303100037511
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "selic",
+          "horizon": 6,
+          "n": 114,
+          "rmse_ratio": 1.0089901982464335,
+          "cw_stat": 0.12032970865326532,
+          "cw_p": 0.45211098549195294
+        },
+        {
+          "model_id": "new_keynesian_ss",
+          "restricted_id": "new_keynesian_ss_restricted",
+          "target": "selic",
+          "horizon": 12,
+          "n": 108,
+          "rmse_ratio": 1.0148708451944646,
+          "cw_stat": -0.2587890169493262,
+          "cw_p": 0.602100983757606
+        }
+      ],
+      "advisory": []
+    }
+  ],
+  "terminal": {
+    "status": "REJECTED",
+    "reason": "high-severity defects remain",
+    "blocking": [
+      {
+        "code": "D7",
+        "severity": "high",
+        "message": "Three-month FX pass-through is not positive and significant.",
+        "evidence": {
+          "test": "fx_pass_through",
+          "op": "gt",
+          "stat": "tstat",
+          "value": -0.7911423377108835,
+          "block": "pc",
+          "key": "dfx3_1",
+          "threshold": 1.65,
+          "source": "Correa & Minella (2010)"
+        },
+        "owner": "modeler"
+      },
+      {
+        "code": "D5",
+        "severity": "high",
+        "message": "The school's variables do not improve on the restricted model (new_keynesian_ss_restricted) at any named cell (Clark-West p >= 0.1)",
+        "evidence": {
+          "target": "ipca_12m",
+          "horizon": 6,
+          "rule": "nested",
+          "test": "nested",
+          "cells": {
+            "ipca_12m h=6": {
+              "cw_p": 0.206,
+              "rmse_ratio": 0.9941
+            },
+            "ipca_12m h=12": {
+              "cw_p": 0.2948,
+              "rmse_ratio": 0.9963
+            }
+          },
+          "restricted_model": "new_keynesian_ss_restricted"
+        },
+        "owner": "modeler"
+      }
+    ],
+    "next": null,
+    "round": 1,
+    "variant": "R1",
+    "run_id": "e4dba252ad684a3e"
+  }
+}

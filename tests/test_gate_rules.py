@@ -79,10 +79,18 @@ def _errors(model_error: float, episode_error: float | None = None):
 
 def test_value_added_needs_a_clear_win():
     assert not value_added(_errors(1.0), "m")[0]
-    assert not value_added(_errors(0.97), "m")[0]
     assert value_added(_errors(0.94), "m")[0]
     assert value_added(_errors(1.1, episode_error=0.85), "m")[0]
     assert not value_added(_errors(1.1, episode_error=0.93), "m")[0]
+
+
+def test_a_small_head_to_head_win_counts_only_through_encompassing():
+    ok, evidence = value_added(_errors(0.97), "m")
+    # 3% is short of the 5% head-to-head bar ...
+    assert evidence["focus_ratios"]["ipca_12m h=6 validation"] > 0.95
+    # ... but a model that is better at every origin also adds to Focus (A5).
+    assert evidence["encompassing"]["ipca_12m h=6"]["passes"]
+    assert ok
 
 
 def test_a_model_that_never_beats_focus_does_not_pass():
