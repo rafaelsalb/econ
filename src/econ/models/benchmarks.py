@@ -11,6 +11,7 @@ from ..vintage import Panel
 from .base import Forecast, validate_rows
 from .common import (
     MinnesotaBVAR,
+    calendar_forecast,
     fit_ar,
     focus_annual,
     forecast_ar,
@@ -169,8 +170,9 @@ class BVARBenchmark:
             raise ValueError("monthly BVAR: insufficient history")
 
         bvar_m = MinnesotaBVAR(p=2, lam=0.2, delta=0.5).fit(mdf.to_numpy())
-        fc_m = bvar_m.forecast(13)
-        path = _monthly_path(fc_m[:, 0], panel.origin)
+        m0 = month_of(panel.origin)
+        fc_m = calendar_forecast(bvar_m, mdf.index[-1], m0 + 12).loc[m0:]
+        path = fc_m[0]
         rows = ipca_rows(path, ipca, panel.origin)
 
         qdf = _quarterly_from_monthly(panel)
@@ -185,7 +187,7 @@ class BVARBenchmark:
         gdp = panel.quarterly("gdp_qq")
         rows += gdp_rows(gvals, panel.origin, float(gdp.iloc[-1]))
 
-        spath = _monthly_path(fc_m[:, 2], panel.origin)
+        spath = fc_m[2]
         rows += selic_rows(spath, panel.origin, float(selic.iloc[-1]))
         return validate_rows(rows, self.model_id)
 

@@ -8,7 +8,13 @@ import pandas as pd
 from ..targets import month_of
 from ..vintage import Panel
 from .base import Forecast, validate_rows
-from .common import MinnesotaBVAR, gdp_rows, ipca_rows, selic_rows
+from .common import (
+    MinnesotaBVAR,
+    calendar_forecast,
+    gdp_rows,
+    ipca_rows,
+    selic_rows,
+)
 from .phase2_common import (
     bridge_gdp,
     diagnostics_payload,
@@ -106,16 +112,15 @@ class Monetarist:
         fit = estimate(panel)
         m0 = month_of(panel.origin)
         pi_hist = panel.monthly("ipca_m")
-        fc = fit.bvar.forecast(15)
+        fc = calendar_forecast(fit.bvar, fit.Y.index[-1], m0 + 14)
         idx = pd.period_range(m0, m0 + 12, freq="M")
-        pi_path = pd.Series(fc[:13, 0], index=idx)
-        selic_path = pd.Series(fc[:13, 4], index=idx)
+        pi_path = fc.loc[idx, 0]
+        selic_path = fc.loc[idx, 4]
 
         last_month, last_level = panel.latest("ibc_br")
-        if last_month != m0 - 1:
-            raise ValueError(f"monetarist: IBC ends {last_month}, expected {m0 - 1}")
+        growth = fc.loc[last_month + 1 :, 3].to_numpy()
         ibc_level = level_path_from_growth(
-            last_month, float(last_level), fc[:, 3], 14
+            last_month, float(last_level), growth, len(growth)
         )
         gdp_fc, _ = bridge_gdp(panel, ibc_level, panel.origin)
 

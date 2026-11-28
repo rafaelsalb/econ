@@ -212,6 +212,19 @@ class MinnesotaBVAR:
         return np.vstack(out)
 
 
+def calendar_forecast(
+    bvar: MinnesotaBVAR, last: pd.Period, through: pd.Period
+) -> pd.DataFrame:
+    """Forecast from the sample's last month to `through`, indexed by month.
+
+    Release lags can leave the sample ending before `m0 - 1`, so a step number
+    is not a calendar month.
+    """
+    steps = (through - last).n
+    index = pd.period_range(last + 1, through, freq="M")
+    return pd.DataFrame(bvar.forecast(steps), index=index)
+
+
 def focus_annual(panel, series_id: str) -> dict[int, float]:
     g = panel.obs[panel.obs["series_id"] == series_id]
     if g.empty:
