@@ -12,7 +12,9 @@ from ..config import ESTIMATION_START, NK_ESTIMATION_START
 from ..targets import compound, month_of, quarter_of, target_for
 from ..vintage import Panel
 from .base import Forecast, validate_rows
+from .bridge import bridge_forecast, fit_bridge, splice
 from .common import (
+    coef,
     fit_ar,
     forecast_ar,
     gdp_rows,
@@ -181,10 +183,6 @@ def estimate(panel: Panel, est_start: str = NK_ESTIMATION_START, variant: str = 
     )
 
 
-def _coef(params: pd.Series, name: str) -> float:
-    return float(params[name]) if name in params.index else 0.0
-
-
 def _forecast_paths(panel: Panel, fit: NKFit, variant: str = "R1", steps: int = 14):
     m0 = month_of(panel.origin)
     pi_hist = panel.monthly("ipca_m")
@@ -231,23 +229,23 @@ def _forecast_paths(panel: Panel, fit: NKFit, variant: str = "R1", steps: int = 
             else path_i[t - 1] - focus_M
         )
         path_gap[t] = float(
-            _coef(b_is, "const")
-            + _coef(b_is, "gap_1") * gap_1
-            + _coef(b_is, "gap_2") * gap_2
-            + _coef(b_is, "rr") * (r_1 - RSTAR)
-            + _coef(b_is, "covid") * covid_term
+            coef(b_is, "const")
+            + coef(b_is, "gap_1") * gap_1
+            + coef(b_is, "gap_2") * gap_2
+            + coef(b_is, "rr") * (r_1 - RSTAR)
+            + coef(b_is, "covid") * covid_term
         )
 
         pi_1, pi_2 = path_pi[t - 1], path_pi[t - 2]
         dfx_1 = dfx_minus1 if j == 0 else 0.0
         path_pi[t] = float(
-            _coef(b_nk, "const")
-            + _coef(b_nk, "pi1_rel") * pi_1
-            + _coef(b_nk, "pi2_rel") * pi_2
-            + _coef(b_nk, "pi_e") * pi_e_m
-            + _coef(b_nk, "gap_1") * gap_1
-            + _coef(b_nk, "dfx_1") * dfx_1
-            + _coef(b_nk, "covid") * covid_term
+            coef(b_nk, "const")
+            + coef(b_nk, "pi1_rel") * pi_1
+            + coef(b_nk, "pi2_rel") * pi_2
+            + coef(b_nk, "pi_e") * pi_e_m
+            + coef(b_nk, "gap_1") * gap_1
+            + coef(b_nk, "dfx_1") * dfx_1
+            + coef(b_nk, "covid") * covid_term
         )
 
         if j > 0:
@@ -260,9 +258,9 @@ def _forecast_paths(panel: Panel, fit: NKFit, variant: str = "R1", steps: int = 
             path_i[t] = float(
                 target_t
                 + RSTAR
-                + _coef(b_tr, "i_lag") * (path_i[t - 1] - target_t - RSTAR)
-                + _coef(b_tr, "pi_gap") * (anchor - target_t)
-                + _coef(b_tr, "gap_1") * path_gap[t - 1]
+                + coef(b_tr, "i_lag") * (path_i[t - 1] - target_t - RSTAR)
+                + coef(b_tr, "pi_gap") * (anchor - target_t)
+                + coef(b_tr, "gap_1") * path_gap[t - 1]
             )
 
     pi_path = pd.Series(path_pi).sort_index()
@@ -288,46 +286,16 @@ def _forecast_paths(panel: Panel, fit: NKFit, variant: str = "R1", steps: int = 
                 g_trend + (gap_path[t] - gap_path[t - 1]) / 100.0
             )
 
-    q0 = quarter_of(panel.origin)
-
-    def quarter_ibc(q: pd.Period) -> float:
-        months = pd.period_range(q.start_time, q.end_time, freq="M")
-        vals = []
-        for m in months:
-            vals.append(
-                float(ibc_hist.loc[m]) if m <= m0 - 1 else float(levels[m])
-            )
-        return float(np.mean(vals))
-
-    qlevels = {q: quarter_ibc(q) for q in pd.period_range(q0 - 3, q0 + 4, freq="Q")}
-    ibc_qq = {
-        q: 100 * np.log(qlevels[q] / qlevels[q - 1])
-        for q in pd.period_range(q0 - 2, q0 + 4, freq="Q")
-    }
-
     # The bridge is estimated on observed months only.
-    ibc_q = ibc_actual.groupby(ibc_actual.index.asfreq("Q")).mean()
-    counts = ibc_actual.groupby(ibc_actual.index.asfreq("Q")).count()
-    ibc_q = ibc_q[counts == 3]
-    ibc_q_qq = 100 * np.log(ibc_q).diff()
-    gdp = panel.quarterly("gdp_qq")
-    bridge = pd.concat([gdp.rename("gdp"), ibc_q_qq.rename("ibc")], axis=1, join="inner")
-    bridge["ibc_lag"] = bridge["ibc"].shift(1)
-    bridge = bridge.dropna()
-    bridge = bridge[bridge.index >= pd.Period(ESTIMATION_START, "Q")]
-    if len(bridge) < 20:
-        raise ValueError("NK bridge: insufficient history")
-    Xb = np.column_stack(
-        [np.ones(len(bridge)), bridge["ibc"].to_numpy(), bridge["ibc_lag"].to_numpy()]
+    beta, _ = fit_bridge(
+        ibc_actual,
+        panel.quarterly("gdp_qq"),
+        est_start=ESTIMATION_START,
+        min_obs=20,
+        label="NK bridge",
     )
-    beta, *_ = np.linalg.lstsq(Xb, bridge["gdp"].to_numpy(), rcond=None)
-
-    gdp_fc = {
-        h: float(
-            beta[0] + beta[1] * ibc_qq[q0 + h] + beta[2] * ibc_qq[q0 + h - 1]
-        )
-        for h in range(5)
-    }
+    path = splice(ibc_hist[ibc_hist.index <= m0 - 1], pd.Series(levels).sort_index())
+    gdp_fc = bridge_forecast(beta, path, quarter_of(panel.origin))
 
     return pi_path, i_path, gap_path, pd.Series(gdp_fc), focus_M
 

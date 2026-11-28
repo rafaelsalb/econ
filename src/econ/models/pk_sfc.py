@@ -8,7 +8,7 @@ import pandas as pd
 from ..targets import compound, month_of, quarter_of
 from ..vintage import Panel
 from .base import Forecast, validate_rows
-from .common import gdp_rows, ipca_rows, selic_rows
+from .common import coef, gdp_rows, ipca_rows, selic_rows
 from .phase2_common import (
     debt_step,
     diagnostics_payload,
@@ -131,10 +131,6 @@ def estimate(panel: Panel) -> SFCFit:
     )
 
 
-def _c(params: pd.Series, name: str) -> float:
-    return float(params[name]) if name in params.index else 0.0
-
-
 def simulate(fit: SFCFit, panel: Panel) -> dict[str, pd.Series]:
     """Iterate the quarterly system from the last national accounts to q0 + 5."""
     df = fit.data
@@ -168,19 +164,19 @@ def simulate(fit: SFCFit, panel: Panel) -> dict[str, pd.Series]:
 
     for q in pd.period_range(start_q, end_q, freq="Q"):
         real_rate = selic / 4 - pi_d[q - 1]
-        c[q] = _c(b_c, "const") + _c(b_c, "real_gdp_1") * y[q - 1] + _c(b_c, "real_rate_1") * real_rate
-        i[q] = _c(b_i, "const") + _c(b_i, "real_gdp_1") * y[q - 1] + _c(b_i, "real_rate_1") * real_rate
-        g[q] = _c(b_g, "const") + _c(b_g, "govt_consumption_real_1") * g[q - 1]
+        c[q] = coef(b_c, "const") + coef(b_c, "real_gdp_1") * y[q - 1] + coef(b_c, "real_rate_1") * real_rate
+        i[q] = coef(b_i, "const") + coef(b_i, "real_gdp_1") * y[q - 1] + coef(b_i, "real_rate_1") * real_rate
+        g[q] = coef(b_g, "const") + coef(b_g, "govt_consumption_real_1") * g[q - 1]
         fx_g = fx_last if q == start_q else 0.0
-        x[q] = _c(b_x, "const") + _c(b_x, "exports_real_1") * x[q - 1] + _c(b_x, "fx_g_1") * fx_g
-        m[q] = _c(b_m, "const") + _c(b_m, "real_gdp_1") * y[q - 1] + _c(b_m, "fx_g_1") * fx_g
+        x[q] = coef(b_x, "const") + coef(b_x, "exports_real_1") * x[q - 1] + coef(b_x, "fx_g_1") * fx_g
+        m[q] = coef(b_m, "const") + coef(b_m, "real_gdp_1") * y[q - 1] + coef(b_m, "fx_g_1") * fx_g
         y[q] = c[q] + i[q] + g[q] + x[q] - m[q]
         gdp_g[q] = 100 * np.log(y[q] / y[q - 1]) if y[q] > 0 else 0.0
         pi_d[q] = (
-            _c(b_d, "const")
-            + _c(b_d, "pi_deflator_1") * pi_d[q - 1]
-            + _c(b_d, "fx_g_1") * fx_g
-            + _c(b_d, "gdp_g_1") * gdp_g[q - 1]
+            coef(b_d, "const")
+            + coef(b_d, "pi_deflator_1") * pi_d[q - 1]
+            + coef(b_d, "fx_g_1") * fx_g
+            + coef(b_d, "gdp_g_1") * gdp_g[q - 1]
         )
         p[q] = p[q - 1] * (1 + pi_d[q] / 100)
         nominal_growth = ((1 + pi_d[q] / 100) * (1 + gdp_g[q] / 100) - 1) * 100
@@ -234,7 +230,7 @@ class PostKeynesianSFC:
 
         quarters = pd.period_range(q0, q0 + 5, freq="Q")
         pi_ipca_q = {
-            q: _c(b_p, "const") + _c(b_p, "pi_deflator") * pi_d[q] for q in quarters
+            q: coef(b_p, "const") + coef(b_p, "pi_deflator") * pi_d[q] for q in quarters
         }
         monthly = {}
         for q in quarters:

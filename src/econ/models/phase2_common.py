@@ -5,11 +5,11 @@ from datetime import date
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from statsmodels.stats.diagnostic import acorr_ljungbox
 
 from ..targets import month_of, quarter_of
 from .base import Forecast
-from .common import scaled_condition
+from .bridge import bridge_forecast, fit_bridge, splice
+from .common import lb_p, scaled_condition
 
 
 def primary_surplus(panel) -> pd.Series:
@@ -57,13 +57,6 @@ def ols_hac(y: pd.Series, X: pd.DataFrame, maxlags: int = 12) -> dict:
     }
 
 
-def lb_p(resid: pd.Series, lags: int = 12) -> float:
-    resid = resid.dropna()
-    if len(resid) < lags + 5:
-        return float("nan")
-    return float(acorr_ljungbox(resid, lags=[lags], return_df=True)["lb_pvalue"].iloc[0])
-
-
 def diagnostics_payload(
     panel,
     *,
@@ -98,45 +91,13 @@ def bridge_gdp(
     est_start: str = "2005-01-01",
 ) -> tuple[dict[int, float], dict]:
     hist = panel.monthly("ibc_br")
-    qkey = hist.index.asfreq("Q")
-    counts = hist.groupby(qkey).count()
-    qlevel = hist.groupby(qkey).mean()[counts == 3]
-    ibc_qq = 100 * np.log(qlevel).diff()
-    gdp = panel.quarterly("gdp_qq")
-    df = pd.concat([gdp.rename("gdp"), ibc_qq.rename("ibc")], axis=1, join="inner")
-    df["ibc_lag"] = df["ibc"].shift(1)
-    df = df.dropna()
-    df = df[df.index >= pd.Period(est_start, "Q")]
-    if len(df) < 16:
-        raise ValueError("bridge: insufficient history")
-    X = np.column_stack([np.ones(len(df)), df["ibc"].to_numpy(), df["ibc_lag"].to_numpy()])
-    beta, *_ = np.linalg.lstsq(X, df["gdp"].to_numpy(), rcond=None)
-
-    m0 = month_of(origin)
-    q0 = quarter_of(origin)
-
-    def qlev(q: pd.Period) -> float:
-        months = pd.period_range(q.start_time, q.end_time, freq="M")
-        vals = []
-        for m in months:
-            if m <= m0 - 1 and m in hist.index:
-                vals.append(float(hist.loc[m]))
-            else:
-                vals.append(float(ibc_level.loc[m]))
-        return float(np.mean(vals))
-
-    qlevels = {q: qlev(q) for q in pd.period_range(q0 - 3, q0 + 4, freq="Q")}
-    ibc_fc = {
-        q: 100 * np.log(qlevels[q] / qlevels[q - 1])
-        for q in pd.period_range(q0 - 2, q0 + 4, freq="Q")
-    }
-    gdp_fc = {
-        h: float(beta[0] + beta[1] * ibc_fc[q0 + h] + beta[2] * ibc_fc[q0 + h - 1])
-        for h in range(5)
-    }
-    return gdp_fc, {
+    beta, nobs = fit_bridge(
+        hist, panel.quarterly("gdp_qq"), est_start=est_start, min_obs=16, label="bridge"
+    )
+    path = splice(hist[hist.index <= month_of(origin) - 1], ibc_level)
+    return bridge_forecast(beta, path, quarter_of(origin)), {
         "params": {"const": float(beta[0]), "ibc": float(beta[1]), "ibc_lag": float(beta[2])},
-        "nobs": int(len(df)),
+        "nobs": nobs,
     }
 
 

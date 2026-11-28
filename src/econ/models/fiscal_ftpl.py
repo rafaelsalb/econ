@@ -8,7 +8,7 @@ import pandas as pd
 from ..targets import month_of
 from ..vintage import Panel
 from .base import Forecast, validate_rows
-from .common import gdp_rows, ipca_rows, selic_rows
+from .common import coef, gdp_rows, ipca_rows, selic_rows
 from .phase2_common import (
     bridge_gdp,
     debt_step,
@@ -83,10 +83,6 @@ def estimate(panel: Panel) -> FiscalFit:
     )
 
 
-def _c(params: pd.Series, name: str) -> float:
-    return float(params[name]) if name in params.index else 0.0
-
-
 def simulate(fit: FiscalFit, panel: Panel) -> dict[str, pd.Series]:
     """Iterate the five equations from the last complete month to m0 + 14."""
     df = fit.data
@@ -119,34 +115,34 @@ def simulate(fit: FiscalFit, panel: Panel) -> dict[str, pd.Series]:
     for t in pd.period_range(last + 1, m0 + 14, freq="M"):
         fx_term = fx_last if t == last + 1 else 0.0
         surplus_t = (
-            _c(b_f, "const")
-            + _c(b_f, "debt_gdp_1") * debt_path[t - 1]
-            + _c(b_f, "ibc_g_1") * ibc_path[t - 1]
-            + _c(b_f, "selic_target_1") * selic_path[t - 1]
+            coef(b_f, "const")
+            + coef(b_f, "debt_gdp_1") * debt_path[t - 1]
+            + coef(b_f, "ibc_g_1") * ibc_path[t - 1]
+            + coef(b_f, "selic_target_1") * selic_path[t - 1]
         )
         ibc_t = (
-            _c(b_a, "const")
-            + _c(b_a, "ibc_g_1") * ibc_path[t - 1]
-            + _c(b_a, "real_rate")
+            coef(b_a, "const")
+            + coef(b_a, "ibc_g_1") * ibc_path[t - 1]
+            + coef(b_a, "real_rate")
             * (selic_path[t - 1] - pi_path[t - 1])
         )
         pi_t = (
-            _c(b_pi, "const")
-            + _c(b_pi, "ipca_m_1") * pi_path[t - 1]
-            + _c(b_pi, "primary_surplus_12m_1") * surplus_path[t - 1]
-            + _c(b_pi, "debt_gdp_1") * debt_path[t - 1]
-            + _c(b_pi, "fx_g_1") * fx_term
-            + _c(b_pi, "ibc_g_1") * ibc_path[t - 1]
+            coef(b_pi, "const")
+            + coef(b_pi, "ipca_m_1") * pi_path[t - 1]
+            + coef(b_pi, "primary_surplus_12m_1") * surplus_path[t - 1]
+            + coef(b_pi, "debt_gdp_1") * debt_path[t - 1]
+            + coef(b_pi, "fx_g_1") * fx_term
+            + coef(b_pi, "ibc_g_1") * ibc_path[t - 1]
         )
         if t == m0:
             selic_t = actual_selic
         else:
             selic_t = (
-                _c(b_s, "const")
-                + _c(b_s, "selic_target_1") * selic_path[t - 1]
-                + _c(b_s, "ipca_m_1") * pi_path[t - 1]
-                + _c(b_s, "ibc_g_1") * ibc_path[t - 1]
-                + _c(b_s, "debt_gdp_1") * debt_path[t - 1]
+                coef(b_s, "const")
+                + coef(b_s, "selic_target_1") * selic_path[t - 1]
+                + coef(b_s, "ipca_m_1") * pi_path[t - 1]
+                + coef(b_s, "ibc_g_1") * ibc_path[t - 1]
+                + coef(b_s, "debt_gdp_1") * debt_path[t - 1]
             )
         nominal_growth = ((1 + pi_t / 100) * (1 + ibc_t / 100) - 1) * 100
         debt_t = debt_step(

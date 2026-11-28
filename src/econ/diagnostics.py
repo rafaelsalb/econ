@@ -5,17 +5,10 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
-from statsmodels.stats.diagnostic import acorr_ljungbox
 
+from .models.common import lb_p
 from .models.new_keynesian import NKFit, estimate
 from .vintage import Panel
-
-
-def _lb_p(resid: pd.Series, lags: int = 12) -> float:
-    if len(resid.dropna()) < lags + 5:
-        return float("nan")
-    out = acorr_ljungbox(resid.dropna(), lags=[lags], return_df=True)
-    return float(out["lb_pvalue"].iloc[0])
 
 
 def fit_diagnostics(panel: Panel, variant: str = "R1") -> dict:
@@ -38,9 +31,9 @@ def fit_diagnostics(panel: Panel, variant: str = "R1") -> dict:
             "taylor": fit.condition_taylor,
         },
         "ljung_box_p": {
-            "is": _lb_p(fit.is_resid),
-            "nkpc": _lb_p(fit.nkpc_resid),
-            "taylor": _lb_p(fit.taylor_resid),
+            "is": lb_p(fit.is_resid),
+            "nkpc": lb_p(fit.nkpc_resid),
+            "taylor": lb_p(fit.taylor_resid),
         },
         "resid_sd": {
             "is": float(fit.is_resid.std()),

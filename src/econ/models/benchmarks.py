@@ -9,6 +9,7 @@ from ..config import ESTIMATION_START
 from ..targets import compound, month_of, quarter_of
 from ..vintage import Panel
 from .base import Forecast, validate_rows
+from .bridge import bridge_forecast, fit_bridge, splice
 from .common import (
     MinnesotaBVAR,
     calendar_forecast,
@@ -204,20 +205,8 @@ class IBCBridge:
         ibc = ibc[ibc.index >= _est_start()]
         gdp = panel.quarterly("gdp_qq")
 
-        qtr = ibc.index.asfreq("Q")
-        grp = ibc.groupby(qtr)
-        counts = grp.count()
-        qlevel = grp.mean()[counts == 3]
-        ibc_qq = 100 * np.log(qlevel).diff()
-
-        df = pd.concat([gdp.rename("gdp"), ibc_qq.rename("ibc")], axis=1, join="inner")
-        df["ibc_lag"] = df["ibc"].shift(1)
-        reg = df.dropna()
-        if len(reg) < 20:
-            raise ValueError("bridge: insufficient history")
-        X = np.column_stack([np.ones(len(reg)), reg["ibc"].to_numpy(), reg["ibc_lag"].to_numpy()])
-        y = reg["gdp"].to_numpy()
-        beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+        # The sample is already restricted by month, so no quarterly start.
+        beta, _ = fit_bridge(ibc, gdp, est_start=None, min_obs=20, label="bridge")
 
         growth = 100 * np.log(ibc).diff().dropna()
         p, ar_beta = fit_ar(growth.to_numpy(), 3)
@@ -229,33 +218,9 @@ class IBCBridge:
             p_m = last_month + j
             levels[p_m] = levels[p_m - 1] * np.exp(g / 100.0)
 
-        m0 = month_of(panel.origin)
-        q0 = quarter_of(panel.origin)
-
-        def quarter_level(q: pd.Period) -> float:
-            months = pd.period_range(q.start_time, q.end_time, freq="M")
-            vals = []
-            for m in months:
-                if m in levels:
-                    vals.append(levels[m])
-                elif m in ibc.index:
-                    vals.append(float(ibc.loc[m]))
-                elif m < m0:
-                    vals.append(float(ibc.loc[m]))
-                else:
-                    raise ValueError(f"bridge: no level for {m}")
-            return float(np.mean(vals))
-
-        qlevels = {}
-        for q in pd.period_range(q0 - 2, q0 + 4, freq="Q"):
-            qlevels[q] = quarter_level(q)
-
-        gvals = {}
-        for h in range(5):
-            q = q0 + h
-            ibc_q = 100 * np.log(qlevels[q] / qlevels[q - 1])
-            ibc_lag = 100 * np.log(qlevels[q - 1] / qlevels[q - 2])
-            gvals[h] = float(beta[0] + beta[1] * ibc_q + beta[2] * ibc_lag)
+        projected = pd.Series(levels).sort_index()
+        path = splice(ibc[ibc.index < last_month], projected)
+        gvals = bridge_forecast(beta, path, quarter_of(panel.origin))
 
         rows = gdp_rows(gvals, panel.origin, float(gdp.iloc[-1]))
         return validate_rows(rows, self.model_id)

@@ -4,6 +4,7 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
+from statsmodels.stats.diagnostic import acorr_ljungbox
 
 from ..targets import compound, inflation_12m_from_path, month_of, quarter_of
 from .base import Forecast
@@ -218,6 +219,19 @@ class MinnesotaBVAR:
             out.append(y)
             hist = np.vstack([hist[1:], y])
         return np.vstack(out)
+
+
+def lb_p(resid: pd.Series, lags: int = 12) -> float:
+    """Ljung-Box p-value, or NaN when the residual series is too short."""
+    resid = resid.dropna()
+    if len(resid) < lags + 5:
+        return float("nan")
+    return float(acorr_ljungbox(resid, lags=[lags], return_df=True)["lb_pvalue"].iloc[0])
+
+
+def coef(params: pd.Series, name: str) -> float:
+    """A fitted coefficient, or zero when the regressor was not included."""
+    return float(params[name]) if name in params.index else 0.0
 
 
 def scaled_condition(X) -> float:
