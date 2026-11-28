@@ -52,60 +52,96 @@ def attach_realized(forecasts: pd.DataFrame, obs: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def dm_test(e1: np.ndarray, e2: np.ndarray, h: int) -> tuple[float, float]:
+def overlap_steps(target: str, horizon: int) -> int:
+    """Forecast length in origin steps: errors `k - 1` origins apart still overlap.
+
+    Origins are monthly. A monthly target at horizon `h` is `h + 1` steps ahead
+    (the nowcast is one step); a quarterly target spans three origins a quarter.
+    """
+    steps = horizon + 1
+    return 3 * steps if target == "gdp_qq" else steps
+
+
+# Fewer than this many non-overlapping blocks and no p-value is reported.
+MIN_BLOCKS = 4
+
+
+def _testable(n: int, steps: int) -> bool:
+    return n >= 8 and n >= MIN_BLOCKS * steps
+
+
+def dm_test(e1: np.ndarray, e2: np.ndarray, steps: int) -> tuple[float, float]:
+    """Diebold-Mariano with the Harvey-Leybourne-Newbold correction.
+
+    The long-run variance uses an unweighted window over the `steps - 1`
+    autocovariances the overlap implies, falling back to Bartlett weights when
+    that estimate is not positive.
+    """
     d = np.asarray(e1, float) ** 2 - np.asarray(e2, float) ** 2
     n = len(d)
-    if n < 8:
+    if not _testable(n, steps):
         return np.nan, np.nan
     dbar = float(np.mean(d))
-    gamma0 = float(np.var(d, ddof=0))
-    L = max(h, 1)
-    var = gamma0
-    for j in range(1, L + 1):
-        if j >= n:
-            break
-        gj = float(np.mean((d[j:] - dbar) * (d[:-j] - dbar)))
-        var += 2.0 * (1.0 - j / (L + 1)) * gj
-    var /= n
+    lag = steps - 1
+    gamma = [float(np.sum((d[j:] - dbar) * (d[: n - j] - dbar)) / n) for j in range(lag + 1)]
+    var = gamma[0] + 2.0 * sum(gamma[1:])
+    if var <= 0:
+        var = gamma[0] + 2.0 * sum(
+            (1.0 - j / (lag + 1)) * gamma[j] for j in range(1, lag + 1)
+        )
     if var <= 0:
         return np.nan, np.nan
-    stat = dbar / np.sqrt(var)
-    if h > 0:
-        stat *= np.sqrt((n + 1 - 2 * h + h * (h - 1) / n) / n)
+    stat = dbar / np.sqrt(var / n)
+    stat *= np.sqrt((n + 1 - 2 * steps + steps * (steps - 1) / n) / n)
     p = 2 * (1 - stats.t.cdf(abs(stat), df=n - 1))
     return float(stat), float(p)
 
 
-def mz_test(y: np.ndarray, fc: np.ndarray, h: int) -> dict:
+def _cosine_hac(X: np.ndarray, resid: np.ndarray, df: int) -> np.ndarray:
+    """Equal-weighted cosine (EWC) covariance of OLS coefficients."""
+    n = len(resid)
+    scores = X * resid[:, None]
+    t = np.arange(1, n + 1) - 0.5
+    basis = np.sqrt(2.0 / n) * np.cos(np.pi * np.outer(np.arange(1, df + 1), t) / n)
+    projected = basis @ scores
+    omega = projected.T @ projected / df
+    bread = np.linalg.inv(X.T @ X / n)
+    return bread @ omega @ bread / n
+
+
+def mz_test(y: np.ndarray, fc: np.ndarray, steps: int) -> dict:
+    """Mincer-Zarnowitz regression with overlap-aware standard errors.
+
+    Newey-West at the overlap lag still rejects a calibrated forecast about 20%
+    of the time at long horizons, so the covariance is the EWC estimator with
+    t critical values and fewer cosine terms as the overlap grows
+    (Lazarus, Lewis, Stock and Watson, 2018).
+    """
     y = np.asarray(y, float)
     fc = np.asarray(fc, float)
-    nan = {
+    out = {
         "mz_slope": np.nan,
         "mz_slope_p": np.nan,
         "mz_intercept": np.nan,
         "mz_intercept_p": np.nan,
         "mz_r2": np.nan,
     }
-    if len(y) < 8 or np.std(fc) < 1e-10 or np.std(y) < 1e-10:
-        return nan
+    n = len(y)
+    if n < 8 or np.std(fc) < 1e-10 or np.std(y) < 1e-10:
+        return out
     X = sm.add_constant(fc)
     if np.linalg.matrix_rank(X) < 2:
-        return nan
-    model = sm.OLS(y, X).fit(
-        cov_type="HAC", cov_kwds={"maxlags": max(h, 1)}, use_t=True
-    )
-    b = float(model.params[1])
-    se = float(model.bse[1])
-    a = float(model.params[0])
-    p_b1 = 2 * (1 - stats.t.cdf(abs((b - 1) / se), df=int(model.df_resid)))
-    p_a0 = 2 * (1 - stats.t.cdf(abs(a / float(model.bse[0])), df=int(model.df_resid)))
-    return {
-        "mz_slope": b,
-        "mz_slope_p": float(p_b1),
-        "mz_intercept": a,
-        "mz_intercept_p": float(p_a0),
-        "mz_r2": float(model.rsquared),
-    }
+        return out
+    model = sm.OLS(y, X).fit()
+    a, b = float(model.params[0]), float(model.params[1])
+    out.update(mz_slope=b, mz_intercept=a, mz_r2=float(model.rsquared))
+    if not _testable(n, steps):
+        return out
+    df = max(3, min(int(0.4 * n ** (2 / 3)), n // (2 * steps)))
+    se = np.sqrt(np.diag(_cosine_hac(X, y - X @ model.params, df)))
+    out["mz_slope_p"] = float(2 * stats.t.sf(abs((b - 1) / se[1]), df=df))
+    out["mz_intercept_p"] = float(2 * stats.t.sf(abs(a / se[0]), df=df))
+    return out
 
 
 def evaluate(
@@ -132,6 +168,7 @@ def evaluate(
         rmse = float(np.sqrt(np.mean(err**2)))
         mae = float(np.mean(np.abs(err)))
         bias = float(np.mean(err))
+        steps = overlap_steps(target, int(horizon))
         satellite = bool(
             g["notes"].fillna("").astype(str).str.contains("satellite").any()
         )
@@ -149,7 +186,7 @@ def evaluate(
                 / np.sqrt(np.mean(joint["error_rw"] ** 2))
             )
             dm_stat, dm_p = dm_test(
-                joint["error"].to_numpy(), joint["error_rw"].to_numpy(), int(horizon)
+                joint["error"].to_numpy(), joint["error_rw"].to_numpy(), steps
             )
         else:
             theil, dm_stat, dm_p = np.nan, np.nan, np.nan
@@ -166,12 +203,12 @@ def evaluate(
             rmse_focus = float(np.sqrt(np.mean(jf["error_focus"] ** 2)))
             focus_ratio = rmse_joint / rmse_focus if rmse_focus > 0 else np.nan
             dm_focus_stat, dm_focus_p = dm_test(
-                jf["error"].to_numpy(), jf["error_focus"].to_numpy(), int(horizon)
+                jf["error"].to_numpy(), jf["error_focus"].to_numpy(), steps
             )
         else:
             focus_ratio, dm_focus_stat, dm_focus_p = np.nan, np.nan, np.nan
 
-        mz = mz_test(y, p, int(horizon))
+        mz = mz_test(y, p, steps)
         dir_mask = g["anchor"].notna()
         if dir_mask.sum() > 0:
             da = float(

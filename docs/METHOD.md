@@ -114,15 +114,26 @@ For each `(model, target, horizon)`:
 
 - **RMSE, MAE, bias**
 - **Theil U** against the random walk on the common origins
-- **Diebold-Mariano** test with Newey-West variance and the
-  Harvey-Leybourne-Newbold correction
+- **Diebold-Mariano** test with the Harvey-Leybourne-Newbold correction
 - **Focus ratio** (model RMSE / Focus RMSE on the common origins) and a
   **Diebold-Mariano test against the Focus consensus**
-- **Mincer-Zarnowitz** regression `realized = a + b*forecast` with HAC errors;
-  report the slope, the p-value for `b=1`, the intercept, and the p-value for
-  `a=0`
+- **Mincer-Zarnowitz** regression `realized = a + b*forecast`; report the
+  slope, the p-value for `b=1`, the intercept, and the p-value for `a=0`
 - **Directional accuracy** relative to the anchor observed at the origin
 - **Episode scorecard** for 2015-16, 2018, 2020-21, 2021-22, 2023-24
+
+**Overlap.** Origins are monthly, so errors overlap. The forecast length in
+origin steps is `k = h+1` for monthly targets and `k = 3(h+1)` for quarterly
+GDP. DM uses an unweighted long-run variance over `k-1` lags (Bartlett if that
+is not positive) and applies the small-sample correction with `k`. MZ uses the
+equal-weighted cosine covariance with
+`max(3, min(floor(0.4 n^(2/3)), n // 2k))` terms and t critical values, because
+Newey-West at the same lag still over-rejects. No p-value is reported when
+`n < 4k`. The rule was chosen from synthetic simulations on 2026-11-28; at 120
+origins a nominal 5% test rejects about 5% at `k=1` and 9-12% at `k=15`
+(the old lags: about 20-25%). `docs/remediation/H2-pvalues.csv` lists old and
+new p-values. Recorded decisions and lockbox outputs made before that date used
+the old lags.
 
 The Theil U is computed on the intersection of origins where both the model and
 the random walk have forecasts, so models with different sample coverage are not
