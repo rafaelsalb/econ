@@ -92,7 +92,7 @@ def bridge_gdp(
         months = pd.period_range(q.start_time, q.end_time, freq="M")
         vals = []
         for m in months:
-            if m <= m0 - 1:
+            if m <= m0 - 1 and m in hist.index:
                 vals.append(float(hist.loc[m]))
             else:
                 vals.append(float(ibc_level.loc[m]))

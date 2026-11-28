@@ -11,7 +11,7 @@ series:
     freq: M
     unit: percent_mom
     start: 1994-01-01
-    release_lag_days: 10
+    release_lag_days: 12
     role: [target, nk]
 
   ipca_12m:
@@ -21,7 +21,7 @@ series:
     freq: M
     unit: percent_12m
     start: 1994-01-01
-    release_lag_days: 10
+    release_lag_days: 12
     role: [check]
 
   selic_target:
@@ -41,7 +41,7 @@ series:
     freq: M
     unit: index
     start: 2003-01-01
-    release_lag_days: 20
+    release_lag_days: 45
     role: [nk]
 
   fx_usdbrl:
@@ -63,7 +63,7 @@ series:
     freq: Q
     unit: percent_qoq
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [target]
 
   gdp_level:
@@ -75,7 +75,7 @@ series:
     freq: Q
     unit: brl_mn_1995
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [check]
 
   focus_ipca_12m:
@@ -178,7 +178,7 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]
 
   consumption_nominal:
@@ -190,7 +190,7 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]
 
   govt_consumption_nominal:
@@ -202,7 +202,7 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]
 
   investment_nominal:
@@ -214,7 +214,7 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]
 
   exports_nominal:
@@ -226,7 +226,7 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]
 
   imports_nominal:
@@ -238,7 +238,7 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]
 
   taxes_nominal:
@@ -250,5 +250,5 @@ series:
     freq: Q
     unit: brl_millions
     start: 1996-01-01
-    release_lag_days: 60
+    release_lag_days: 66
     role: [sfc]

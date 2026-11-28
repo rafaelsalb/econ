@@ -225,6 +225,22 @@ def calendar_forecast(
     return pd.DataFrame(bvar.forecast(steps), index=index)
 
 
+def nowcast_level(level: pd.Series, through: pd.Period, max_p: int = 3) -> pd.Series:
+    """Extend a monthly level to `through` with an AR on its log growth.
+
+    Fills the ragged edge of a series published later than the others; observed
+    months are never changed.
+    """
+    if level.index[-1] >= through:
+        return level
+    growth = (100 * np.log(level).diff()).dropna().to_numpy()
+    p, beta = fit_ar(growth, max_p)
+    index = pd.period_range(level.index[-1] + 1, through, freq="M")
+    ahead = forecast_ar(growth, p, beta, len(index))
+    values = float(level.iloc[-1]) * np.exp(np.cumsum(ahead) / 100.0)
+    return pd.concat([level, pd.Series(values, index=index)])
+
+
 def focus_annual(panel, series_id: str) -> dict[int, float]:
     g = panel.obs[panel.obs["series_id"] == series_id]
     if g.empty:

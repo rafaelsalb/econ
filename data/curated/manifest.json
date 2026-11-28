@@ -1,6 +1,6 @@
 {
   "file": "observations.parquet",
-  "sha256": "14b49d7a27ffc32f5b329420c1b05c08a4b37215bf3b644d6da8e29f982f8ca8",
+  "sha256": "b6fcca274e487cabb7565d4e88fbd7bc9c1b1865fa09956a4416dcd61877a595",
   "rows": 118723,
   "series": {
     "consumption_nominal": {

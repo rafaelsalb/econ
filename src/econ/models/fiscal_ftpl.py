@@ -195,8 +195,13 @@ class FiscalFTPL:
         ibc_level = level_path_from_growth(
             ibc_last_month,
             float(ibc_last_level),
-            np.array([ibc_path[m0 + j] for j in range(15)]),
-            14,
+            np.array(
+                [
+                    ibc_path[t]
+                    for t in pd.period_range(ibc_last_month + 1, m0 + 14, freq="M")
+                ]
+            ),
+            (m0 + 14 - ibc_last_month).n,
         )
         gdp_fc, _ = bridge_gdp(panel, ibc_level, panel.origin)
 

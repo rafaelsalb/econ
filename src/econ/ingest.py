@@ -19,6 +19,27 @@ def _period_end(ref: date, freq: str) -> date:
     return ref
 
 
+def _release_date(period_end: date, lag_days: int) -> date:
+    return period_end + timedelta(days=lag_days)
+
+
+def apply_release_lags(obs: pd.DataFrame, specs: dict) -> pd.DataFrame:
+    """Recompute release dates from the catalog, leaving values untouched."""
+    out = obs.copy()
+    out["release_date"] = [
+        _release_date(end, specs[sid].release_lag_days)
+        for sid, end in zip(out["series_id"], out["period_end"])
+    ]
+    return out
+
+
+def rebuild_releases() -> dict:
+    """Rewrite release dates in the curated file after a catalog lag change."""
+    obs = load_observations()
+    apply_release_lags(obs, load_catalog()).to_parquet(config.OBSERVATIONS, index=False)
+    return write_manifest(obs)
+
+
 def build() -> pd.DataFrame:
     specs = load_catalog()
     today = date.today()
@@ -37,7 +58,7 @@ def build() -> pd.DataFrame:
         df["vintage_date"] = today
         df["period_end"] = df["ref_date"].map(lambda d: _period_end(d, spec.freq))
         df["release_date"] = df["period_end"].map(
-            lambda d: d + timedelta(days=spec.release_lag_days)
+            lambda d: _release_date(d, spec.release_lag_days)
         )
         if "extra" not in df:
             df["extra"] = ""

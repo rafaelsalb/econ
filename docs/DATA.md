@@ -24,13 +24,13 @@ January 2019 has `ref_date = 2019-01-01`, `period_end = 2019-01-31`, and
 
 | ID | Source | Code | Freq | Release lag | Role |
 |---|---|---|---|---|---|
-| `ipca_m` | BCB SGS | 433 | M | 10 days | Target, NKPC |
-| `ipca_12m` | BCB SGS | 13522 | M | 10 days | Cross-check |
+| `ipca_m` | BCB SGS | 433 | M | 12 days | Target, NKPC |
+| `ipca_12m` | BCB SGS | 13522 | M | 12 days | Cross-check |
 | `selic_target` | BCB SGS | 432 | D | 0 | Target, policy rate |
-| `ibc_br` | BCB SGS | 24364 | M | 20 days | Activity, output gap |
+| `ibc_br` | BCB SGS | 24364 | M | 45 days | Activity, output gap |
 | `fx_usdbrl` | BCB SGS | 3695 | M | 1 day | FX pass-through |
-| `gdp_qq` | IBGE SIDRA | 5932/6564, class 11255[90707] | Q | 60 days | Target |
-| `gdp_level` | IBGE SIDRA | 6612/9318, class 11255[90707] | Q | 60 days | Cross-check |
+| `gdp_qq` | IBGE SIDRA | 5932/6564, class 11255[90707] | Q | 66 days | Target |
+| `gdp_level` | IBGE SIDRA | 6612/9318, class 11255[90707] | Q | 66 days | Cross-check |
 | `focus_ipca_12m` | BCB Focus | `ExpectativasMercadoInflacao12Meses` | D | 0 | Expectations, benchmark |
 | `focus_ipca_annual` | BCB Focus | `ExpectativasMercadoAnuais` | D | 0 | Focus path |
 | `focus_gdp_annual` | BCB Focus | `ExpectativasMercadoAnuais` | D | 0 | Focus path |
@@ -40,13 +40,35 @@ January 2019 has `ref_date = 2019-01-01`, `period_end = 2019-01-31`, and
 | `debt_gdp` | BCB SGS | 13762 | M | 30 days | FTPL gross debt |
 | `primary_balance_12m` | BCB SGS | 5793 | M | 30 days | FTPL primary balance |
 | `net_debt_gdp` | BCB SGS | 4513 | M | 30 days | Fiscal cross-check |
-| `gdp_nominal` | IBGE SIDRA | 1846/585, class 11255[90707] | Q | 60 days | SFC nominal GDP |
-| `consumption_nominal` | IBGE SIDRA | 1846/585, class 11255[93404] | Q | 60 days | SFC consumption |
-| `govt_consumption_nominal` | IBGE SIDRA | 1846/585, class 11255[93405] | Q | 60 days | SFC government |
-| `investment_nominal` | IBGE SIDRA | 1846/585, class 11255[93406] | Q | 60 days | SFC investment |
-| `exports_nominal` | IBGE SIDRA | 1846/585, class 11255[93407] | Q | 60 days | SFC exports |
-| `imports_nominal` | IBGE SIDRA | 1846/585, class 11255[93408] | Q | 60 days | SFC imports |
-| `taxes_nominal` | IBGE SIDRA | 1846/585, class 11255[90706] | Q | 60 days | SFC taxes |
+| `gdp_nominal` | IBGE SIDRA | 1846/585, class 11255[90707] | Q | 66 days | SFC nominal GDP |
+| `consumption_nominal` | IBGE SIDRA | 1846/585, class 11255[93404] | Q | 66 days | SFC consumption |
+| `govt_consumption_nominal` | IBGE SIDRA | 1846/585, class 11255[93405] | Q | 66 days | SFC government |
+| `investment_nominal` | IBGE SIDRA | 1846/585, class 11255[93406] | Q | 66 days | SFC investment |
+| `exports_nominal` | IBGE SIDRA | 1846/585, class 11255[93407] | Q | 66 days | SFC exports |
+| `imports_nominal` | IBGE SIDRA | 1846/585, class 11255[93408] | Q | 66 days | SFC imports |
+| `taxes_nominal` | IBGE SIDRA | 1846/585, class 11255[90706] | Q | 66 days | SFC taxes |
+
+### Where the lags come from
+
+Checked on 2026-11-28. A lag is chosen so that a month-end origin never sees a
+number before it was published.
+
+| Series | Observed delay after period end | Lag | Source |
+|---|---|---|---|
+| IPCA | 6-12 days (2019-2026) | 12 | [IBGE calendar API](https://servicodados.ibge.gov.br/api/v3/calendario/) |
+| Quarterly national accounts | 59-66 days (2019Q1-2026Q3) | 66 | IBGE calendar API |
+| IBC-Br | "about 45 days"; 41-47 for Aug-Oct 2026 | 45 | [BCB IBC-Br page](https://www.bcb.gov.br/en/statistics/ibc-br-en), [BCB calendar](https://www.bcb.gov.br/en/about/bcb-calendar) |
+| Fiscal statistics (debt, primary balance, net debt) | 30 days (Oct 2026) | 30 | BCB calendar |
+| Monetary and credit statistics (M2, credit) | about 30 days; press reports only, the official calendar page did not list a past release | 30 | not independently confirmed |
+| Selic target, Focus, USD/BRL | same or next day | 0, 0, 1 | publication practice, not re-checked |
+
+The IBC-Br lag was 20 days until 2026-11-28, which showed every model one month
+of activity it would not have had. The GDP lag was 60, which showed Q2 and Q3
+early at the end-August and end-November origins. Release dates were rebuilt
+from the stored values (`econ rebuild-releases`); nothing was re-fetched. The
+data hash and every run ID changed.
+
+**The lockbox cannot be re-run.** Its recorded results used the old lags.
 
 SIDRA quarterly periods use `YYYYQQ` (202401 = 2024Q1), not `YYYYMM`. The
 adapter maps quarter codes to the first month of the quarter. The SIDRA range

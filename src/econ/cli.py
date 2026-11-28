@@ -50,6 +50,12 @@ def _load_anthropic_key(path: str | None) -> None:
     _load_key(path, "ANTHROPIC_API_KEY")
 
 
+def cmd_rebuild_releases(args) -> None:
+    from .ingest import rebuild_releases
+
+    print(f"data hash: {rebuild_releases()['sha256']}")
+
+
 def cmd_ingest(args) -> None:
     from .ingest import build, write_manifest
 
@@ -299,6 +305,12 @@ def main() -> None:
 
     p = sub.add_parser("ingest", help="fetch and curate all catalog series")
     p.set_defaults(func=cmd_ingest)
+
+    p = sub.add_parser(
+        "rebuild-releases",
+        help="recompute release dates from catalog lags without re-fetching",
+    )
+    p.set_defaults(func=cmd_rebuild_releases)
 
     p = sub.add_parser("backtest", help="run models over monthly origins")
     p.add_argument("--models", default="all")

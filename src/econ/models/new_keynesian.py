@@ -12,7 +12,14 @@ from ..config import ESTIMATION_START, NK_ESTIMATION_START
 from ..targets import compound, month_of, quarter_of, target_for
 from ..vintage import Panel
 from .base import Forecast, validate_rows
-from .common import fit_ar, forecast_ar, gdp_rows, ipca_rows, selic_rows
+from .common import (
+    fit_ar,
+    forecast_ar,
+    gdp_rows,
+    ipca_rows,
+    nowcast_level,
+    selic_rows,
+)
 
 RSTAR = 4.0
 HP_LAMBDA = 129600.0
@@ -60,7 +67,8 @@ def _covid_terms(df: pd.DataFrame) -> list[str]:
 
 def build_dataset(panel: Panel, est_start: str = NK_ESTIMATION_START) -> pd.DataFrame:
     pi = panel.monthly("ipca_m")
-    ibc = panel.monthly("ibc_br")
+    # Activity is published about 45 days late: nowcast it to m0 - 1.
+    ibc = nowcast_level(panel.monthly("ibc_br"), month_of(panel.origin) - 1)
     selic = panel.monthly("selic_target")
     fx = panel.monthly("fx_usdbrl")
     focus = panel.monthly("focus_ipca_12m")
@@ -185,7 +193,8 @@ def _forecast_paths(panel: Panel, fit: NKFit, variant: str = "R1", steps: int = 
     pi_hist = panel.monthly("ipca_m")
     selic_hist = panel.monthly("selic_target")
     focus_hist = panel.monthly("focus_ipca_12m")
-    ibc_hist = panel.monthly("ibc_br")
+    ibc_actual = panel.monthly("ibc_br")
+    ibc_hist = nowcast_level(ibc_actual, m0 - 1)
     fx_hist = panel.monthly("fx_usdbrl")
 
     gap = fit.gap
@@ -299,8 +308,9 @@ def _forecast_paths(panel: Panel, fit: NKFit, variant: str = "R1", steps: int = 
         for q in pd.period_range(q0 - 2, q0 + 4, freq="Q")
     }
 
-    ibc_q = ibc_hist.groupby(ibc_hist.index.asfreq("Q")).mean()
-    counts = ibc_hist.groupby(ibc_hist.index.asfreq("Q")).count()
+    # The bridge is estimated on observed months only.
+    ibc_q = ibc_actual.groupby(ibc_actual.index.asfreq("Q")).mean()
+    counts = ibc_actual.groupby(ibc_actual.index.asfreq("Q")).count()
     ibc_q = ibc_q[counts == 3]
     ibc_q_qq = 100 * np.log(ibc_q).diff()
     gdp = panel.quarterly("gdp_qq")
