@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import tempfile
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -111,6 +113,18 @@ class RunContext:
     def exists(self) -> bool:
         return (self.directory / "part.parquet").exists()
 
+    def select_attempt(self, *, new: bool) -> None:
+        """Point at the newest saved attempt of this run, or at the next one."""
+        base = self.run_id
+        attempt = 1
+        while True:
+            self.run_id = base if attempt == 1 else f"{base}-a{attempt}"
+            if not self.exists():
+                break
+            attempt += 1
+        if not new and attempt > 1:
+            self.run_id = base if attempt == 2 else f"{base}-a{attempt - 1}"
+
     def manifest(self, n_rows: int, failures: list[dict]) -> dict:
         return {
             "run_id": self.run_id,
@@ -134,9 +148,18 @@ def append_run(ctx: RunContext, rows: list[dict], failures: list[dict]) -> Path:
         if col not in df:
             df[col] = None
     df = df[FORECAST_COLUMNS]
-    ctx.directory.mkdir(parents=True, exist_ok=True)
+    if ctx.directory.exists():
+        raise FileExistsError(f"registry is append-only; {ctx.run_id} already exists")
+    # Write beside the target, then rename: a run is either whole or absent.
+    ctx.directory.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".tmp-", dir=ctx.directory.parent))
+    try:
+        df.to_parquet(staging / "part.parquet", index=False)
+        staging.chmod(0o755)
+        staging.rename(ctx.directory)
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
     target = ctx.directory / "part.parquet"
-    df.to_parquet(target, index=False)
 
     manifest = ctx.manifest(len(df), failures)
     run_dir = config.RUNS / ctx.run_id

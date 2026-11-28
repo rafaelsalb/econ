@@ -72,6 +72,8 @@ def run_backtest(
         )
         verify_data_hash()
     ctx = RunContext.create(model_ids, config_dict, seed=seed)
+    if save:
+        ctx.select_attempt(new=force)
     if save and ctx.exists() and not force:
         df = pd.read_parquet(ctx.directory / "part.parquet")
         return ctx, df
