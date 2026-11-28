@@ -9,7 +9,13 @@ from ..targets import compound, month_of, quarter_of
 from ..vintage import Panel
 from .base import Forecast, validate_rows
 from .common import gdp_rows, ipca_rows, selic_rows
-from .phase2_common import diagnostics_payload, monthly_frame, ols_hac
+from .phase2_common import (
+    debt_step,
+    diagnostics_payload,
+    monthly_frame,
+    ols_hac,
+    primary_surplus,
+)
 
 START = "2000-01-01"
 
@@ -47,8 +53,8 @@ def _quarterly(panel: Panel) -> pd.DataFrame:
     fx = panel.monthly("fx_usdbrl")
     fx_q = fx.groupby(fx.index.asfreq("Q")).mean()
     df["fx_g"] = 100 * np.log(fx_q).diff()
-    pb = panel.monthly("primary_balance_12m")
-    df["pb_q"] = pb.groupby(pb.index.asfreq("Q")).mean()
+    surplus = primary_surplus(panel)
+    df["surplus_q"] = surplus.groupby(surplus.index.asfreq("Q")).mean()
     debt = panel.monthly("debt_gdp")
     df["debt_q"] = debt.groupby(debt.index.asfreq("Q")).last()
     df = df.dropna()
@@ -129,6 +135,61 @@ def _c(params: pd.Series, name: str) -> float:
     return float(params[name]) if name in params.index else 0.0
 
 
+def simulate(fit: SFCFit, panel: Panel) -> dict[str, pd.Series]:
+    """Iterate the quarterly system from the last national accounts to q0 + 5."""
+    df = fit.data
+    q0 = quarter_of(panel.origin)
+    last_q = df.index.max()
+    start_q = last_q + 1
+    end_q = q0 + 5
+
+    b_c, b_i, b_g, b_x, b_m = (
+        fit.consumption["params"],
+        fit.investment["params"],
+        fit.government["params"],
+        fit.exports["params"],
+        fit.imports["params"],
+    )
+    b_d = fit.deflator["params"]
+
+    selic = float(panel.latest("selic_target")[1])
+    y = {last_q: float(df.loc[last_q, "real_gdp"])}
+    p = {last_q: float(df.loc[last_q, "deflator"])}
+    pi_d = {last_q: float(df.loc[last_q, "pi_deflator"])}
+    surplus = {last_q: float(df.loc[last_q, "surplus_q"])}
+    debt = {last_q: float(df.loc[last_q, "debt_q"])}
+    c = {last_q: float(df.loc[last_q, "consumption_real"])}
+    i = {last_q: float(df.loc[last_q, "investment_real"])}
+    g = {last_q: float(df.loc[last_q, "govt_consumption_real"])}
+    x = {last_q: float(df.loc[last_q, "exports_real"])}
+    m = {last_q: float(df.loc[last_q, "imports_real"])}
+    gdp_g = {last_q: float(df.loc[last_q, "gdp_g"])}
+    fx_last = float(df.loc[last_q, "fx_g"])
+
+    for q in pd.period_range(start_q, end_q, freq="Q"):
+        real_rate = selic / 4 - pi_d[q - 1]
+        c[q] = _c(b_c, "const") + _c(b_c, "real_gdp_1") * y[q - 1] + _c(b_c, "real_rate_1") * real_rate
+        i[q] = _c(b_i, "const") + _c(b_i, "real_gdp_1") * y[q - 1] + _c(b_i, "real_rate_1") * real_rate
+        g[q] = _c(b_g, "const") + _c(b_g, "govt_consumption_real_1") * g[q - 1]
+        fx_g = fx_last if q == start_q else 0.0
+        x[q] = _c(b_x, "const") + _c(b_x, "exports_real_1") * x[q - 1] + _c(b_x, "fx_g_1") * fx_g
+        m[q] = _c(b_m, "const") + _c(b_m, "real_gdp_1") * y[q - 1] + _c(b_m, "fx_g_1") * fx_g
+        y[q] = c[q] + i[q] + g[q] + x[q] - m[q]
+        gdp_g[q] = 100 * np.log(y[q] / y[q - 1]) if y[q] > 0 else 0.0
+        pi_d[q] = (
+            _c(b_d, "const")
+            + _c(b_d, "pi_deflator_1") * pi_d[q - 1]
+            + _c(b_d, "fx_g_1") * fx_g
+            + _c(b_d, "gdp_g_1") * gdp_g[q - 1]
+        )
+        p[q] = p[q - 1] * (1 + pi_d[q] / 100)
+        nominal_growth = ((1 + pi_d[q] / 100) * (1 + gdp_g[q] / 100) - 1) * 100
+        debt[q] = debt_step(debt[q - 1], selic, nominal_growth, surplus[q - 1], 4)
+        surplus[q] = surplus[q - 1]
+    paths = {"debt": debt, "pi_deflator": pi_d, "gdp_g": gdp_g}
+    return {name: pd.Series(path).sort_index() for name, path in paths.items()}
+
+
 class PostKeynesianSFC:
     model_id = "pk_sfc"
     school = "pk_sfc"
@@ -165,55 +226,11 @@ class PostKeynesianSFC:
         df = fit.data
         q0 = quarter_of(panel.origin)
         m0 = month_of(panel.origin)
-        last_q = df.index.max()
-        start_q = last_q + 1
         end_q = q0 + 5
-
-        b_c, b_i, b_g, b_x, b_m = (
-            fit.consumption["params"],
-            fit.investment["params"],
-            fit.government["params"],
-            fit.exports["params"],
-            fit.imports["params"],
-        )
-        b_d, b_p = fit.deflator["params"], fit.ipca_bridge["params"]
-
+        b_p = fit.ipca_bridge["params"]
         selic = float(panel.latest("selic_target")[1])
-        y = {last_q: float(df.loc[last_q, "real_gdp"])}
-        p = {last_q: float(df.loc[last_q, "deflator"])}
-        pi_d = {last_q: float(df.loc[last_q, "pi_deflator"])}
-        pb = {last_q: float(df.loc[last_q, "pb_q"])}
-        debt = {last_q: float(df.loc[last_q, "debt_q"])}
-        c = {last_q: float(df.loc[last_q, "consumption_real"])}
-        i = {last_q: float(df.loc[last_q, "investment_real"])}
-        g = {last_q: float(df.loc[last_q, "govt_consumption_real"])}
-        x = {last_q: float(df.loc[last_q, "exports_real"])}
-        m = {last_q: float(df.loc[last_q, "imports_real"])}
-        gdp_g = {last_q: float(df.loc[last_q, "gdp_g"])}
-        fx_last = float(df.loc[last_q, "fx_g"])
-
-        for q in pd.period_range(start_q, end_q, freq="Q"):
-            real_rate = selic / 4 - pi_d[q - 1]
-            c[q] = _c(b_c, "const") + _c(b_c, "real_gdp_1") * y[q - 1] + _c(b_c, "real_rate_1") * real_rate
-            i[q] = _c(b_i, "const") + _c(b_i, "real_gdp_1") * y[q - 1] + _c(b_i, "real_rate_1") * real_rate
-            g[q] = _c(b_g, "const") + _c(b_g, "govt_consumption_real_1") * g[q - 1]
-            fx_g = fx_last if q == start_q else 0.0
-            x[q] = _c(b_x, "const") + _c(b_x, "exports_real_1") * x[q - 1] + _c(b_x, "fx_g_1") * fx_g
-            m[q] = _c(b_m, "const") + _c(b_m, "real_gdp_1") * y[q - 1] + _c(b_m, "fx_g_1") * fx_g
-            y[q] = c[q] + i[q] + g[q] + x[q] - m[q]
-            gdp_g[q] = 100 * np.log(y[q] / y[q - 1]) if y[q] > 0 else 0.0
-            pi_d[q] = (
-                _c(b_d, "const")
-                + _c(b_d, "pi_deflator_1") * pi_d[q - 1]
-                + _c(b_d, "fx_g_1") * fx_g
-                + _c(b_d, "gdp_g_1") * gdp_g[q - 1]
-            )
-            p[q] = p[q - 1] * (1 + pi_d[q] / 100)
-            nominal_growth = ((1 + pi_d[q] / 100) * (1 + gdp_g[q] / 100) - 1) * 100
-            debt[q] = debt[q - 1] + (
-                (selic / 400 - nominal_growth / 100) / (1 + nominal_growth / 100)
-            ) * debt[q - 1] - pb[q - 1] / 4
-            pb[q] = pb[q - 1]
+        paths = simulate(fit, panel)
+        pi_d, gdp_g = paths["pi_deflator"], paths["gdp_g"]
 
         quarters = pd.period_range(q0, q0 + 5, freq="Q")
         pi_ipca_q = {

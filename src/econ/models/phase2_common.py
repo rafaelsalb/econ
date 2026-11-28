@@ -12,6 +12,32 @@ from .base import Forecast
 from .common import scaled_condition
 
 
+def primary_surplus(panel) -> pd.Series:
+    """Consolidated primary balance, 12 months, % of GDP, surplus positive.
+
+    SGS 5793 is a borrowing requirement (positive is a deficit). This is the one
+    place the sign is turned; every fiscal equation uses the surplus.
+    """
+    return (-panel.monthly("primary_balance_12m")).rename("primary_surplus_12m")
+
+
+def debt_step(
+    debt: float,
+    annual_rate_pct: float,
+    nominal_growth_pct: float,
+    surplus_12m: float,
+    periods_per_year: int,
+) -> float:
+    """One period of the debt/GDP identity.
+
+    The annual policy rate is converted by compounding; growth is per period;
+    the 12-month primary surplus is spread evenly over the year.
+    """
+    rate = (1 + annual_rate_pct / 100) ** (1 / periods_per_year) - 1
+    growth = nominal_growth_pct / 100
+    return debt * (1 + rate) / (1 + growth) - surplus_12m / periods_per_year
+
+
 def monthly_frame(panel, series_ids: list[str]) -> pd.DataFrame:
     cols = {sid: panel.monthly(sid) for sid in series_ids}
     return pd.DataFrame(cols).sort_index().dropna()

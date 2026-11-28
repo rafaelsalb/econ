@@ -150,7 +150,7 @@ series:
     role: [fiscal]
 
   primary_balance_12m:
-    description: Consolidated public sector primary balance, 12m (% of GDP)
+    description: Public sector primary borrowing requirement, 12m (% of GDP; positive is a DEFICIT)
     source: sgs
     code: 5793
     freq: M

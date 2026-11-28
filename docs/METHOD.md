@@ -92,6 +92,12 @@ about inflation beyond the gap and the policy rate. The validation P-star gap
 coefficient is negative, so the model is rejected; on the one-time lockbox it is
 the best single model on IPCA h=12.
 
+**Sign convention.** SGS 5793 is a borrowing requirement: positive is a
+deficit. Both fiscal models use the primary **surplus** (positive is a surplus),
+obtained in one place (`models.phase2_common.primary_surplus`). Annual rates are
+compounded to the step's frequency in the debt identity. Corrected 2026-11-28
+(cards 1.0.1); the lockbox results for FTPL and PK-SFC keep the earlier errors.
+
 **Fiscal/FTPL.** A fiscal reaction function, a debt identity, a
 fiscal-augmented inflation equation, an activity equation, and a policy rule
 with a debt term. The estimated fiscal reaction is positive (a Ricardian
@@ -311,7 +317,7 @@ same `run_id`. The curated data manifest records the parquet hash.
   8.0%, well above the post-2016 Selic. This is a known misspecification.
 - The GDP block is a shared satellite bridge, not a structural IS curve.
 - The QPM is not a DSGE; it is a transparent semi-structural forecasting model.
-- The FTPL debt identity uses the 12-month primary balance divided by 12.
+- The FTPL debt identity uses the 12-month primary surplus divided by 12.
 - The SFC is SFC-lite, ignores component-specific deflators and uses an
   exogenous Selic; its effective sample is 2012–2019.
 - The ensemble is a synthesis of rejected models; its validation score is not a

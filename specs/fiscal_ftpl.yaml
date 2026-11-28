@@ -1,6 +1,6 @@
 school: fiscal_ftpl
 model_id: fiscal_ftpl
-version: 1.0.0
+version: 1.0.1
 status: frozen
 frozen_at: "2026-11-24"
 primary_target: ipca_12m
@@ -12,14 +12,27 @@ description: >
   that fiscal credibility and the debt path carry information about inflation
   and the exchange rate beyond the output gap.
 
+changelog:
+  - version: 1.0.0
+    note: Initial pre-registration.
+  - version: 1.0.1
+    note: >
+      Correction of a data definition and of units, not a performance-driven
+      revision. SGS 5793 is a borrowing requirement (positive is a deficit) and
+      had been used as a surplus; the equations now receive the primary surplus
+      (the series with its sign turned). The monthly debt step applied the
+      annual Selic rate each month; it now compounds it to a monthly rate.
+      Version 1.0.0 card and decision are kept in specs/history/. The one-time
+      lockbox results for this model keep both errors and are not recomputed.
+
 equations:
   fiscal_reaction: >
-    pb_t = a0 + a1*debt_{t-1} + a2*ibc_g_{t-1} + a3*selic_{t-1} + e_t,
-    where pb is the 12-month primary balance (% of GDP) and debt is gross
-    general government debt (% of GDP). A non-positive a1 is the FTPL
+    s_t = a0 + a1*debt_{t-1} + a2*ibc_g_{t-1} + a3*selic_{t-1} + e_t,
+    where s is the 12-month primary surplus (% of GDP, surplus positive; minus
+    SGS 5793) and debt is gross general government debt (% of GDP). A non-positive a1 is the FTPL
     non-Ricardian regime; a positive a1 is a stabilizing/Ricardian response.
   inflation: >
-    pi_t = b0 + b1*pi_{t-1} + b2*pb_{t-1} + b3*debt_{t-1}
+    pi_t = b0 + b1*pi_{t-1} + b2*s_{t-1} + b3*debt_{t-1}
            + b4*dfx_{t-1} + b5*ibc_g_{t-1} + e_t.
   activity: >
     ibc_g_t = c0 + c1*ibc_g_{t-1} + c2*(selic_{t-1} - pi_{t-1}) + e_t.
@@ -27,10 +40,10 @@ equations:
     i_t = d0 + d1*i_{t-1} + d2*pi_{t-1} + d3*ibc_g_{t-1}
           + d4*debt_{t-1} + e_t.
   debt: >
-    debt_t = debt_{t-1} + ((i_{t-1} - g_t)/(1 + g_t))*debt_{t-1}
-             - pb_t/12,
-    where g_t is monthly nominal growth. The 12-month primary balance is
-    divided by 12, an approximation.
+    debt_t = debt_{t-1}*(1 + r_{t-1})/(1 + g_t) - s_t/12,
+    where r = (1 + selic/100)^(1/12) - 1 is the monthly rate, g_t is monthly
+    nominal growth and s is the 12-month primary surplus divided by 12, an
+    approximation.
   gdp_bridge: >
     GDP q/q is a satellite bridge on the IBC-Br path. It is not evidence for
     the fiscal block.
@@ -41,7 +54,7 @@ observables:
   policy_rate: {series: selic_target, freq: D, transform: month-end}
   expectations: {series: focus_ipca_12m, freq: D, transform: none, role: reference}
   debt: {series: debt_gdp, freq: M, transform: none}
-  primary_balance: {series: primary_balance_12m, freq: M, transform: none}
+  primary_surplus: {series: primary_balance_12m, freq: M, transform: sign reversed (surplus positive)}
   fx: {series: fx_usdbrl, freq: M, transform: 100*dlog}
   gdp: {series: gdp_qq, freq: Q, transform: none, role: satellite, shared_with: ibc_bridge}
 
@@ -54,7 +67,7 @@ identification: >
 
 calibration:
   estimation_start: "2007-01-01"
-  debt_identity: "monthly approximation with pb/12"
+  debt_identity: "monthly, compound monthly rate, surplus/12"
 
 estimation:
   method: OLS with HAC
@@ -74,7 +87,7 @@ forecast_recipe: >
 refutation_conditions:
   - A positive fiscal reaction to debt would indicate a Ricardian regime and refute the FTPL non-Ricardian mechanism.
   - A non-positive debt coefficient in the inflation equation would refute the fiscal-inflation channel.
-  - A non-negative primary-balance coefficient in the inflation equation would refute the fiscal-tightening channel.
+  - A non-negative primary-surplus coefficient in the inflation equation would refute the fiscal-tightening channel.
   - A policy smoothing coefficient outside (0,1) would refute the policy block.
   - Failure of the core inflation and Focus gates would refute the forecasting claim.
 
@@ -87,7 +100,7 @@ refutation_tests:
     threshold: 0.0
     code: D1
     severity: high
-    message: "Primary balance responds positively to debt; the sample is Ricardian and the FTPL mechanism is refuted."
+    message: "Primary surplus responds positively to debt; the sample is Ricardian and the FTPL mechanism is refuted."
   - id: ftpl_debt_inflation
     block: inflation
     key: debt_gdp_1
@@ -99,7 +112,7 @@ refutation_tests:
     message: "Debt lowers inflation; the fiscal-inflation channel has the wrong sign."
   - id: ftpl_primary_inflation
     block: inflation
-    key: primary_balance_12m_1
+    key: primary_surplus_12m_1
     stat: coef
     op: lt
     threshold: 0.0
@@ -127,12 +140,12 @@ refutation_tests:
 
 discriminating_predictions:
   - Fiscal credibility and the debt path move inflation and the exchange rate beyond the output gap.
-  - A weak primary-balance response to debt (non-Ricardian regime) makes inflation sensitive to debt.
+  - A weak primary-surplus response to debt (non-Ricardian regime) makes inflation sensitive to debt.
   - A fiscal tightening lowers inflation; a fiscal expansion raises it.
   - The policy rule responds to debt, not only to inflation and activity.
 
 known_limitations:
-  - The primary balance is a 12-month flow divided by 12 in the monthly debt identity.
+  - The primary surplus is a 12-month flow divided by 12 in the monthly debt identity.
   - The fiscal reaction may be Ricardian; that is a finding, not a nuisance.
   - The model is a reduced-form fiscal block, not a structural FTPL DSGE.
   - The policy rule is fiscal-augmented but remains ad hoc.

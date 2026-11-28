@@ -1,5 +1,13 @@
 # Lockbox report — 2020-01 to 2026-10
 
+> **Annotation added 2026-11-28; results below are unchanged and not recomputed.**
+> This run used a reversed primary-balance sign in the Fiscal/FTPL and PK-SFC
+> models, an annual Selic rate in the FTPL monthly debt step, an IBC-Br release
+> lag of 20 days (it is about 45), a 60-day GDP lag, month labels shifted by one
+> at some origins for Monetarist and the `bvar` benchmark, and a Minnesota prior
+> that omitted the error variance. Its DM and MZ p-values used too few
+> autocorrelation lags. See `docs/remediation/`.
+
 Opened: 2026-11-24T01:12:23 · run `db620d60530fb7f6`
 Data hash: `14b49d7a27ffc32f5b329420c1b05c08a4b37215bf3b644d6da8e29f982f8ca8` · code hash: `78c695a959fef6b48ada93dd76f6ffe3fed73667aaad7296722bf31dca782b6f`
 Models: new_keynesian, monetarist, fiscal_ftpl, pk_sfc, random_walk, seasonal_naive, ar, bvar, ibc_bridge, focus_consensus

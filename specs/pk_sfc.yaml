@@ -1,6 +1,6 @@
 school: pk_sfc
 model_id: pk_sfc
-version: 1.0.0
+version: 1.0.1
 status: frozen
 frozen_at: "2026-11-24"
 primary_target: ipca_12m
@@ -13,6 +13,19 @@ description: >
   exogenous scenario assumption. This is a simplified SFC model: it preserves
   the accounting identity and sectoral budget logic, not a full transaction-flow
   matrix.
+
+changelog:
+  - version: 1.0.0
+    note: Initial pre-registration.
+  - version: 1.0.1
+    note: >
+      Correction of a data definition and of units, not a performance-driven
+      revision. SGS 5793 is a borrowing requirement (positive is a deficit) and
+      had been used as a surplus; the debt identity now receives the primary
+      surplus. The annual Selic rate is converted to a quarterly rate by
+      compounding instead of dividing by four. Version 1.0.0 card and decision
+      are kept in specs/history/. The one-time lockbox results for this model
+      keep the sign error and are not recomputed.
 
 equations:
   consumption: >
@@ -35,9 +48,10 @@ equations:
     from the GDP deflator to quarterly IPCA; monthly IPCA is interpolated
     within the quarter.
   debt: >
-    debt_t = debt_{t-1} + ((selic/4 - g_t)/(1 + g_t))*debt_{t-1}
-             - pb_t/4, where g_t is quarterly nominal growth and pb is the
-     12-month primary balance divided by 4. This is an approximation.
+    debt_t = debt_{t-1}*(1 + r)/(1 + g_t) - s_t/4, where
+    r = (1 + selic/100)^(1/4) - 1 is the quarterly rate, g_t is quarterly
+    nominal growth and s is the 12-month primary surplus (surplus positive;
+    minus SGS 5793) divided by 4. This is an approximation.
   selic: >
     The Selic target is held at its origin value for the forecast horizon.
     It is a scenario assumption, not a school forecast.
@@ -55,7 +69,7 @@ observables:
   imports: {series: imports_nominal, freq: Q}
   taxes: {series: taxes_nominal, freq: Q}
   debt: {series: debt_gdp, freq: M, transform: quarter-end}
-  primary_balance: {series: primary_balance_12m, freq: M, transform: quarter average}
+  primary_surplus: {series: primary_balance_12m, freq: M, transform: sign reversed, quarter average}
 
 identification: >
   The behavioral equations are OLS with Newey-West HAC (12 lags). The GDP
@@ -67,7 +81,7 @@ identification: >
 calibration:
   estimation_start: "2006Q4"
   selic_path: "held at the origin value"
-  debt_identity: "quarterly approximation with pb/4"
+  debt_identity: "quarterly, compound quarterly rate, surplus/4"
 
 estimation:
   method: OLS with HAC
@@ -180,14 +194,14 @@ discriminating_predictions:
   - Demand components drive output through the expenditure identity; fiscal or external demand shocks move GDP and imports.
   - A higher real rate lowers consumption and investment, and the effect is visible in the sectoral balances.
   - A nominal depreciation raises the deflator and, with a lag, consumer inflation.
-  - The government debt path follows the primary balance and the interest-growth differential.
+  - The government debt path follows the primary surplus and the interest-growth differential.
 
 known_limitations:
   - SFC-lite: no full transaction-flow matrix or sectoral balance sheets.
   - Nominal components are deflated by the GDP deflator; component-specific deflators are ignored.
   - The Selic path is exogenous and held constant; it is not a school forecast.
   - Quarterly IPCA is interpolated to months; the monthly path is not independently identified.
-  - The debt identity uses the 12-month primary balance divided by four.
+  - The debt identity uses the 12-month primary surplus divided by four.
   - National accounts are revised and released with a lag; the sample starts in 2006Q4 because of the debt series.
   - The model is a scenario/accounting tool, not a high-frequency nowcast.
 
