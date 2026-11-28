@@ -226,6 +226,12 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     syncpr.add_argument("--pull", action="store_true")
     syncpr.add_argument("--json", action="store_true")
 
+    publish_p = sp.add_parser(
+        "publish",
+        help="commit state files and push, gating any source change first",
+    )
+    publish_p.add_argument("--follow-tags", action="store_true")
+
     p.set_defaults(func=dispatch)
 
 
@@ -273,6 +279,8 @@ def dispatch(args: argparse.Namespace) -> None:
         _merge(args)
     elif action == "pr":
         _pr(args)
+    elif action == "publish":
+        _publish(args)
     elif action == "sync-pr":
         _sync_pr(args)
     else:
@@ -552,6 +560,17 @@ def _release(args: argparse.Namespace) -> None:
             allow_dirty=args.allow_dirty,
         )
     except Exception as exc:  # noqa: BLE001
+        raise SystemExit(str(exc)) from exc
+    _json(info)
+
+
+def _publish(args: argparse.Namespace) -> None:
+    from .publish import PublishError, publish
+
+    repo = _repo()
+    try:
+        info = publish(repo, load_policy(repo), follow_tags=args.follow_tags)
+    except PublishError as exc:
         raise SystemExit(str(exc)) from exc
     _json(info)
 

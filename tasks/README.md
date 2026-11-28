@@ -66,6 +66,15 @@ Gates fail closed when bubblewrap or unprivileged user namespaces are missing.
 To opt out, set `gates.isolation: none` in `config/dev_policy.yaml` or export
 `ECON_GATE_ISOLATION=none`; credentials stay stripped either way.
 
+## Publishing from CI
+
+No workflow runs `git push`. The scheduled jobs call `econ dev publish`, which
+commits only task state and dashboards, and when the push would carry anything
+else it first runs `make gate` (sandboxed) on that exact commit. A failure
+pushes nothing. The daemon keeps the day's spend in an Actions cache so every
+run shares one daily budget. `main` has no branch protection (checked
+2026-11-28), so this step is the guard.
+
 ## Agent step budgets
 
 `steps` in `config/dev_agents.yaml` is a **per-turn** cap on model steps, not a

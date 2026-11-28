@@ -43,6 +43,15 @@ jobs:
         run: |
           git config user.name "econ-dev-bot"
           git config user.email "econ-dev-bot@users.noreply.github.com"
+      - name: Budget day
+        id: day
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - name: Restore today's spend
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: runs/dev/budget.json
+          key: dev-budget-${{ steps.day.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: dev-budget-${{ steps.day.outputs.day }}-
       - name: Import ready issues
         run: python -m econ.cli dev sync --pull --promote
         env:
@@ -55,12 +64,15 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Dashboard
         run: python -m econ.cli dev report --write
-      - name: Persist task state and dashboard
-        run: |
-          git add tasks reports/dev_dashboard.md reports/dev_dashboard.html
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(dev): scheduler state and dashboard [skip ci]"
-            git push
-          fi
+      - name: Gate and publish
+        # Commits task state, and runs the full gate on the exact commit before
+        # pushing anything that carries a source change.
+        run: python -m econ.cli dev publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Save today's spend
+        if: always()
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: runs/dev/budget.json
+          key: dev-budget-${{ steps.day.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
