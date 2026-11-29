@@ -1,6 +1,6 @@
 id: DEV-0012
 title: Add the daemon supervisor for start, stop, and adoption
-status: ready
+status: proposed
 risk: 2
 priority: 50
 created: '2026-11-24'
@@ -120,6 +120,10 @@ notes: 'Run only after DEV-0011 and DEV-0017 have merged: reuse the CSRF helper,
   stop timeout, adoption of an owned live pid, an external live lock, a dead
 
   owned pid, no write on a GET, and the audit line.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

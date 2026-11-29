@@ -35,9 +35,9 @@ source:
   kind: local
 depends_on:
 - DEV-0031
-notes: 'Run after DEV-0019, which lets the implementer render research agents. Never
-  hand-edit rendered files: run `python -m econ.cli agents render`. Depends on DEV-0031.
-  Update the expected roster and remove the modeler-only shell test; keep the _modeler_view
-  redaction test. loop.py still writes modeler_packet.md; leave it. Choose this over
-  keeping the modeler for ladder design: reject the contract if you prefer that.'
+notes: 'Never hand-edit rendered files: run `python -m econ.cli agents render`. Depends
+  on DEV-0031. Update the expected roster and remove the modeler-only shell test;
+  keep the _modeler_view redaction test. loop.py still writes modeler_packet.md; leave
+  it. Choose this over keeping the modeler for ladder design: reject the contract
+  if you prefer that.'
 retries: 0

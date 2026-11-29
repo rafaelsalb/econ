@@ -1,11 +1,9 @@
 id: DEV-0010
 title: Add run transcripts, the patch diff, archives, and live event streaming
-status: ready
+status: proposed
 risk: 2
 priority: 70
 created: '2026-11-24'
-depends_on:
-  - DEV-0009
 goal: 'Extend the run inspector from DEV-0009 with the evidence a human actually
 
   reads while reviewing a run: the role transcripts, the patch diff, archived
@@ -121,6 +119,8 @@ limits:
   wall_seconds: 2400
 source:
   kind: local
+depends_on:
+- DEV-0009
 notes: 'Run only after DEV-0009 has merged. This slice extends its parser and
 
   template; it must not duplicate the event/decision/gate readers.
@@ -159,6 +159,10 @@ notes: 'Run only after DEV-0009 has merged. This slice extends its parser and
   completed append, and `once=1` for the SSE route. Do not depend on a real
 
   run directory in the checkout.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

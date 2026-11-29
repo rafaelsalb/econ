@@ -33,5 +33,10 @@ notes: 'Superseded by the risk-3 experiment: the implementer now has edit ** and
   render`, so this contract is not a prerequisite and should not be promoted. Kept
   as a record of the original permission-bootstrap proposal.
 
-  2026-11-25: escalated: review requested changes after 2 review round(s) and 2 attempt(s)'
+  2026-11-25: escalated: review requested changes after 2 review round(s) and 2 attempt(s)
+
+
+  2026-11-28: retired. The implementer can already run `agents render`; do not re-queue.
+
+  '
 retries: 0

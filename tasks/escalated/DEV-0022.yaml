@@ -29,8 +29,7 @@ limits:
 source:
   kind: local
 depends_on: []
-notes: "Run after DEV-0019, which lets the implementer render research agents. Never\
-  \ hand-edit rendered files: run `python -m econ.cli agents render`. \n2026-11-26:\
-  \ escalated: pre gates did not pass after 3 attempt(s) (0/2 review round(s) used):\
-  \ acceptance, full_tests"
+notes: "Never hand-edit rendered files: run `python -m econ.cli agents render`. \n\
+  2026-11-26: escalated: pre gates did not pass after 3 attempt(s) (0/2 review round(s)\
+  \ used): acceptance, full_tests"
 retries: 0

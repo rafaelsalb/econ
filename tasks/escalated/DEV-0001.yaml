@@ -70,12 +70,23 @@ limits:
   wall_seconds: 2400
 source:
   kind: local
-notes: |
-  2026-11-24: escalated: implementer produced no changes; previous failure:
+depends_on: []
+notes: '2026-11-24: escalated: implementer produced no changes; previous failure:
+
   pre gates failed: size, acceptance, full_tests.
+
   2026-11-24: triaged as superseded by DEV-0002 (web skeleton, `/`, as-of
+
   `/data`, CLI) and DEV-0003 (`/forecasts`, inline SVG). Do not rerun this
+
   contract: it is 549 lines against a 400-line cap. Reference implementation:
+
   branch `dev/DEV-0001-1f45371a` at commit 39c9ce6, patch at
+
   `runs/dev/tasks/DEV-0001/patch.diff`.
+
+
+  2026-11-28: retired. Superseded by DEV-0002 and DEV-0003; do not re-queue.
+
+  '
 retries: 0

@@ -1,6 +1,6 @@
 id: DEV-0015
 title: Document the development console and its safety boundary
-status: ready
+status: proposed
 risk: 0
 priority: 20
 created: '2026-11-24'
@@ -100,6 +100,10 @@ notes: 'Run after the console behavior has merged so the docs describe the shipp
   preserve: the controller and the mechanical gates decide whether work
 
   advances; the console only starts the same commands a human would type.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

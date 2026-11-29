@@ -1,6 +1,6 @@
 id: DEV-0018
 title: Add chat question forms, permission requests, and live streaming
-status: ready
+status: proposed
 risk: 2
 priority: 25
 created: '2026-11-24'
@@ -131,6 +131,10 @@ notes: 'Run only after DEV-0014 has merged. This slice adds forms, permissions, 
   resynchronization mechanism. Keep the JS inline and small; no frontend
 
   framework or new dependency.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

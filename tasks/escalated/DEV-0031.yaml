@@ -30,9 +30,8 @@ limits:
 source:
   kind: local
 depends_on: []
-notes: 'Run after DEV-0019, which lets the implementer render research agents. Never
-  hand-edit rendered files: run `python -m econ.cli agents render`. Drafts go to out/
-  only; specs/ stays untouched.
+notes: 'Never hand-edit rendered files: run `python -m econ.cli agents render`. Drafts
+  go to out/ only; specs/ stays untouched.
 
   2026-11-26: escalated: implementer produced no changes; previous failure: pre gates
   failed: acceptance, full_tests'

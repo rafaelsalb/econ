@@ -1,6 +1,6 @@
 id: DEV-0008
 title: Add the read-only task board and task detail pages
-status: failed
+status: proposed
 risk: 2
 priority: 90
 created: '2026-11-24'
@@ -145,6 +145,10 @@ notes: 'Run only after DEV-0007 and DEV-0016 have merged. This slice assumes the
   balance. This request is pay-as-you-go, billed to OpenCode Models credits. Top up
   at https://opencode.ai/console/wrk_01KWD7Y30FJS7B11M4JRPYQGSX/billing?credits=1.
   OpenCode Go covers only requests to the OpenCode Go provider.\"}}"}}}
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

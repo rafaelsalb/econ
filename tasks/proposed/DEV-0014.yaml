@@ -1,6 +1,6 @@
 id: DEV-0014
 title: Add the dev-pm authoring chat session
-status: ready
+status: proposed
 risk: 2
 priority: 30
 created: '2026-11-24'
@@ -139,6 +139,10 @@ notes: 'Run after DEV-0011 (CSRF helper) and DEV-0013 (OpenCode client) have mer
   action, session id, and result, never the message text or the service
 
   password.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

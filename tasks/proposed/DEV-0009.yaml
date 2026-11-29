@@ -1,11 +1,9 @@
 id: DEV-0009
 title: Add the run inspector for decisions, gates, cost, and artifacts
-status: ready
+status: proposed
 risk: 2
 priority: 80
 created: '2026-11-24'
-depends_on:
-  - DEV-0008
 goal: "Extend the console from DEV-0007/0008 with a read-only run inspector at\n`/runs/{task_id}`\
   \ for the latest run under `runs/dev/tasks/<task_id>/`.\n\nPut artifact parsing\
   \ in a new `src/econ/webui/runview.py` so the later\ntranscript and stream slices\
@@ -63,6 +61,8 @@ limits:
   wall_seconds: 2400
 source:
   kind: local
+depends_on:
+- DEV-0008
 notes: 'Run only after DEV-0008 has merged. This slice reuses the task detail
 
   template and the fixture''s task writer.
@@ -97,6 +97,10 @@ notes: 'Run only after DEV-0008 has merged. This slice reuses the task detail
   line, HTML escaping in a gate detail, and a before/after snapshot proving
 
   GET is side-effect free. Do not depend on `runs/dev/` in the checkout.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

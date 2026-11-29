@@ -1,6 +1,6 @@
 id: DEV-0011
 title: Add CSRF-protected pause and promote controls
-status: ready
+status: proposed
 risk: 2
 priority: 60
 created: '2026-11-24'
@@ -139,6 +139,10 @@ notes: 'Run after DEV-0008 has merged; the task detail template is the promote
   `score --lockbox`, ingest, release, or arbitrary-command endpoint. Do not
 
   start a server; use TestClient.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

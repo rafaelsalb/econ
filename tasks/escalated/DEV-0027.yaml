@@ -1,6 +1,6 @@
 id: DEV-0027
 title: Run advisory critics for all four school models
-status: ready
+status: escalated
 risk: 3
 priority: 70
 created: '2026-11-24'
@@ -33,5 +33,12 @@ depends_on:
 - DEV-0034
 notes: 'Depends on DEV-0020 and DEV-0026. Risk 3: touches src/econ/loop.py, so a human
   signs off. Tests must stub run_agent and never run a saving backtest, open the lockbox,
-  or write to registry/.'
+  or write to registry/.
+
+
+  2026-11-28: retired. _run_advisory already builds each critic''s inputs from the
+  model being looped (checked by reading src/econ/loop.py, not by a live run). Hiding
+  scores from critics remains DEV-0020. Do not re-queue.
+
+  '
 retries: 0

@@ -1,6 +1,6 @@
 id: DEV-0017
 title: Add the lock-aware job supervisor and run/tick actions
-status: ready
+status: proposed
 risk: 2
 priority: 55
 created: '2026-11-24'
@@ -102,6 +102,10 @@ notes: 'Run after DEV-0011 has merged; reuse its CSRF, audit, and loopback rules
   tick argv with and without `--sync`, tick refused when locked, a bad task id,
 
   the job JSON and audit line, and a GET snapshot that is unchanged.
+
+
+  2026-11-28: parked in proposed with the rest of the console work. Promote again
+  only if the web console is wanted, starting with DEV-0008.
 
   '
 retries: 0

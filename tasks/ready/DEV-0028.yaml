@@ -34,9 +34,8 @@ depends_on:
 - DEV-0024
 - DEV-0025
 - DEV-0034
-notes: 'Run after DEV-0019, which lets the implementer render research agents. Never
-  hand-edit rendered files: run `python -m econ.cli agents render`. Depends on DEV-0020,
-  DEV-0024 and DEV-0025. Doubles critic model calls. Risk 3: touches src/econ/loop.py,
-  so a human signs off. Tests must stub run_agent and never run a saving backtest,
-  open the lockbox, or write to registry/.'
+notes: 'Never hand-edit rendered files: run `python -m econ.cli agents render`. Depends
+  on DEV-0020, DEV-0024 and DEV-0025. Doubles critic model calls. Risk 3: touches
+  src/econ/loop.py, so a human signs off. Tests must stub run_agent and never run
+  a saving backtest, open the lockbox, or write to registry/.'
 retries: 0
