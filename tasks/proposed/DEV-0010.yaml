@@ -161,6 +161,14 @@ notes: 'Run only after DEV-0009 has merged. This slice extends its parser and
   run directory in the checkout.
 
 
+  2026-11-26: escalated: Prerequisite DEV-0009 has not merged into this worktree:
+  src/econ/webui/runview.py, src/econ/templates/console/run.html, tests/webui_support.py,
+  and the /runs routes are all absent. The packet explicitly says to extend that inspector
+  and not duplicate its event/decision/gate readers, so implementing this slice now
+  would either miss required behavior or exceed the task limits. Resolve the dependency,
+  then rerun the lead.
+
+
   2026-11-28: parked in proposed with the rest of the console work. Promote again
   only if the web console is wanted, starting with DEV-0008.
 
