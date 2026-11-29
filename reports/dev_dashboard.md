@@ -1,6 +1,6 @@
 # Development dashboard
 
-Generated: `2026-11-29T07:35:40+00:00`
+Generated: `2026-11-29T12:46:10+00:00`
 
 | Metric | Value |
 |---|---:|
@@ -16,6 +16,22 @@ Generated: `2026-11-29T07:35:40+00:00`
 | Step-limited runs | 0 |
 | Highest step utilization | 0% |
 | Recorded model cost | $0.00 |
+
+## Merge review
+
+| Metric | Value |
+|---|---:|
+| Awaiting review (queue) | 0 |
+| PR merges | 0 |
+| Local merges | 0 |
+| Waiver rate | 0.0% |
+| Reviewer disagreement | 0.0% |
+| Average time to merge | 0.00 h |
+| Average time to first review | 0.00 h |
+| Sync failures (last 200 log lines) | 0 |
+| Sync cursor lag | no cursor |
+| Rollback rate | 0.0% |
+| Reviewer calibration | 0.0% (0 samples) |
 
 ## By risk
 
