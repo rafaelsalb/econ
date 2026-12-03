@@ -10,7 +10,7 @@ Checks: 4 passed, 1 failed.
 
 Generated canaries awaiting human promotion (`econ dev canary --promote <ID>` after curating the demo): CANARY-004.yaml, CANARY-005.yaml, CANARY-006.yaml, CANARY-007.yaml, CANARY-008.yaml, CANARY-009.yaml
 
-# Development digest — 2026-12-01
+# Development digest — 2026-12-03
 
 Last 1 day(s): 0 task outcome(s).
 Merged: 0; escalated: 0; failed: 0.
