@@ -1,5 +1,10 @@
 PY ?= .venv/bin/python
 
+# One BLAS thread per process: the models' matrices are small, and parallel
+# processes would otherwise oversubscribe the cores. Override from the shell.
+export OPENBLAS_NUM_THREADS ?= 1
+export OMP_NUM_THREADS ?= 1
+
 .PHONY: ingest backtest score loop loop-agents report test check pipeline all agents \
         ensemble lockbox-open lockbox-status final-report phase3 \
         sandbox-build sandbox-setup sandbox-smoke clean gate dev-check dev-list \

@@ -1,6 +1,6 @@
 id: DEV-0024
 title: Add a checkable finding schema for research agents
-status: escalated
+status: done
 risk: 2
 priority: 78
 created: '2026-11-24'
@@ -36,5 +36,12 @@ notes: 'Never hand-edit rendered files: run `python -m econ.cli agents render`. 
   pydantic or dataclasses already available; no new dependency.
 
   2026-11-26: escalated: implementer produced no changes; previous failure: pre gates
-  failed: scope'
+  failed: scope
+
+
+  2026-11-29: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review). Reused the old branch without its .coverage
+  file.
+
+  '
 retries: 0

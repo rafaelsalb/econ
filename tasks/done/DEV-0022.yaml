@@ -1,6 +1,6 @@
 id: DEV-0022
 title: Remove the stale econ.audit permission
-status: escalated
+status: done
 risk: 2
 priority: 80
 created: '2026-11-24'
@@ -31,5 +31,6 @@ source:
 depends_on: []
 notes: "Never hand-edit rendered files: run `python -m econ.cli agents render`. \n\
   2026-11-26: escalated: pre gates did not pass after 3 attempt(s) (0/2 review round(s)\
-  \ used): acceptance, full_tests"
+  \ used): acceptance, full_tests\n\n2026-11-29: done by hand in an interactive session\
+  \ with the owner's permission, not by the controller (no agent review).\n"
 retries: 0

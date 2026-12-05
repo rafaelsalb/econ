@@ -415,6 +415,34 @@ def cmd_audit(args) -> None:
     print(json.dumps(diag, indent=2, default=str))
 
 
+def cmd_provenance(args) -> None:
+    from .provenance import provenance_text
+
+    print(provenance_text())
+
+
+def cmd_findings(args) -> None:
+    from . import findings
+
+    ledger = Path(args.ledger) if args.ledger else None
+    try:
+        if args.findings_command == "add":
+            added = findings.add(Path(args.result), ledger)
+            for ident in added:
+                print(ident)
+            if not added:
+                print("no new findings (already in the ledger)", file=sys.stderr)
+        elif args.findings_command == "decide":
+            entry = findings.decide(args.finding_id, args.decision, args.reason, ledger)
+            print(f"{entry['finding_id']} {entry['decision']}")
+        else:
+            for row in findings.status_table(ledger):
+                print(json.dumps(row, sort_keys=True))
+    except findings.FindingError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="econ", description="Brazil macro model hub")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -529,6 +557,9 @@ def main() -> None:
     p.add_argument("--variant", default="R1")
     p.set_defaults(func=cmd_audit)
 
+    p = sub.add_parser("provenance", help="print data provenance notes (read-only, no model)")
+    p.set_defaults(func=cmd_provenance)
+
     p = sub.add_parser("agents", help="render and validate the research agents")
     p.add_argument("action", choices=["render", "check", "list", "validate"])
     p.set_defaults(func=cmd_agents)
@@ -548,6 +579,25 @@ def main() -> None:
         help="file containing ANTHROPIC_API_KEY for Claude-runtime agents",
     )
     p.set_defaults(func=cmd_sandbox)
+
+    p = sub.add_parser("findings", help="append-only findings ledger: add, list, decide")
+    fsub = p.add_subparsers(dest="findings_command", required=True)
+    for name, text in (
+        ("add", "import a critic result.json (invalid results are refused)"),
+        ("list", "one JSON line per finding with its latest decision"),
+        ("decide", "append a human decision for one finding"),
+    ):
+        q = fsub.add_parser(name, help=text)
+        q.add_argument("--ledger", help="ledger path (default findings/ledger.jsonl)")
+        if name == "add":
+            q.add_argument("result", help="critic result.json to import")
+        elif name == "decide":
+            q.add_argument("finding_id")
+            q.add_argument(
+                "--decision", required=True, choices=("confirmed", "rejected", "deferred")
+            )
+            q.add_argument("--reason", required=True)
+    p.set_defaults(func=cmd_findings)
 
     from .dev.cli import add_parser as add_dev_parser
 

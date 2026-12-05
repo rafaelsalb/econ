@@ -1,6 +1,6 @@
 id: DEV-0005
 title: Add econ dev watch and show in-flight work in status and report
-status: escalated
+status: done
 risk: 3
 priority: 60
 created: '2026-11-24'
@@ -78,6 +78,7 @@ limits:
   wall_seconds: 2400
 source:
   kind: local
+depends_on: []
 notes: 'Run only after DEV-0004 has merged: this contract reuses the
 
   `src/econ/dev/view.py` loader and renderer added there.
@@ -100,5 +101,11 @@ notes: 'Run only after DEV-0004 has merged: this contract reuses the
 
 
   2026-11-25: escalated: risk 3 changes the scientific contract and requires human
-  sign-off'
+  sign-off
+
+
+  2026-11-29: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review).
+
+  '
 retries: 0

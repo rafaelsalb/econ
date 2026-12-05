@@ -6,9 +6,12 @@ import os
 import shutil
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .. import config
+from . import view
 from .approvals import ApprovalError, create_approval
 from .artifacts import RunArtifacts, write_json
 from .canary import run_canaries, run_smoke, validate_canaries
@@ -100,6 +103,16 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
 
     status = sp.add_parser("status", help="show scheduler and queue status")
     status.add_argument("--json", action="store_true")
+
+    show = sp.add_parser("show", help="explain one run from its artifacts (read-only)")
+    show.add_argument("task", help="task id")
+    show.add_argument("--json", action="store_true")
+
+    watch = sp.add_parser("watch", help="follow in-flight runs (read-only)")
+    watch.add_argument("task", nargs="?", help="task id; default: every active task")
+    watch.add_argument("--once", action="store_true")
+    watch.add_argument("--interval", type=float, default=2.0)
+    watch.add_argument("--json", action="store_true", help="one JSON object per tick")
 
     pause = sp.add_parser("pause", help="pause the scheduler")
     pause.add_argument("--reason", default="")
@@ -249,6 +262,10 @@ def dispatch(args: argparse.Namespace) -> None:
         _daemon(args)
     elif action == "status":
         _status(args)
+    elif action == "show":
+        _show(args)
+    elif action == "watch":
+        _watch(args)
     elif action == "pause":
         _pause(args)
     elif action == "resume":
@@ -449,6 +466,9 @@ def _daemon(args: argparse.Namespace) -> None:
 
 def _status(args: argparse.Namespace) -> None:
     status = DevScheduler(_repo(), load_policy(_repo())).status()
+    flight = view.in_flight(_repo(), datetime.now(timezone.utc))
+    status["in_flight"] = flight["active"]
+    status["awaiting_merge"] = [row["task_id"] for row in flight["awaiting_merge"]]
     if args.json:
         _json(status)
         return
@@ -463,8 +483,42 @@ def _status(args: argparse.Namespace) -> None:
     print(
         f"awaiting_review: {', '.join(status.get('awaiting_review') or []) or '(none)'}"
     )
+    for row in status["in_flight"]:
+        print(f"  {view.render_flight([row])}")
+    print(f"awaiting_merge: {', '.join(status['awaiting_merge']) or '(none)'}")
     print(f"lock: {status['lock']}")
     print(f"budget: {status['budget']}")
+
+
+def _show(args: argparse.Namespace) -> None:
+    try:
+        run = view.load_run(_repo(), args.task)
+    except (ValueError, FileNotFoundError) as exc:
+        raise SystemExit(str(exc)) from None
+    if args.json:
+        _json(run)
+        return
+    print(view.render_run(run))
+
+
+def _watch(args: argparse.Namespace) -> None:
+    if args.task and not view.TASK_ID.match(args.task):
+        raise SystemExit(f"not a task id: {args.task!r}")
+    try:
+        while True:
+            now = datetime.now(timezone.utc)
+            ids = [args.task] if args.task else view.active_ids(_repo())
+            rows = [view.flight_row(_repo(), task_id, now) for task_id in ids]
+            if args.json:
+                tick = {"ts": now.isoformat(timespec="seconds"), "tasks": rows}
+                print(json.dumps(tick, default=str), flush=True)
+            else:
+                print(view.render_flight(rows), flush=True)
+            if args.once:
+                return
+            time.sleep(max(args.interval, 0.1))
+    except KeyboardInterrupt:
+        return
 
 
 def _pause(args: argparse.Namespace) -> None:

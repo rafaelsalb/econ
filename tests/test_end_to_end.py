@@ -43,3 +43,5 @@ def test_phase_checks_structure():
     names = {c["check"] for c in checks}
     assert "release-date leak test" in names
     assert "Focus benchmark for IPCA and Selic" in names
+    data_hash = next(c for c in checks if c["check"] == "curated data hash matches")
+    assert data_hash["ok"], data_hash["detail"]

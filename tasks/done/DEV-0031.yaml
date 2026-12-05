@@ -1,6 +1,6 @@
 id: DEV-0031
 title: Limit the theorist to drafting cards before freeze
-status: escalated
+status: done
 risk: 2
 priority: 45
 created: '2026-11-24'
@@ -34,5 +34,11 @@ notes: 'Never hand-edit rendered files: run `python -m econ.cli agents render`. 
   go to out/ only; specs/ stays untouched.
 
   2026-11-26: escalated: implementer produced no changes; previous failure: pre gates
-  failed: acceptance, full_tests'
+  failed: acceptance, full_tests
+
+
+  2026-11-29: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review).
+
+  '
 retries: 0

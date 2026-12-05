@@ -1,6 +1,6 @@
 id: DEV-0029
 title: Add an append-only ledger for research findings
-status: ready
+status: done
 risk: 2
 priority: 65
 created: '2026-11-24'
@@ -30,6 +30,18 @@ source:
   kind: local
 depends_on:
 - DEV-0024
-notes: Depends on DEV-0024. Tests use a temporary ledger path. Decisions are made
+notes: 'Depends on DEV-0024. Tests use a temporary ledger path. Decisions are made
   by a human; no agent or loop calls `decide`.
+
+  2026-11-29: escalated: implementer produced no changes; previous failure: pre gates
+  failed: acceptance, full_tests
+
+
+  2026-12-04: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review). The escalation was infrastructure (gate
+  isolation unavailable, DEV-0024 not on the base). One ledger line per defect, so
+  each finding is decided on its own; a defect already in the ledger is not added
+  again.
+
+  '
 retries: 0

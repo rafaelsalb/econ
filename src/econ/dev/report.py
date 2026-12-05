@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from .artifacts import read_json, write_json
+from .view import in_flight
 
 STATUS_ORDER = [
     "done",
@@ -211,7 +212,8 @@ def review_metrics(repo: Path, *, now: datetime | None = None) -> dict:
     }
 
 
-def metrics(repo: Path) -> dict:
+def metrics(repo: Path, *, now: datetime | None = None) -> dict:
+    flight = in_flight(repo, now or datetime.now(timezone.utc))
     rows = load_index(repo)
     by_status = Counter(row.get("status", "unknown") for row in rows)
     by_risk = Counter(str(row.get("risk", "?")) for row in rows)
@@ -231,6 +233,13 @@ def metrics(repo: Path) -> dict:
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "total": total,
+        "in_flight": len(flight["active"]),
+        "awaiting_merge": len(flight["awaiting_merge"]),
+        "stale": sum(1 for row in flight["active"] if row["stale"]),
+        "in_flight_rows": [
+            *({**row, "state": "active"} for row in flight["active"]),
+            *({**row, "state": "awaiting_merge"} for row in flight["awaiting_merge"]),
+        ],
         "by_status": dict(by_status),
         "by_risk": dict(by_risk),
         "merged": len(merged),
@@ -272,6 +281,20 @@ def dashboard_markdown(repo: Path) -> str:
         f"| Step-limited runs | {m['step_limited']} |",
         f"| Highest step utilization | {m['max_step_utilization']:.0%} |",
         f"| Recorded model cost | ${m['cost_usd']:.2f} |",
+        "",
+        "## In flight",
+        "",
+        f"Active: {m['in_flight']}. Awaiting merge: {m['awaiting_merge']}. Stale: {m['stale']}.",
+        "",
+        "| Task | State | Phase | Round | Elapsed (s) | Stale |",
+        "|---|---|---|---:|---:|---|",
+        *(
+            f"| {row['task_id']} | {row['state']} | {row['phase'] or '—'} | "
+            f"{row['round'] or '—'} | {row['elapsed_s'] if row['elapsed_s'] is not None else '—'} | "
+            f"{'yes' if row['stale'] else 'no'} |"
+            for row in m["in_flight_rows"]
+        ),
+        *([] if m["in_flight_rows"] else ["| — | — | — | — | — | — |"]),
         "",
         "## Merge review",
         "",
@@ -349,6 +372,18 @@ def dashboard_html(repo: Path) -> str:
             f"<td>{html.escape(str(row.get('reason',''))[:160])}</td>"
             "</tr>"
         )
+    flight_rows = "".join(
+        "<tr>"
+        + "".join(
+            f"<td>{html.escape(str(value))}</td>"
+            for value in (
+                row["task_id"], row["state"], row["phase"] or "—", row["round"] or "—",
+                "yes" if row["stale"] else "no",
+            )
+        )
+        + "</tr>"
+        for row in m["in_flight_rows"]
+    )
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Development dashboard</title>
@@ -384,6 +419,10 @@ th, td {{ text-align: left; border-bottom: 1px solid #8884; padding: .45rem .5re
   <div class="card"><span>Max steps</span><b>{m['max_step_utilization']:.0%}</b></div>
   <div class="card"><span>Cost</span><b>${m['cost_usd']:.2f}</b></div>
 </div>
+<h2>In flight</h2>
+<p class="muted">Active {m['in_flight']} · awaiting merge {m['awaiting_merge']} · stale {m['stale']}</p>
+<table><thead><tr><th>Task</th><th>State</th><th>Phase</th><th>Round</th><th>Stale</th></tr></thead>
+<tbody>{flight_rows or '<tr><td colspan="5">Nothing in flight.</td></tr>'}</tbody></table>
 <h2>Recent tasks</h2>
 <table><thead><tr><th>Task</th><th>Status</th><th>Risk</th><th>Rounds</th><th>Reason</th></tr></thead>
 <tbody>{''.join(rows) or '<tr><td colspan="5">No tasks yet.</td></tr>'}</tbody></table>
