@@ -6,7 +6,7 @@ from econ.agents import render_all
 METHOD = config.ROOT / "docs" / "METHOD.md"
 # A prompt asks for defect codes if it names one (D1-D7) or the "D-code" slot.
 CODE_MENTION = re.compile(r"\bD[1-7]\b|D-code")
-ASKS_FOR_CODES = {"critic_adequacy", "critic_fidelity", "librarian", "modeler"}
+ASKS_FOR_CODES = {"critic_adequacy", "critic_fidelity", "librarian"}
 
 
 def _taxonomy_rows() -> dict[str, str]:

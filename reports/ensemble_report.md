@@ -8,159 +8,159 @@ are fitted on the whole window, for use after it.
 
 | model_id                | method           | target   |   horizon |   n |   rmse |   theil_u |   mz_slope_p |   focus_ratio |
 |:------------------------|:-----------------|:---------|----------:|----:|-------:|----------:|-------------:|--------------:|
-| ensemble_school_equal   | equal            | gdp_qq   |         0 | 120 |  0.765 |     0.671 |        0.487 |         0.931 |
-| ensemble_combined_equal | equal            | gdp_qq   |         0 | 120 |  0.778 |     0.682 |        0.516 |         0.947 |
-| ensemble_combined_perf  | expanding-window | gdp_qq   |         0 | 120 |  0.825 |     0.723 |        0.608 |         1.004 |
-| ensemble_school_perf    | expanding-window | gdp_qq   |         0 | 120 |  0.845 |     0.74  |        0.293 |         1.027 |
-| ensemble_school_equal   | equal            | gdp_qq   |         1 | 117 |  0.878 |     0.78  |        0.998 |         1.034 |
-| ensemble_combined_equal | equal            | gdp_qq   |         1 | 117 |  0.901 |     0.801 |        0.966 |         1.061 |
-| ensemble_combined_perf  | expanding-window | gdp_qq   |         1 | 117 |  0.96  |     0.854 |        0.777 |         1.131 |
-| ensemble_school_perf    | expanding-window | gdp_qq   |         1 | 117 |  1.051 |     0.934 |        0.324 |         1.238 |
-| ensemble_school_equal   | equal            | gdp_qq   |         2 | 114 |  0.937 |     0.771 |        0.792 |         1.027 |
-| ensemble_combined_equal | equal            | gdp_qq   |         2 | 114 |  0.962 |     0.793 |        0.597 |         1.056 |
-| ensemble_combined_perf  | expanding-window | gdp_qq   |         2 | 114 |  1.021 |     0.841 |        0.329 |         1.12  |
-| ensemble_school_perf    | expanding-window | gdp_qq   |         2 | 114 |  1.1   |     0.906 |        0.042 |         1.206 |
-| ensemble_school_equal   | equal            | gdp_qq   |         3 | 111 |  0.972 |     0.737 |        0.725 |         1.004 |
-| ensemble_combined_equal | equal            | gdp_qq   |         3 | 111 |  1.011 |     0.767 |        0.475 |         1.045 |
-| ensemble_combined_perf  | expanding-window | gdp_qq   |         3 | 111 |  1.068 |     0.81  |        0.292 |         1.104 |
-| ensemble_school_perf    | expanding-window | gdp_qq   |         3 | 111 |  1.124 |     0.852 |        0.028 |         1.161 |
-| ensemble_school_equal   | equal            | gdp_qq   |         4 | 108 |  1.027 |     0.765 |        0.122 |         0.997 |
-| ensemble_combined_equal | equal            | gdp_qq   |         4 | 108 |  1.048 |     0.78  |        0.254 |         1.018 |
-| ensemble_combined_perf  | expanding-window | gdp_qq   |         4 | 108 |  1.093 |     0.814 |        0.191 |         1.061 |
-| ensemble_school_perf    | expanding-window | gdp_qq   |         4 | 108 |  1.14  |     0.849 |        0.022 |         1.107 |
-| ensemble_combined_perf  | expanding-window | ipca_12m |         3 | 117 |  0.859 |     0.68  |        0.626 |         1.143 |
-| ensemble_combined_equal | equal            | ipca_12m |         3 | 117 |  0.873 |     0.691 |        0.79  |         1.162 |
-| ensemble_school_perf    | expanding-window | ipca_12m |         3 | 117 |  0.953 |     0.754 |        0.793 |         1.269 |
-| ensemble_school_equal   | equal            | ipca_12m |         3 | 117 |  0.97  |     0.768 |        0.862 |         1.292 |
-| ensemble_combined_perf  | expanding-window | ipca_12m |         6 | 114 |  1.332 |     0.558 |        0.907 |         1.205 |
-| ensemble_combined_equal | equal            | ipca_12m |         6 | 114 |  1.352 |     0.567 |        0.75  |         1.224 |
-| ensemble_school_perf    | expanding-window | ipca_12m |         6 | 114 |  1.425 |     0.597 |        0.923 |         1.29  |
-| ensemble_school_equal   | equal            | ipca_12m |         6 | 114 |  1.452 |     0.608 |        0.841 |         1.314 |
-| ensemble_combined_equal | equal            | ipca_12m |        12 | 108 |  2.036 |     0.523 |        0.562 |         1.123 |
-| ensemble_combined_perf  | expanding-window | ipca_12m |        12 | 108 |  2.068 |     0.531 |        0.669 |         1.141 |
-| ensemble_school_perf    | expanding-window | ipca_12m |        12 | 108 |  2.121 |     0.545 |        0.596 |         1.17  |
-| ensemble_school_equal   | equal            | ipca_12m |        12 | 108 |  2.163 |     0.556 |        0.496 |         1.193 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         0 | 120 |  0.253 |     0.912 |        0.094 |         1.009 |
-| ensemble_combined_equal | equal            | ipca_m   |         0 | 120 |  0.26  |     0.934 |        0.086 |         1.033 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         0 | 120 |  0.275 |     0.989 |        0.122 |         1.094 |
-| ensemble_school_equal   | equal            | ipca_m   |         0 | 120 |  0.282 |     1.015 |        0.208 |         1.123 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         1 | 119 |  0.288 |     0.787 |        0.421 |         1.07  |
-| ensemble_combined_equal | equal            | ipca_m   |         1 | 119 |  0.29  |     0.793 |        0.596 |         1.078 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         1 | 119 |  0.304 |     0.83  |        0.698 |         1.129 |
-| ensemble_school_equal   | equal            | ipca_m   |         1 | 119 |  0.305 |     0.833 |        0.843 |         1.133 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         2 | 118 |  0.297 |     0.767 |        0.512 |         1.049 |
-| ensemble_combined_equal | equal            | ipca_m   |         2 | 118 |  0.3   |     0.774 |        0.789 |         1.059 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         2 | 118 |  0.313 |     0.808 |        0.62  |         1.106 |
-| ensemble_school_equal   | equal            | ipca_m   |         2 | 118 |  0.315 |     0.813 |        0.414 |         1.112 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         3 | 117 |  0.306 |     0.725 |        0.876 |         1.052 |
-| ensemble_combined_equal | equal            | ipca_m   |         3 | 117 |  0.31  |     0.733 |        0.767 |         1.063 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         3 | 117 |  0.319 |     0.755 |        0.219 |         1.095 |
-| ensemble_school_equal   | equal            | ipca_m   |         3 | 117 |  0.32  |     0.759 |        0.113 |         1.101 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         4 | 116 |  0.311 |     0.68  |        0.896 |         1.043 |
-| ensemble_combined_equal | equal            | ipca_m   |         4 | 116 |  0.316 |     0.69  |        0.424 |         1.058 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         4 | 116 |  0.319 |     0.696 |        0.424 |         1.067 |
-| ensemble_school_equal   | equal            | ipca_m   |         4 | 116 |  0.32  |     0.698 |        0.341 |         1.07  |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         5 | 115 |  0.313 |     0.685 |        0.884 |         1.016 |
-| ensemble_combined_equal | equal            | ipca_m   |         5 | 115 |  0.317 |     0.693 |        0.437 |         1.029 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         5 | 115 |  0.321 |     0.701 |        0.381 |         1.04  |
-| ensemble_school_equal   | equal            | ipca_m   |         5 | 115 |  0.321 |     0.701 |        0.367 |         1.04  |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         6 | 114 |  0.312 |     0.689 |        0.847 |         0.998 |
-| ensemble_combined_equal | equal            | ipca_m   |         6 | 114 |  0.316 |     0.696 |        0.443 |         1.009 |
-| ensemble_school_equal   | equal            | ipca_m   |         6 | 114 |  0.319 |     0.704 |        0.44  |         1.02  |
-| ensemble_school_perf    | expanding-window | ipca_m   |         6 | 114 |  0.319 |     0.704 |        0.418 |         1.02  |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         7 | 113 |  0.309 |     0.727 |        0.957 |         0.987 |
-| ensemble_combined_equal | equal            | ipca_m   |         7 | 113 |  0.311 |     0.731 |        0.767 |         0.992 |
-| ensemble_school_equal   | equal            | ipca_m   |         7 | 113 |  0.318 |     0.746 |        0.552 |         1.013 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         7 | 113 |  0.318 |     0.746 |        0.533 |         1.013 |
-| ensemble_combined_equal | equal            | ipca_m   |         8 | 112 |  0.305 |     0.797 |        0.938 |         0.979 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         8 | 112 |  0.305 |     0.798 |        0.918 |         0.981 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         8 | 112 |  0.317 |     0.829 |        0.534 |         1.019 |
-| ensemble_school_equal   | equal            | ipca_m   |         8 | 112 |  0.317 |     0.829 |        0.534 |         1.019 |
-| ensemble_combined_equal | equal            | ipca_m   |         9 | 111 |  0.305 |     0.824 |        0.887 |         0.98  |
-| ensemble_combined_perf  | expanding-window | ipca_m   |         9 | 111 |  0.306 |     0.827 |        0.911 |         0.983 |
-| ensemble_school_perf    | expanding-window | ipca_m   |         9 | 111 |  0.319 |     0.862 |        0.515 |         1.025 |
-| ensemble_school_equal   | equal            | ipca_m   |         9 | 111 |  0.319 |     0.864 |        0.489 |         1.026 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |        10 | 110 |  0.306 |     0.822 |        0.955 |         0.984 |
-| ensemble_combined_equal | equal            | ipca_m   |        10 | 110 |  0.307 |     0.823 |        0.968 |         0.985 |
-| ensemble_school_perf    | expanding-window | ipca_m   |        10 | 110 |  0.32  |     0.858 |        0.49  |         1.027 |
-| ensemble_school_equal   | equal            | ipca_m   |        10 | 110 |  0.32  |     0.859 |        0.465 |         1.028 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |        11 | 109 |  0.309 |     0.803 |        0.741 |         0.994 |
-| ensemble_combined_equal | equal            | ipca_m   |        11 | 109 |  0.309 |     0.805 |        0.775 |         0.996 |
-| ensemble_school_perf    | expanding-window | ipca_m   |        11 | 109 |  0.32  |     0.833 |        0.468 |         1.032 |
-| ensemble_school_equal   | equal            | ipca_m   |        11 | 109 |  0.321 |     0.834 |        0.459 |         1.033 |
-| ensemble_combined_equal | equal            | ipca_m   |        12 | 108 |  0.314 |     0.796 |        0.773 |         1.003 |
-| ensemble_combined_perf  | expanding-window | ipca_m   |        12 | 108 |  0.315 |     0.801 |        0.699 |         1.008 |
-| ensemble_school_equal   | equal            | ipca_m   |        12 | 108 |  0.323 |     0.82  |        0.387 |         1.032 |
-| ensemble_school_perf    | expanding-window | ipca_m   |        12 | 108 |  0.323 |     0.82  |        0.37  |         1.033 |
-| ensemble_combined_perf  | expanding-window | selic    |         3 | 117 |  0.723 |     0.832 |        0.391 |         1.427 |
-| ensemble_combined_equal | equal            | selic    |         3 | 117 |  0.864 |     0.995 |        0.176 |         1.706 |
-| ensemble_school_perf    | expanding-window | selic    |         3 | 117 |  0.913 |     1.052 |        0.64  |         1.804 |
-| ensemble_school_equal   | equal            | selic    |         3 | 117 |  0.95  |     1.095 |        0.446 |         1.878 |
-| ensemble_combined_perf  | expanding-window | selic    |         6 | 114 |  1.476 |     0.913 |        0.856 |         1.438 |
-| ensemble_combined_equal | equal            | selic    |         6 | 114 |  1.545 |     0.956 |        0.709 |         1.506 |
-| ensemble_school_equal   | equal            | selic    |         6 | 114 |  1.669 |     1.032 |        0.815 |         1.627 |
-| ensemble_school_perf    | expanding-window | selic    |         6 | 114 |  1.714 |     1.06  |        0.794 |         1.67  |
-| ensemble_combined_perf  | expanding-window | selic    |        12 | 108 |  2.664 |     0.928 |        0.534 |         1.318 |
-| ensemble_combined_equal | equal            | selic    |        12 | 108 |  2.675 |     0.932 |        0.512 |         1.324 |
-| ensemble_school_equal   | equal            | selic    |        12 | 108 |  2.81  |     0.979 |        0.305 |         1.391 |
-| ensemble_school_perf    | expanding-window | selic    |        12 | 108 |  2.838 |     0.989 |        0.379 |         1.404 |
+| ensemble_combined_perf  | expanding-window | gdp_qq   |         0 | 120 |  0.855 |     0.749 |        0.5   |         1.04  |
+| ensemble_combined_equal | equal            | gdp_qq   |         0 | 120 |  0.86  |     0.753 |        0.616 |         1.046 |
+| ensemble_school_perf    | expanding-window | gdp_qq   |         0 | 120 |  0.891 |     0.78  |        0.847 |         1.084 |
+| ensemble_school_equal   | equal            | gdp_qq   |         0 | 120 |  0.897 |     0.786 |        0.94  |         1.091 |
+| ensemble_combined_equal | equal            | gdp_qq   |         1 | 117 |  0.987 |     0.878 |        0.962 |         1.163 |
+| ensemble_combined_perf  | expanding-window | gdp_qq   |         1 | 117 |  0.995 |     0.884 |        0.873 |         1.171 |
+| ensemble_school_equal   | equal            | gdp_qq   |         1 | 117 |  1.109 |     0.985 |        0.752 |         1.306 |
+| ensemble_school_perf    | expanding-window | gdp_qq   |         1 | 117 |  1.119 |     0.994 |        0.621 |         1.318 |
+| ensemble_combined_equal | equal            | gdp_qq   |         2 | 114 |  1.043 |     0.859 |        0.499 |         1.144 |
+| ensemble_combined_perf  | expanding-window | gdp_qq   |         2 | 114 |  1.05  |     0.865 |        0.431 |         1.152 |
+| ensemble_school_perf    | expanding-window | gdp_qq   |         2 | 114 |  1.15  |     0.947 |        0.458 |         1.261 |
+| ensemble_school_equal   | equal            | gdp_qq   |         2 | 114 |  1.153 |     0.95  |        0.437 |         1.265 |
+| ensemble_combined_equal | equal            | gdp_qq   |         3 | 111 |  1.09  |     0.827 |        0.366 |         1.127 |
+| ensemble_combined_perf  | expanding-window | gdp_qq   |         3 | 111 |  1.099 |     0.834 |        0.379 |         1.136 |
+| ensemble_school_perf    | expanding-window | gdp_qq   |         3 | 111 |  1.173 |     0.89  |        0.38  |         1.212 |
+| ensemble_school_equal   | equal            | gdp_qq   |         3 | 111 |  1.177 |     0.893 |        0.374 |         1.217 |
+| ensemble_combined_equal | equal            | gdp_qq   |         4 | 108 |  1.122 |     0.836 |        0.221 |         1.09  |
+| ensemble_combined_perf  | expanding-window | gdp_qq   |         4 | 108 |  1.132 |     0.843 |        0.249 |         1.099 |
+| ensemble_school_perf    | expanding-window | gdp_qq   |         4 | 108 |  1.202 |     0.895 |        0.256 |         1.167 |
+| ensemble_school_equal   | equal            | gdp_qq   |         4 | 108 |  1.207 |     0.899 |        0.25  |         1.173 |
+| ensemble_combined_equal | equal            | ipca_12m |         3 | 117 |  0.773 |     0.611 |        0.448 |         1.029 |
+| ensemble_combined_perf  | expanding-window | ipca_12m |         3 | 117 |  0.78  |     0.617 |        0.381 |         1.038 |
+| ensemble_school_perf    | expanding-window | ipca_12m |         3 | 117 |  0.82  |     0.649 |        0.524 |         1.092 |
+| ensemble_school_equal   | equal            | ipca_12m |         3 | 117 |  0.826 |     0.653 |        0.484 |         1.099 |
+| ensemble_combined_equal | equal            | ipca_12m |         6 | 114 |  1.204 |     0.505 |        0.588 |         1.09  |
+| ensemble_combined_perf  | expanding-window | ipca_12m |         6 | 114 |  1.209 |     0.507 |        0.41  |         1.095 |
+| ensemble_school_perf    | expanding-window | ipca_12m |         6 | 114 |  1.214 |     0.509 |        0.373 |         1.099 |
+| ensemble_school_equal   | equal            | ipca_12m |         6 | 114 |  1.223 |     0.513 |        0.345 |         1.107 |
+| ensemble_school_perf    | expanding-window | ipca_12m |        12 | 108 |  1.845 |     0.474 |        0.372 |         1.018 |
+| ensemble_school_equal   | equal            | ipca_12m |        12 | 108 |  1.861 |     0.478 |        0.298 |         1.027 |
+| ensemble_combined_equal | equal            | ipca_12m |        12 | 108 |  1.912 |     0.491 |        0.928 |         1.055 |
+| ensemble_combined_perf  | expanding-window | ipca_12m |        12 | 108 |  1.93  |     0.496 |        0.813 |         1.065 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         0 | 120 |  0.247 |     0.889 |        0.63  |         0.983 |
+| ensemble_combined_equal | equal            | ipca_m   |         0 | 120 |  0.251 |     0.904 |        0.638 |         1     |
+| ensemble_school_perf    | expanding-window | ipca_m   |         0 | 120 |  0.276 |     0.991 |        0.096 |         1.097 |
+| ensemble_school_equal   | equal            | ipca_m   |         0 | 120 |  0.278 |     1.001 |        0.085 |         1.107 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         1 | 119 |  0.275 |     0.75  |        0.765 |         1.02  |
+| ensemble_combined_equal | equal            | ipca_m   |         1 | 119 |  0.276 |     0.754 |        0.823 |         1.025 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         1 | 119 |  0.289 |     0.788 |        0.061 |         1.071 |
+| ensemble_school_equal   | equal            | ipca_m   |         1 | 119 |  0.291 |     0.794 |        0.052 |         1.08  |
+| ensemble_combined_equal | equal            | ipca_m   |         2 | 118 |  0.28  |     0.724 |        0.955 |         0.991 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         2 | 118 |  0.281 |     0.725 |        0.741 |         0.992 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         2 | 118 |  0.293 |     0.756 |        0.055 |         1.035 |
+| ensemble_school_equal   | equal            | ipca_m   |         2 | 118 |  0.294 |     0.76  |        0.049 |         1.04  |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         3 | 117 |  0.291 |     0.688 |        0.642 |         0.998 |
+| ensemble_combined_equal | equal            | ipca_m   |         3 | 117 |  0.291 |     0.689 |        0.899 |         0.999 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         3 | 117 |  0.301 |     0.713 |        0.04  |         1.033 |
+| ensemble_school_equal   | equal            | ipca_m   |         3 | 117 |  0.302 |     0.716 |        0.037 |         1.038 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         4 | 116 |  0.296 |     0.645 |        0.655 |         0.989 |
+| ensemble_combined_equal | equal            | ipca_m   |         4 | 116 |  0.298 |     0.65  |        0.846 |         0.996 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         4 | 116 |  0.302 |     0.66  |        0.046 |         1.012 |
+| ensemble_school_equal   | equal            | ipca_m   |         4 | 116 |  0.304 |     0.663 |        0.043 |         1.017 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         5 | 115 |  0.298 |     0.65  |        0.697 |         0.965 |
+| ensemble_combined_equal | equal            | ipca_m   |         5 | 115 |  0.299 |     0.654 |        0.926 |         0.97  |
+| ensemble_school_perf    | expanding-window | ipca_m   |         5 | 115 |  0.305 |     0.666 |        0.056 |         0.988 |
+| ensemble_school_equal   | equal            | ipca_m   |         5 | 115 |  0.306 |     0.668 |        0.055 |         0.991 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         6 | 114 |  0.296 |     0.652 |        0.694 |         0.944 |
+| ensemble_combined_equal | equal            | ipca_m   |         6 | 114 |  0.298 |     0.656 |        0.922 |         0.951 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         6 | 114 |  0.301 |     0.664 |        0.085 |         0.962 |
+| ensemble_school_equal   | equal            | ipca_m   |         6 | 114 |  0.302 |     0.665 |        0.087 |         0.964 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         7 | 113 |  0.291 |     0.685 |        0.883 |         0.929 |
+| ensemble_combined_equal | equal            | ipca_m   |         7 | 113 |  0.293 |     0.688 |        0.897 |         0.934 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         7 | 113 |  0.297 |     0.697 |        0.107 |         0.946 |
+| ensemble_school_equal   | equal            | ipca_m   |         7 | 113 |  0.297 |     0.698 |        0.107 |         0.948 |
+| ensemble_combined_equal | equal            | ipca_m   |         8 | 112 |  0.287 |     0.749 |        0.79  |         0.92  |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         8 | 112 |  0.287 |     0.75  |        0.992 |         0.921 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         8 | 112 |  0.294 |     0.769 |        0.119 |         0.945 |
+| ensemble_school_equal   | equal            | ipca_m   |         8 | 112 |  0.294 |     0.769 |        0.122 |         0.945 |
+| ensemble_combined_equal | equal            | ipca_m   |         9 | 111 |  0.291 |     0.786 |        0.929 |         0.935 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |         9 | 111 |  0.292 |     0.789 |        0.762 |         0.938 |
+| ensemble_school_perf    | expanding-window | ipca_m   |         9 | 111 |  0.302 |     0.817 |        0.13  |         0.972 |
+| ensemble_school_equal   | equal            | ipca_m   |         9 | 111 |  0.303 |     0.819 |        0.129 |         0.974 |
+| ensemble_combined_equal | equal            | ipca_m   |        10 | 110 |  0.292 |     0.785 |        0.755 |         0.94  |
+| ensemble_combined_perf  | expanding-window | ipca_m   |        10 | 110 |  0.292 |     0.785 |        0.65  |         0.94  |
+| ensemble_school_perf    | expanding-window | ipca_m   |        10 | 110 |  0.3   |     0.806 |        0.145 |         0.965 |
+| ensemble_school_equal   | equal            | ipca_m   |        10 | 110 |  0.301 |     0.807 |        0.14  |         0.967 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |        11 | 109 |  0.296 |     0.771 |        0.464 |         0.954 |
+| ensemble_combined_equal | equal            | ipca_m   |        11 | 109 |  0.297 |     0.772 |        0.528 |         0.956 |
+| ensemble_school_perf    | expanding-window | ipca_m   |        11 | 109 |  0.302 |     0.787 |        0.168 |         0.974 |
+| ensemble_school_equal   | equal            | ipca_m   |        11 | 109 |  0.303 |     0.788 |        0.166 |         0.975 |
+| ensemble_combined_equal | equal            | ipca_m   |        12 | 108 |  0.308 |     0.783 |        0.521 |         0.986 |
+| ensemble_combined_perf  | expanding-window | ipca_m   |        12 | 108 |  0.309 |     0.783 |        0.494 |         0.986 |
+| ensemble_school_perf    | expanding-window | ipca_m   |        12 | 108 |  0.32  |     0.813 |        0.139 |         1.023 |
+| ensemble_school_equal   | equal            | ipca_m   |        12 | 108 |  0.322 |     0.818 |        0.124 |         1.03  |
+| ensemble_combined_perf  | expanding-window | selic    |         3 | 117 |  0.725 |     0.835 |        0.614 |         1.432 |
+| ensemble_combined_equal | equal            | selic    |         3 | 117 |  0.851 |     0.981 |        0.503 |         1.682 |
+| ensemble_school_perf    | expanding-window | selic    |         3 | 117 |  0.94  |     1.083 |        0.625 |         1.858 |
+| ensemble_school_equal   | equal            | selic    |         3 | 117 |  0.959 |     1.105 |        0.583 |         1.895 |
+| ensemble_combined_perf  | expanding-window | selic    |         6 | 114 |  1.484 |     0.918 |        0.822 |         1.446 |
+| ensemble_combined_equal | equal            | selic    |         6 | 114 |  1.56  |     0.965 |        0.919 |         1.521 |
+| ensemble_school_equal   | equal            | selic    |         6 | 114 |  1.736 |     1.074 |        0.324 |         1.692 |
+| ensemble_school_perf    | expanding-window | selic    |         6 | 114 |  1.776 |     1.098 |        0.267 |         1.731 |
+| ensemble_combined_equal | equal            | selic    |        12 | 108 |  2.748 |     0.958 |        0.409 |         1.36  |
+| ensemble_combined_perf  | expanding-window | selic    |        12 | 108 |  2.777 |     0.968 |        0.372 |         1.374 |
+| ensemble_school_equal   | equal            | selic    |        12 | 108 |  3.011 |     1.049 |        0.201 |         1.49  |
+| ensemble_school_perf    | expanding-window | selic    |        12 | 108 |  3.138 |     1.093 |        0.169 |         1.553 |
 
 ## School weights fitted on the whole window
 
-- **school:gdp_qq:0**: monetarist=0.338, new_keynesian=0.305, fiscal_ftpl=0.291, pk_sfc=0.066
-- **school:gdp_qq:1**: monetarist=0.357, fiscal_ftpl=0.246, new_keynesian=0.243, pk_sfc=0.154
-- **school:gdp_qq:2**: monetarist=0.321, new_keynesian=0.247, fiscal_ftpl=0.217, pk_sfc=0.215
-- **school:gdp_qq:3**: monetarist=0.295, pk_sfc=0.273, new_keynesian=0.257, fiscal_ftpl=0.176
-- **school:gdp_qq:4**: pk_sfc=0.354, monetarist=0.261, new_keynesian=0.249, fiscal_ftpl=0.135
-- **school:ipca_12m:3**: new_keynesian=0.351, monetarist=0.236, pk_sfc=0.212, fiscal_ftpl=0.202
-- **school:ipca_12m:6**: new_keynesian=0.365, monetarist=0.240, pk_sfc=0.206, fiscal_ftpl=0.190
-- **school:ipca_12m:12**: new_keynesian=0.382, monetarist=0.249, pk_sfc=0.193, fiscal_ftpl=0.176
-- **school:ipca_m:0**: new_keynesian=0.361, monetarist=0.226, fiscal_ftpl=0.214, pk_sfc=0.199
-- **school:ipca_m:1**: new_keynesian=0.294, monetarist=0.251, fiscal_ftpl=0.231, pk_sfc=0.225
-- **school:ipca_m:2**: new_keynesian=0.296, monetarist=0.251, pk_sfc=0.232, fiscal_ftpl=0.221
-- **school:ipca_m:3**: new_keynesian=0.297, monetarist=0.250, pk_sfc=0.236, fiscal_ftpl=0.217
-- **school:ipca_m:4**: new_keynesian=0.291, monetarist=0.253, pk_sfc=0.234, fiscal_ftpl=0.222
-- **school:ipca_m:5**: new_keynesian=0.284, monetarist=0.256, pk_sfc=0.235, fiscal_ftpl=0.225
-- **school:ipca_m:6**: new_keynesian=0.281, monetarist=0.259, pk_sfc=0.232, fiscal_ftpl=0.228
-- **school:ipca_m:7**: new_keynesian=0.277, monetarist=0.260, fiscal_ftpl=0.233, pk_sfc=0.229
-- **school:ipca_m:8**: new_keynesian=0.279, monetarist=0.260, fiscal_ftpl=0.234, pk_sfc=0.226
-- **school:ipca_m:9**: new_keynesian=0.282, monetarist=0.260, fiscal_ftpl=0.234, pk_sfc=0.225
-- **school:ipca_m:10**: new_keynesian=0.287, monetarist=0.259, fiscal_ftpl=0.230, pk_sfc=0.223
-- **school:ipca_m:11**: new_keynesian=0.288, monetarist=0.261, fiscal_ftpl=0.229, pk_sfc=0.222
-- **school:ipca_m:12**: new_keynesian=0.283, monetarist=0.263, fiscal_ftpl=0.232, pk_sfc=0.223
-- **school:selic:3**: pk_sfc=0.323, new_keynesian=0.309, fiscal_ftpl=0.257, monetarist=0.111
-- **school:selic:6**: new_keynesian=0.306, pk_sfc=0.305, fiscal_ftpl=0.219, monetarist=0.170
-- **school:selic:12**: new_keynesian=0.316, pk_sfc=0.271, monetarist=0.227, fiscal_ftpl=0.186
+- **school:gdp_qq:0**: new_keynesian=0.292, fiscal_ftpl=0.290, monetarist=0.243, pk_sfc=0.176
+- **school:gdp_qq:1**: new_keynesian=0.274, fiscal_ftpl=0.272, pk_sfc=0.242, monetarist=0.213
+- **school:gdp_qq:2**: pk_sfc=0.267, new_keynesian=0.266, fiscal_ftpl=0.259, monetarist=0.207
+- **school:gdp_qq:3**: pk_sfc=0.274, new_keynesian=0.262, fiscal_ftpl=0.253, monetarist=0.212
+- **school:gdp_qq:4**: pk_sfc=0.277, new_keynesian=0.263, fiscal_ftpl=0.250, monetarist=0.211
+- **school:ipca_12m:3**: new_keynesian=0.320, fiscal_ftpl=0.269, monetarist=0.224, pk_sfc=0.187
+- **school:ipca_12m:6**: new_keynesian=0.308, fiscal_ftpl=0.294, monetarist=0.233, pk_sfc=0.164
+- **school:ipca_12m:12**: fiscal_ftpl=0.337, new_keynesian=0.289, monetarist=0.225, pk_sfc=0.149
+- **school:ipca_m:0**: new_keynesian=0.327, fiscal_ftpl=0.236, monetarist=0.220, pk_sfc=0.218
+- **school:ipca_m:1**: new_keynesian=0.319, fiscal_ftpl=0.239, monetarist=0.237, pk_sfc=0.204
+- **school:ipca_m:2**: new_keynesian=0.304, fiscal_ftpl=0.254, monetarist=0.230, pk_sfc=0.212
+- **school:ipca_m:3**: new_keynesian=0.300, fiscal_ftpl=0.256, monetarist=0.236, pk_sfc=0.208
+- **school:ipca_m:4**: new_keynesian=0.294, fiscal_ftpl=0.258, monetarist=0.242, pk_sfc=0.205
+- **school:ipca_m:5**: new_keynesian=0.287, fiscal_ftpl=0.260, monetarist=0.244, pk_sfc=0.209
+- **school:ipca_m:6**: new_keynesian=0.283, fiscal_ftpl=0.262, monetarist=0.242, pk_sfc=0.214
+- **school:ipca_m:7**: new_keynesian=0.279, fiscal_ftpl=0.266, monetarist=0.234, pk_sfc=0.221
+- **school:ipca_m:8**: new_keynesian=0.279, fiscal_ftpl=0.264, monetarist=0.241, pk_sfc=0.217
+- **school:ipca_m:9**: new_keynesian=0.292, fiscal_ftpl=0.263, monetarist=0.233, pk_sfc=0.211
+- **school:ipca_m:10**: new_keynesian=0.294, fiscal_ftpl=0.262, monetarist=0.237, pk_sfc=0.208
+- **school:ipca_m:11**: new_keynesian=0.289, fiscal_ftpl=0.262, monetarist=0.238, pk_sfc=0.210
+- **school:ipca_m:12**: new_keynesian=0.314, fiscal_ftpl=0.253, monetarist=0.232, pk_sfc=0.200
+- **school:selic:3**: new_keynesian=0.321, pk_sfc=0.321, fiscal_ftpl=0.207, monetarist=0.150
+- **school:selic:6**: new_keynesian=0.307, pk_sfc=0.305, monetarist=0.210, fiscal_ftpl=0.177
+- **school:selic:12**: new_keynesian=0.305, pk_sfc=0.293, monetarist=0.250, fiscal_ftpl=0.153
 
 ## Disagreement (school dispersion)
 
 | target   |   horizon |   std |
 |:---------|----------:|------:|
-| gdp_qq   |         0 | 0.902 |
-| gdp_qq   |         1 | 1     |
-| gdp_qq   |         2 | 0.965 |
-| gdp_qq   |         3 | 0.941 |
-| gdp_qq   |         4 | 0.908 |
-| ipca_12m |         3 | 0.29  |
-| ipca_12m |         6 | 0.456 |
-| ipca_12m |        12 | 0.731 |
-| ipca_m   |         0 | 0.1   |
-| ipca_m   |         1 | 0.07  |
-| ipca_m   |         2 | 0.06  |
-| ipca_m   |         3 | 0.057 |
-| ipca_m   |         4 | 0.058 |
-| ipca_m   |         5 | 0.058 |
-| ipca_m   |         6 | 0.059 |
-| ipca_m   |         7 | 0.06  |
-| ipca_m   |         8 | 0.061 |
-| ipca_m   |         9 | 0.061 |
-| ipca_m   |        10 | 0.062 |
-| ipca_m   |        11 | 0.063 |
-| ipca_m   |        12 | 0.063 |
-| selic    |         0 | 0.29  |
-| selic    |         3 | 0.565 |
-| selic    |         6 | 0.859 |
-| selic    |        12 | 1.266 |
+| gdp_qq   |         0 | 0.357 |
+| gdp_qq   |         1 | 0.312 |
+| gdp_qq   |         2 | 0.235 |
+| gdp_qq   |         3 | 0.196 |
+| gdp_qq   |         4 | 0.18  |
+| ipca_12m |         3 | 0.294 |
+| ipca_12m |         6 | 0.469 |
+| ipca_12m |        12 | 0.708 |
+| ipca_m   |         0 | 0.093 |
+| ipca_m   |         1 | 0.087 |
+| ipca_m   |         2 | 0.087 |
+| ipca_m   |         3 | 0.083 |
+| ipca_m   |         4 | 0.084 |
+| ipca_m   |         5 | 0.08  |
+| ipca_m   |         6 | 0.079 |
+| ipca_m   |         7 | 0.078 |
+| ipca_m   |         8 | 0.078 |
+| ipca_m   |         9 | 0.082 |
+| ipca_m   |        10 | 0.084 |
+| ipca_m   |        11 | 0.083 |
+| ipca_m   |        12 | 0.076 |
+| selic    |         0 | 0.231 |
+| selic    |         3 | 0.377 |
+| selic    |         6 | 0.554 |
+| selic    |        12 | 0.983 |
 
-All 4 school models are rejected on the validation window.
+School states: `fiscal_ftpl` is `REJECTED`, `monetarist` is `UNESTIMABLE`, `new_keynesian` is `REJECTED`, `pk_sfc` is `REJECTED`.
 The ensemble is a diagnostic synthesis, not a validated forecast.

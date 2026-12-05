@@ -8,16 +8,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-from . import config
+from . import config, plotting
 from .backtest import model_registry
 from .ingest import load_observations
 from .models.base import Forecast
 from .narrative import school_summary
 from .utils import last_weekday
 from .vintage import Panel
-
-OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
-
 
 def _terminal_variant(model_id: str) -> str:
     """The rung each school's recorded decision ended on (R1 if none)."""
@@ -79,41 +76,156 @@ def _table(df: pd.DataFrame, target: str, horizons: list[int]) -> pd.DataFrame:
     return sub.pivot_table(index="model_id", columns="horizon", values="point")
 
 
-def _plot(df: pd.DataFrame, path) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
-    specs = [
-        ("ipca_12m", [3, 6, 12], "IPCA 12m (%)", axes[0]),
-        ("gdp_qq", [0, 1, 2, 3, 4], "GDP q/q (%)", axes[1]),
-        ("selic", [3, 6, 12], "Selic (%)", axes[2]),
-    ]
-    for target, horizons, title, ax in specs:
+PLOT_SPECS = [
+    ("ipca_12m", [3, 6, 12]),
+    ("gdp_qq", [0, 1, 2, 3, 4]),
+    ("selic", [3, 6, 12]),
+]
+
+
+def _headline(df: pd.DataFrame) -> tuple[str, dict | None]:
+    """The school furthest from the Focus consensus, in percentage points.
+
+    Returns the title and the spot it cites, so the chart can label that spot.
+    """
+    best: dict | None = None
+    for target, horizons in PLOT_SPECS:
         sub = df[(df["target"] == target) & (df["horizon"].isin(horizons))]
-        for i, (model, g) in enumerate(sub.groupby("model_id")):
-            g = g.sort_values("horizon")
-            ax.plot(
-                g["horizon"],
-                g["point"],
-                marker="o",
-                ms=4,
-                lw=1.6,
-                label=model,
-                color=OKABE_ITO[i % len(OKABE_ITO)],
+        wide = sub.pivot_table(index="horizon", columns="model_id", values="point")
+        if "focus_consensus" not in wide:
+            continue
+        for school in [m for m in plotting.SCHOOLS if m in wide]:
+            gap = (wide[school] - wide["focus_consensus"]).abs()
+            if gap.notna().any() and (best is None or gap.max() > best["gap"]):
+                h = int(gap.idxmax())
+                best = {
+                    "gap": float(gap.max()),
+                    "school": school,
+                    "target": target,
+                    "horizon": h,
+                    "value": float(wide.loc[h, school]),
+                    "focus": float(wide.loc[h, "focus_consensus"]),
+                    "ref": sub[sub["horizon"] == h]["ref_date"].iloc[0],
+                }
+    if best is None:
+        return "Previsões mais recentes das escolas e das referências", None
+    target = best["target"]
+    text = (
+        f"{plotting.label(best['school'])} é a escola mais distante do Focus: "
+        f"{plotting.br_number(best['value'])}% contra {plotting.br_number(best['focus'])}% "
+        f"{plotting.TARGET_IN[target]} {plotting.br_period(best['ref'], target)}"
+    )
+    return text, best
+
+
+# A grey benchmark gets a direct label when its last point sits this far
+# (as a share of the axis span) outside the range of the labelled lines.
+OUTLIER_FRAC = 0.2
+
+
+def _plot(df: pd.DataFrame, path, origin: date) -> None:
+    """Small multiples of the latest forecasts: schools in colour against the Focus."""
+    headline, spot = _headline(df)
+    with plotting.style():
+        fig, axes = plt.subplots(1, 3, figsize=(14, 5.6))
+        fig.subplots_adjust(left=0.045, right=0.885, top=0.76, bottom=0.17, wspace=0.62)
+        printed = []
+        for (target, horizons), ax in zip(PLOT_SPECS, axes):
+            plotting.panel_title(ax, plotting.TARGET_TITLES[target])
+            sub = df[(df["target"] == target) & (df["horizon"].isin(horizons))]
+            if sub.empty:
+                ax.text(0.5, 0.5, "sem previsões", transform=ax.transAxes, ha="center",
+                        color=plotting.PALETTE["muted"])
+                continue
+            focus_school = spot["school"] if spot and spot["target"] == target else None
+            series = {m: g.sort_values("horizon") for m, g in sub.groupby("model_id")}
+            context = [m for m in series
+                       if m not in plotting.SCHOOL_COLORS and m != "focus_consensus"]
+            for model in context:
+                g = series[model]
+                ax.plot(g["horizon"], g["point"], color=plotting.PALETTE["context"],
+                        lw=1.1, zorder=1)
+            if "focus_consensus" in series:
+                g = series["focus_consensus"]
+                ax.plot(g["horizon"], g["point"], color=plotting.PALETTE["text"], lw=1.8,
+                        ls=(0, (4, 2)), zorder=3)
+            for school, color in plotting.SCHOOL_COLORS.items():
+                if school in series:
+                    g = series[school]
+                    lw = 3.2 if school == focus_school else 1.9
+                    ax.plot(g["horizon"], g["point"], color=color, lw=lw,
+                            zorder=6 if school == focus_school else 4)
+                    ax.scatter(g["horizon"].iloc[-1:], g["point"].iloc[-1:], color=color,
+                               s=22, zorder=7)
+            if target == "gdp_qq":
+                ax.axhline(0, color=plotting.PALETTE["context_dark"], lw=0.8, zorder=0)
+            ax.yaxis.grid(True, zorder=0)
+            ax.set_axisbelow(True)
+            ax.yaxis.set_major_formatter(plotting.br_formatter(1))
+            ref_dates = sub.groupby("horizon")["ref_date"].first().reindex(horizons).dropna()
+            ax.set_xticks(list(ref_dates.index))
+            ax.set_xticklabels([plotting.br_period(r, target, short=True) for r in ref_dates])
+            ax.set_xlim(min(horizons) - 0.3, max(horizons) + 0.3)
+
+            focal = [m for m in [*plotting.SCHOOL_COLORS, "focus_consensus"] if m in series]
+            ends = {m: (float(series[m]["horizon"].iloc[-1]), float(series[m]["point"].iloc[-1]))
+                    for m in [*focal, *context]}
+            lo, hi = ax.get_ylim()
+            focal_y = [ends[m][1] for m in focal] or [ends[m][1] for m in context]
+            outliers = [
+                m for m in context
+                if ends[m][1] > max(focal_y) + OUTLIER_FRAC * (hi - lo)
+                or ends[m][1] < min(focal_y) - OUTLIER_FRAC * (hi - lo)
+            ]
+            labelled = [*focal, *outliers]
+            plotting.direct_labels(
+                ax,
+                {m: ends[m] for m in labelled},
+                {m: f"{plotting.label(m)} {plotting.br_number(ends[m][1])}" for m in labelled},
+                {m: plotting.SCHOOL_TEXT_COLORS.get(
+                    m, plotting.PALETTE["text"] if m == "focus_consensus"
+                    else plotting.PALETTE["muted"]) for m in labelled},
+                bold={"focus_consensus", *([focus_school] if focus_school else [])},
             )
-        ax.set_title(title, fontsize=10)
-        ax.set_xlabel("horizon")
-        ax.grid(alpha=0.25, lw=0.5)
-    handles, labels = [], []
-    for ax in axes:
-        h, l = ax.get_legend_handles_labels()
-        for hh, ll in zip(h, l):
-            if ll not in labels:
-                handles.append(hh)
-                labels.append(ll)
-    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8, frameon=False)
-    fig.suptitle("Brazil macro model hub — latest forecasts", fontsize=12)
-    fig.tight_layout(rect=(0, 0.08, 1, 0.95))
-    fig.savefig(path, dpi=160)
-    plt.close(fig)
+            if focus_school and spot["horizon"] != max(horizons):
+                _mark_gap(ax, spot)
+            last = sub[sub["horizon"] == max(horizons)]
+            printed.append(last.assign(target=target)[["target", "horizon", "model_id", "point"]])
+
+        plotting.header_footer(
+            fig,
+            headline,
+            f"Previsões pontuais feitas em {plotting.br_date(origin)}. Escolas em cor; "
+            "Focus (consenso de mercado) tracejado; referências estatísticas em cinza",
+            plotting.SOURCE + "\nReferências em cinza: passeio aleatório, sazonal ingênuo, AR, "
+            "BVAR e ponte IBC-Br. " + plotting.school_status_note(),
+            left=0.045,
+        )
+        fig.savefig(path, dpi=300)
+        plt.close(fig)
+    if printed:
+        print(pd.concat(printed).round(2).to_string(index=False))
+
+
+def _mark_gap(ax, spot: dict) -> None:
+    """Label the two values the title compares, where the end labels do not reach."""
+    x, value, focus = spot["horizon"], spot["value"], spot["focus"]
+    ax.vlines(x, min(value, focus), max(value, focus), color=plotting.PALETTE["context_dark"],
+              lw=0.9, ls=(0, (1, 2)), zorder=2)
+    ax.scatter([x], [focus], s=22, color=plotting.PALETTE["text"], zorder=7)
+    ax.scatter([x], [value], s=22, color=plotting.SCHOOL_COLORS[spot["school"]], zorder=7)
+    up = value > focus
+    lo, hi = ax.get_ylim()
+    room = 0.08 * (hi - lo)  # space for the outer label inside the axes
+    ax.set_ylim(min(lo, min(value, focus) - room), max(hi, max(value, focus) + room))
+    for y, text, color, above in [
+        (value, plotting.br_number(value), plotting.SCHOOL_TEXT_COLORS[spot["school"]], up),
+        (focus, f"Focus {plotting.br_number(focus)}", plotting.PALETTE["text"], not up),
+    ]:
+        ax.annotate(text, xy=(x, y), xytext=(6, 5 if above else -5), textcoords="offset points",
+                    ha="left", va="bottom" if above else "top", fontsize=8.5,
+                    fontweight="bold", color=color, zorder=8,
+                    bbox=dict(fc="white", ec="none", pad=0.4))
 
 
 def build_report() -> dict:
@@ -121,7 +233,7 @@ def build_report() -> dict:
     origin, df, failures = collect_latest(obs)
     config.REPORTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(config.REPORTS / "forecasts_latest.csv", index=False)
-    _plot(df, config.REPORTS / "latest_forecasts.png")
+    _plot(df, config.REPORTS / "latest_forecasts.png", origin)
 
     score = pd.read_csv(config.EVAL / "scoreboard.csv") if (config.EVAL / "scoreboard.csv").exists() else pd.DataFrame()
     decisions = []

@@ -17,6 +17,7 @@ from .critics import (
 )
 from .diagnostics import Defect, forecast_sanity, stability
 from .evaluate import attach_realized, evaluate, nested_metrics
+from .findings import validate_result
 from .ingest import load_observations
 from .seal import require_open_window
 from .specs import hash_card, load_card, validate_card
@@ -228,6 +229,33 @@ def _stdout_text(path: Path) -> str:
     return "\n\n".join(texts)
 
 
+def _advisory_gate(defects: list[Defect], metrics: pd.DataFrame) -> list[dict]:
+    """Pass/fail per school cell, read off the defects the mechanical gate blocks on.
+
+    The critics see no thresholds of their own: a cell fails exactly when a
+    blocking D5 defect names it. Satellite cells are left out.
+    """
+    failing = {
+        (d.evidence["target"], int(d.evidence["horizon"]))
+        for d in blocking_defects(defects)
+        if d.code == "D5" and d.evidence.get("target") and d.evidence.get("horizon") is not None
+    }
+    cells: list[tuple[str, int]] = []
+    satellite: set[tuple[str, int]] = set()
+    for _, row in metrics.iterrows():
+        cell = (row["target"], int(row["horizon"]))
+        if row["satellite"]:
+            satellite.add(cell)
+        elif row["primary"]:
+            cells.append(cell)
+    # A blocking cell is reported even when the score table has no primary row for it.
+    cells += sorted(failing - set(cells) - satellite)
+    return [
+        {"target": target, "horizon": horizon, "pass": (target, horizon) not in failing}
+        for target, horizon in cells
+    ]
+
+
 def _run_advisory(
     model_id: str,
     card: dict,
@@ -242,31 +270,7 @@ def _run_advisory(
     """Run the sandboxed LLM critics. Advisory only: the mechanical gate decides."""
     from .sandbox import run_agent
 
-    gate = []
-    school_cells = nk_metrics[nk_metrics["primary"] & ~nk_metrics["satellite"]]
-    for _, row in school_cells.iterrows():
-        passed = bool(
-            pd.notna(row["theil_u"])
-            and row["theil_u"] <= 1.05
-            and pd.notna(row["mz_slope_p"])
-            and row["mz_slope_p"] >= 0.05
-        )
-        if row["target"] == "ipca_12m":
-            focus_ratio = row.get("focus_ratio", float("nan"))
-            focus_p = row.get("dm_focus_p", float("nan"))
-            focus_ok = (
-                pd.isna(focus_ratio)
-                or focus_ratio <= 1.05
-                or (pd.notna(focus_p) and focus_p >= 0.10)
-            )
-            passed = passed and bool(focus_ok)
-        gate.append(
-            {
-                "target": row["target"],
-                "horizon": int(row["horizon"]),
-                "pass": passed,
-            }
-        )
+    gate = _advisory_gate(defects, nk_metrics)
     advisory_dir = out / "advisory"
     advisory_dir.mkdir(parents=True, exist_ok=True)
     (advisory_dir / "metrics_gate.json").write_text(json.dumps(gate, indent=2))
@@ -303,18 +307,34 @@ def _run_advisory(
             )
             result_file = res.workspace.outbox / "result.json"
             if res.exit_code == 0 and result_file.exists():
-                payload = json.loads(result_file.read_text())
-                (advisory_dir / f"{role}.json").write_text(
-                    json.dumps(payload, indent=2)
-                )
-                record.update(
-                    {
-                        "status": "ok",
-                        "exit_code": res.exit_code,
-                        "audit": str(res.audit_path),
-                        "n_defects": len(payload.get("defects", [])),
-                    }
-                )
+                raw = result_file.read_text(errors="replace")
+                problems = validate_result(raw)
+                if problems:
+                    # Kept verbatim for inspection; never read back as a critic result.
+                    raw_path = advisory_dir / f"{role}.invalid.txt"
+                    raw_path.write_text(raw)
+                    record.update(
+                        {
+                            "status": "invalid",
+                            "exit_code": res.exit_code,
+                            "audit": str(res.audit_path),
+                            "raw_path": str(raw_path),
+                            "problems": problems,
+                        }
+                    )
+                else:
+                    payload = json.loads(raw)
+                    (advisory_dir / f"{role}.json").write_text(
+                        json.dumps(payload, indent=2)
+                    )
+                    record.update(
+                        {
+                            "status": "ok",
+                            "exit_code": res.exit_code,
+                            "audit": str(res.audit_path),
+                            "n_defects": len(payload["defects"]),
+                        }
+                    )
             elif res.exit_code == 0:
                 text = res.text or _stdout_text(res.stdout_path)
                 if text:
@@ -326,14 +346,16 @@ def _run_advisory(
                             "exit_code": res.exit_code,
                             "audit": str(res.audit_path),
                             "text_path": str(text_path),
+                            "problems": ["result.json missing; free text kept"],
                         }
                     )
                 else:
                     record.update(
                         {
-                            "status": "error",
+                            "status": "missing",
                             "exit_code": res.exit_code,
                             "audit": str(res.audit_path),
+                            "problems": ["result.json missing and no text output"],
                             "stdout_tail": res.stdout()[-800:],
                             "stderr_tail": res.stderr()[-800:],
                         }

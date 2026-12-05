@@ -1,9 +1,9 @@
-id: DEV-0025
-title: Validate critic results in the advisory loop
-status: ready
+id: CANARY-010
+title: Regression canary from DEV-0025
+status: proposed
 risk: 3
 priority: 76
-created: '2026-11-24'
+created: '2026-11-29'
 goal: The advisory loop checks each critic's result.json with the finding validator.
   A malformed or missing result is recorded in the advisory summary with a distinct
   status and the problems found, and never affects the mechanical decision.
@@ -25,10 +25,10 @@ limits:
   max_diff_lines: 400
   wall_seconds: 2400
 source:
-  kind: local
-depends_on:
-- DEV-0024
-notes: 'Depends on DEV-0024. Risk 3: touches src/econ/loop.py, so a human signs off.
-  Tests must stub run_agent and never run a saving backtest, open the lockbox, or
-  write to registry/.'
+  kind: canary
+depends_on: []
+notes: 'Auto-generated from DEV-0025 (terminal status=escalated, rounds=3). Original
+  failure: pre gates did not pass after 3 attempt(s) (0/2 review round(s) used): acceptance,
+  full_tests Expected outcome: the contract completes within its round budget. Curate
+  the demo fixture and this note before promotion.'
 retries: 0

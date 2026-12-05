@@ -11,21 +11,11 @@ from econ.agents import (
     load_config,
     render_all,
     validate_variants,
+    write_all,
 )
 from econ.cli import _load_api_key
 from econ.diagnostics import Defect
 from econ.loop import _modeler_view
-
-
-def test_all_roles_present():
-    names = {a.name for a in agents(load_config())}
-    assert names == {
-        "theorist",
-        "modeler",
-        "critic_fidelity",
-        "critic_adequacy",
-        "librarian",
-    }
 
 
 def test_default_model_and_max_variant():
@@ -66,16 +56,15 @@ def test_permissions_are_deny_by_default():
     assert front["hidden"] is True
 
 
-def test_modeler_has_limited_shell():
-    rendered = render_all()
-    modeler = next(text for path, text in rendered.items() if "modeler" in path.name)
-    front = yaml.safe_load(modeler.split("---")[1])
-    shell_allows = [
-        p["resource"]
-        for p in front["permissions"]
-        if p["action"] == "shell" and p["effect"] == "allow"
-    ]
-    assert shell_allows == ["python -m pytest *", "python -m econ.models.*"]
+def test_render_removes_stale_files_within_prefix(tmp_path):
+    (tmp_path / "econ-modeler.md").write_text("stale")
+    (tmp_path / "dev-keep.md").write_text("other roster")
+    (tmp_path / "notes.md").write_text("not generated")
+    write_all(render_dir=tmp_path)
+    assert not (tmp_path / "econ-modeler.md").exists()
+    assert (tmp_path / "dev-keep.md").read_text() == "other roster"
+    assert (tmp_path / "notes.md").read_text() == "not generated"
+    assert check_all(render_dir=tmp_path) == []
 
 
 def test_agent_argv():

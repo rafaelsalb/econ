@@ -116,6 +116,9 @@ econ dev list
 econ dev promote DEV-0001
 econ dev run --task DEV-0001
 econ dev run --task DEV-0001 --shadow
+econ dev status
+econ dev show DEV-0001        # explain one run from its artifacts
+econ dev watch --once         # in-flight runs; drop --once to follow
 econ dev daemon --once
 ```
 

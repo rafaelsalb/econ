@@ -178,17 +178,23 @@ Full detail: `eval/scoreboard.csv`, `eval/episodes.csv`, per-school
 
 ### Validation ensembles
 
-| Ensemble | IPCA h=6 Theil | IPCA h=12 Theil | Selic h=12 Theil |
-|---|---:|---:|---:|
-| Combined performance | 0.542 | 0.510 | 0.867 |
-| Combined equal | 0.577 | 0.648 | 0.842 |
-| School performance | 0.583 | 0.536 | 0.901 |
-| School equal | 0.636 | 0.874 | 0.991 |
+Refreshed 2026-12-04 with `econ ensemble` after the 2026-11-28 school re-runs;
+source `eval/ensemble_scoreboard.csv`.
 
-The combined performance ensemble is the best ensemble on inflation; it still
-does not beat Focus on validation. GDP h=4: school performance Theil 0.746,
-combined performance 0.772. The fan chart is `reports/fan_chart.png`; the
-dispersion series is `reports/disagreement.csv`; weights are frozen in
+| Ensemble | IPCA h=6 Theil | IPCA h=12 Theil | Selic h=12 Theil | GDP h=4 Theil |
+|---|---:|---:|---:|---:|
+| Combined performance | 0.507 | 0.496 | 0.968 | 0.843 |
+| Combined equal | 0.505 | 0.491 | 0.958 | 0.836 |
+| School performance | 0.509 | 0.474 | 1.093 | 0.895 |
+| School equal | 0.513 | 0.478 | 1.049 | 0.899 |
+
+On inflation the four ensembles are close: combined equal is best at IPCA h=6
+and the school ensembles are best at h=12. On Selic h=12 only the combined
+ensembles beat the random walk; both school ensembles are worse (Theil > 1). No
+ensemble beats Focus on validation: the lowest Focus ratio is 1.018 (IPCA
+h=12). The fan chart, `reports/fan_chart.png`, shows the four schools at the
+last validation origin (2018-12-31) against the realized outcome; the dispersion
+series is `reports/disagreement.csv`; weights are frozen in
 `eval/ensemble_weights.json`.
 
 ### One-time lockbox (2020-01..2026-10)

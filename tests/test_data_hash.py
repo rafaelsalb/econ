@@ -7,15 +7,12 @@ import pytest
 
 from econ import config, registry
 from econ.backtest import run_backtest
-from econ.checks import run_checks
-
-
-def _check():
-    return next(c for c in run_checks() if c["check"] == "curated data hash matches")
 
 
 def test_tracked_data_matches_its_manifest():
-    assert _check()["ok"], _check()["detail"]
+    # Call the hash check directly: `run_checks()` would also refit every model
+    # for the leak test. test_end_to_end asserts that `run_checks` includes it.
+    assert registry.verify_data_hash() == registry.data_hash()
 
 
 @pytest.fixture

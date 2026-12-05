@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from econ.dev.pr_sync import (
     runner_sync_command,
     validate_runner_labels,
 )
+from econ.dev.runner import parse_opencode_events
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPOSE = ROOT / "docker-compose.runner.yml"
@@ -130,3 +132,27 @@ def test_runner_compose_config_is_valid_when_docker_is_available():
     )
     assert proc.returncode == 0, proc.stderr
     assert "runner" in proc.stdout
+
+
+def test_nested_opencode_usage_is_counted_once():
+    step = {
+        "type": "step_finish",
+        "tokens": 999,  # a top-level copy must not be added on top
+        "part": {
+            "cost": 0,
+            "tokens": {
+                "input": 100,
+                "output": 20,
+                "reasoning": 5,
+                "cache": {"read": 7, "write": 3},
+            },
+        },
+    }
+    _, cost, tokens, steps = parse_opencode_events(json.dumps(step))
+    assert (cost, tokens, steps) == (0.0, 135, 1)
+
+
+def test_top_level_usage_still_counts():
+    event = {"type": "usage", "cost": 0.5, "usage": {"input_tokens": 4, "output_tokens": 6}}
+    _, cost, tokens, _ = parse_opencode_events(json.dumps(event))
+    assert (cost, tokens) == (0.5, 10)

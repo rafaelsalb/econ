@@ -313,6 +313,10 @@ def write_all(
     rendered = render_all(cfg, render_dir=render_dir, prefix=prefix, root=root)
     target = render_dir or ((root or config.ROOT) / ".opencode" / "agents")
     target.mkdir(parents=True, exist_ok=True)
+    # Remove generated files for roles no longer in this roster. The glob is
+    # limited to this roster's prefix, so the other roster's files stay put.
+    for path in sorted(set(target.glob(f"{prefix}*.md")) - set(rendered)):
+        path.unlink()
     written = []
     for path, text in rendered.items():
         path.write_text(text)

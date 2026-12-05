@@ -56,7 +56,7 @@ The roster is defined in **`config/agents.yaml`** and rendered into native
 OpenCode agents:
 
 ```bash
-econ agents render          # writes .opencode/agents/econ-*.md
+econ agents render          # writes .opencode/agents/econ-*.md, removes stale econ-* files
 econ agents check           # fails if the rendered files drift
 econ agents list
 econ agents validate
