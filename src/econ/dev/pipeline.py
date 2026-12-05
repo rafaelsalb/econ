@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import time
+import traceback
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -578,11 +579,18 @@ class DevPipeline:
         try:
             outcome = self._execute(task, artifacts)
         except Exception as exc:  # noqa: BLE001
+            trace = traceback.format_exc()
             artifacts.append_event(
-                "task_error", error=f"{type(exc).__name__}: {exc}"
+                "task_error", error=f"{type(exc).__name__}: {exc}", traceback=trace
             )
             artifacts.write_json(
-                "error.json", {"type": type(exc).__name__, "error": str(exc)}
+                "error.json",
+                {
+                    "type": type(exc).__name__,
+                    "message": str(exc),
+                    "traceback": trace,
+                    "state": artifacts.load_state(),
+                },
             )
             outcome = self._finish(
                 task,

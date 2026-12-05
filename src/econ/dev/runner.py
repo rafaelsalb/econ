@@ -52,7 +52,20 @@ class AgentRunner(Protocol):
     ) -> AgentResult: ...
 
 
+def _nested_tokens(tokens: dict) -> int:
+    """Total of OpenCode's `part.tokens`: input, output, reasoning and the cache counts."""
+    total = 0
+    for key in ("input", "output", "reasoning"):
+        if isinstance(tokens.get(key), int):
+            total += tokens[key]
+    cache = tokens.get("cache")
+    if isinstance(cache, dict):
+        total += sum(v for k, v in cache.items() if k in ("read", "write") and isinstance(v, int))
+    return total
+
+
 def _usage(event: dict) -> tuple[float, int]:
+    """Cost and tokens of one event; the nested `part` values win, so nothing counts twice."""
     cost = 0.0
     tokens = 0
     for key in ("cost", "cost_usd", "total_cost"):
@@ -70,6 +83,12 @@ def _usage(event: dict) -> tuple[float, int]:
         tokens += tokens_value
     elif isinstance(tokens_value, dict):
         tokens += sum(v for v in tokens_value.values() if isinstance(v, int))
+    part = event.get("part")
+    if isinstance(part, dict):
+        if isinstance(part.get("tokens"), dict):
+            tokens = _nested_tokens(part["tokens"])
+        if isinstance(part.get("cost"), (int, float)):
+            cost = float(part["cost"])
     return cost, tokens
 
 

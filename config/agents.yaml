@@ -21,7 +21,7 @@ defaults:
 
 agents:
   theorist:
-    description: Writes and defends the frozen model card; cannot change it inside the loop.
+    description: Drafts a model card and its revision ladder before it is frozen; never edits a frozen card.
     prompt: config/prompts/theorist.md
     sandbox: offline
     steps: 8
@@ -29,18 +29,6 @@ agents:
       read: ["in/**"]
       edit: ["out/**"]
       shell: []
-
-  modeler:
-    description: Proposes exactly one revision from the pre-registered ladder.
-    prompt: config/prompts/modeler.md
-    sandbox: offline
-    steps: 12
-    permissions:
-      read: ["in/**"]
-      edit: ["out/**"]
-      shell:
-        - "python -m pytest *"
-        - "python -m econ.models.*"
 
   critic_fidelity:
     description: Blind school-fidelity and sign critic.
@@ -60,8 +48,7 @@ agents:
     permissions:
       read: ["in/**"]
       edit: ["out/**"]
-      shell:
-        - "python -m econ.audit *"
+      shell: []
 
   librarian:
     description: Documents data provenance and vintages; never selects model variables.

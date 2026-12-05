@@ -706,3 +706,23 @@ def test_pipeline_runs_after_dependency_is_done(tmp_path):
     outcome = run_task(repo, "DEV-0002")
     assert outcome.status == "done", outcome.decision
 
+
+
+class ExplodingRunner(FakeRunner):
+    def run(self, *args, **kwargs):
+        raise RuntimeError("boom")
+
+
+def test_a_crashed_run_keeps_its_traceback(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    add_task(repo, demo_task())
+    outcome = run_task(repo, "DEV-0001", runner=ExplodingRunner(repo))
+    assert outcome.status == "failed"
+    run_dir = repo / "runs" / "dev" / "tasks" / "DEV-0001"
+    error = json.loads((run_dir / "error.json").read_text())
+    assert error["type"] == "RuntimeError" and error["message"] == "boom"
+    assert "RuntimeError: boom" in error["traceback"]
+    assert error["state"]
+    events = [json.loads(line) for line in (run_dir / "events.jsonl").read_text().splitlines()]
+    [event] = [e for e in events if e["event"] == "task_error"]
+    assert event["traceback"] == error["traceback"]

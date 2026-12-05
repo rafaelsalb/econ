@@ -1,6 +1,6 @@
 id: DEV-0033
 title: Generate the data provenance notes without a model
-status: escalated
+status: done
 risk: 2
 priority: 40
 created: '2026-11-24'
@@ -31,5 +31,12 @@ source:
 depends_on: []
 notes: 'The librarian agent stays for judgement calls. Do not run econ ingest.
 
-  2026-11-26: escalated: review requested changes after 2 review round(s) and 2 attempt(s)'
+  2026-11-26: escalated: review requested changes after 2 review round(s) and 2 attempt(s)
+
+
+  2026-11-29: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review). Addressed the review finding: unverifiable
+  completeness is no longer printed as no gaps.
+
+  '
 retries: 0

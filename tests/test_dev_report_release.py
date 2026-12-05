@@ -277,3 +277,20 @@ def test_release_dry_run_and_real(tmp_path):
         ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True
     ).stdout
     assert status.strip() == ""
+
+
+def test_dashboard_shows_work_in_flight_without_changing_total(tmp_path):
+    repo = make_repo(tmp_path / "repo")
+    _append(repo, [{"task_id": "DEV-0001", "status": "done", "risk": 1, "rounds": 1}])
+    active = repo / "tasks" / "active" / "DEV-0002.yaml"
+    active.parent.mkdir(parents=True, exist_ok=True)
+    active.write_text("id: DEV-0002\n")
+    run = repo / "runs" / "dev" / "tasks" / "DEV-0002"
+    run.mkdir(parents=True)
+    (run / "events.jsonl").write_text(
+        json.dumps({"ts": "2026-11-24T10:00:00+00:00", "event": "task_started"}) + "\n"
+    )
+    m = metrics(repo, now=datetime(2026, 11, 24, 11, 0, tzinfo=timezone.utc))
+    assert (m["total"], m["in_flight"], m["awaiting_merge"], m["stale"]) == (1, 1, 0, 1)
+    assert "## In flight" in dashboard_markdown(repo)
+    assert "DEV-0002 | active" in dashboard_markdown(repo)

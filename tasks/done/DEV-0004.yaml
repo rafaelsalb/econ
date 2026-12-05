@@ -1,6 +1,6 @@
 id: DEV-0004
 title: Add econ dev show to reconstruct a run from its artifacts
-status: escalated
+status: done
 risk: 3
 priority: 70
 created: '2026-11-24'
@@ -55,6 +55,7 @@ limits:
   wall_seconds: 2400
 source:
   kind: local
+depends_on: []
 notes: 'Risk 3 by construction: `src/econ/dev/**` is protected, so the controller
 
   will escalate this task for human sign-off instead of running it. That is
@@ -94,5 +95,11 @@ notes: 'Risk 3 by construction: `src/econ/dev/**` is protected, so the controlle
 
 
   2026-11-25: escalated: risk 3 changes the scientific contract and requires human
-  sign-off'
+  sign-off
+
+
+  2026-11-29: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review).
+
+  '
 retries: 0

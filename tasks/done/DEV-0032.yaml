@@ -1,6 +1,6 @@
 id: DEV-0032
 title: Retire the research modeler agent
-status: ready
+status: done
 risk: 2
 priority: 44
 created: '2026-11-24'
@@ -20,6 +20,7 @@ scope:
   - tests/test_agents.py
   - tests/test_research_roster.py
   - README.md
+  - config/prompts/theorist.md
   deny:
   - specs/**
   - data/**
@@ -39,5 +40,22 @@ notes: 'Never hand-edit rendered files: run `python -m econ.cli agents render`. 
   on DEV-0031. Update the expected roster and remove the modeler-only shell test;
   keep the _modeler_view redaction test. loop.py still writes modeler_packet.md; leave
   it. Choose this over keeping the modeler for ladder design: reject the contract
-  if you prefer that.'
+  if you prefer that.
+
+
+  2026-11-29: config/prompts/theorist.md now says the modeler picks ladder revisions;
+  update that sentence here.
+
+
+  2026-11-29: escalated: implementer produced no changes; previous failure: pre gates
+  failed: acceptance, full_tests
+
+
+  2026-12-04: done by hand in an interactive session with the owner''s permission,
+  not by the controller (no agent review). The escalation was infrastructure (gate
+  isolation unavailable). Outside scope.allow: tests/test_research_prompt_codes.py
+  dropped modeler from the prompts that must define defect codes. The theorist sentence
+  avoids the word rung, as DEV-0031''s test requires.
+
+  '
 retries: 0
