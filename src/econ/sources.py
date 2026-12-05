@@ -23,6 +23,10 @@ SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "econ-model-hub/0.1 (research)"})
 
 
+class NoValues(RuntimeError):
+    """SGS has no observation in the requested window (HTTP 404, 'Value(s) not found')."""
+
+
 def _get(url: str, params: dict[str, Any], attempts: int = 4) -> requests.Response:
     last: Exception | None = None
     for i in range(attempts):
@@ -30,7 +34,11 @@ def _get(url: str, params: dict[str, Any], attempts: int = 4) -> requests.Respon
             r = SESSION.get(url, params=params, timeout=90)
             if r.status_code == 200:
                 return r
+            if r.status_code == 404 and "Value(s) not found" in r.text:
+                raise NoValues(f"{url} {params}")
             last = RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+        except NoValues:
+            raise
         except Exception as exc:  # noqa: BLE001
             last = exc
         time.sleep(1.5 * (i + 1))
@@ -62,7 +70,11 @@ def fetch_sgs(spec: SeriesSpec, end: date) -> pd.DataFrame:
             "dataInicial": lo.strftime("%d/%m/%Y"),
             "dataFinal": hi.strftime("%d/%m/%Y"),
         }
-        payload = _get(SGS_URL.format(code=spec.code), params).json()
+        try:
+            payload = _get(SGS_URL.format(code=spec.code), params).json()
+        except NoValues:
+            # A window past the last published period holds no observation.
+            continue
         for item in payload:
             raw = item.get("valor")
             if raw is None:
