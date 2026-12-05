@@ -1,21 +1,29 @@
 # Development dashboard
 
-Generated: `2026-12-04T20:56:15+00:00`
+Generated: `2026-12-05T07:55:57+00:00`
 
 | Metric | Value |
 |---|---:|
-| Tasks recorded | 0 |
+| Tasks recorded | 1 |
 | Merged | 0 |
 | Shadow approvals | 0 |
 | Escalated to human | 0 |
-| Failed | 0 |
+| Failed | 1 |
 | First-pass rate | 0.0% |
 | Autonomy rate (merged / total) | 0.0% |
 | Human intervention rate | 0.0% |
 | Average review rounds | 0.0 |
 | Step-limited runs | 0 |
-| Highest step utilization | 0% |
+| Highest step utilization | 8% |
 | Recorded model cost | $0.00 |
+
+## In flight
+
+Active: 0. Awaiting merge: 0. Stale: 0.
+
+| Task | State | Phase | Round | Elapsed (s) | Stale |
+|---|---|---|---:|---:|---|
+| — | — | — | — | — | — |
 
 ## Merge review
 
@@ -37,6 +45,7 @@ Generated: `2026-12-04T20:56:15+00:00`
 
 | Risk | Tasks |
 |---|---:|
+| 2 | 1 |
 
 ## Held-out canaries
 
@@ -50,3 +59,4 @@ Passed 0 of 0.
 
 | Task | Status | Risk | Rounds | Reason |
 |---|---|---:|---:|---|
+| DEV-0030 | failed | 2 | 0 | AgentProtocolError: architect failed: claude subtype=success is_error=True |
