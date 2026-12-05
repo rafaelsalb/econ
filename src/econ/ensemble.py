@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from . import config
+from . import config, plotting
 from .evaluate import attach_realized, evaluate
 from .ingest import load_observations
 from .narrative import school_summary
@@ -33,7 +33,6 @@ ENSEMBLE_IDS = [
     "ensemble_combined_equal",
     "ensemble_combined_perf",
 ]
-OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#D55E00", "#F0E442", "#000000"]
 
 
 def terminal_variants() -> dict[str, str]:
@@ -235,59 +234,203 @@ def disagreement(forecasts: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def _fan_chart(forecasts: pd.DataFrame, ensembles: pd.DataFrame, path: Path) -> None:
-    specs = [
-        ("ipca_12m", 12, "IPCA 12m, h=12 (%)", 0),
-        ("gdp_qq", 4, "GDP q/q, h=4 (%)", 1),
-        ("selic", 12, "Selic, h=12 (%)", 2),
-    ]
-    fig, axes = plt.subplots(1, 3, figsize=(13, 4))
-    for target, horizon, title, idx in specs:
-        ax = axes[idx]
-        cell = ensembles[
-            (ensembles["target"] == target) & (ensembles["horizon"] == horizon)
-        ]
-        if cell.empty:
-            ax.set_title(title, fontsize=10)
-            continue
-        origin = max(cell["origin_date"])
-        sub = forecasts[
-            forecasts["model_id"].isin(SCHOOLS)
-            & (forecasts["target"] == target)
-            & (forecasts["horizon"] == horizon)
-            & (forecasts["origin_date"] == origin)
-        ]
-        for i, (model, row) in enumerate(sub.groupby("model_id")):
-            ax.scatter(
-                [0], [row["point"].iloc[0]], s=55, color=OKABE_ITO[i], label=model, zorder=3
+FAN_SPECS = [("ipca_12m", 12), ("gdp_qq", 4), ("selic", 12)]
+MEANS_X = 1.3
+# School dots closer than this share of their range would overlap, so they are dodged.
+DODGE_FRAC = 0.04
+DODGE_STEP = 0.11
+
+
+def _dodge(points: pd.Series) -> dict[str, float]:
+    """Sideways offsets so school dots with near-equal values stay visible."""
+    if points.empty:
+        return {}
+    tol = float(points.max() - points.min()) * DODGE_FRAC
+    xs: dict[str, float] = {}
+    group: list[str] = []
+    ordered = points.sort_values()
+    for model in ordered.index:
+        if group and ordered[model] - ordered[group[-1]] > tol:
+            xs.update(_spread_x(group))
+            group = []
+        group.append(model)
+    xs.update(_spread_x(group))
+    return xs
+
+
+def _spread_x(group: list[str]) -> dict[str, float]:
+    start = -DODGE_STEP * (len(group) - 1) / 2
+    return {m: start + i * DODGE_STEP for i, m in enumerate(group)}
+
+
+def _fan_chart(
+    forecasts: pd.DataFrame,
+    ensembles: pd.DataFrame,
+    path: Path,
+    obs: pd.DataFrame | None = None,
+) -> None:
+    """School dispersion at the last validation origin, against the outcome.
+
+    The file keeps its historical name, fan_chart.png, which checks and docs cite.
+
+    The outcome line is drawn only for reference dates inside the validation
+    window, so a lockbox outcome never reaches the chart.
+    """
+    validation_end = date.fromisoformat(config.VALIDATION_END)
+    cells = []
+    for target, horizon in FAN_SPECS:
+        cell = ensembles[(ensembles["target"] == target) & (ensembles["horizon"] == horizon)]
+        origin = max(cell["origin_date"]) if not cell.empty else None
+        cells.append((target, horizon, origin))
+    origins = {o for *_, o in cells if o is not None}
+
+    with plotting.style():
+        fig, axes = plt.subplots(1, 3, figsize=(14, 5.9))
+        fig.subplots_adjust(left=0.045, right=0.92, top=0.77, bottom=0.17, wspace=0.75)
+        ranges: list[tuple[float, str, object]] = []
+        misses: list[tuple[float, str, object, float, float, float, int]] = []
+        printed = []
+        for (target, horizon, origin), ax in zip(cells, axes):
+            if origin is None:
+                plotting.panel_title(ax, plotting.TARGET_TITLES[target])
+                ax.text(0.5, 0.5, "sem previsões", transform=ax.transAxes, ha="center",
+                        color=plotting.PALETTE["muted"])
+                continue
+            sub = forecasts[
+                forecasts["model_id"].isin(SCHOOLS)
+                & (forecasts["target"] == target)
+                & (forecasts["horizon"] == horizon)
+                & (forecasts["origin_date"] == origin)
+            ].dropna(subset=["point"])
+            points = sub.groupby("model_id")["point"].first()
+            ref = sub["ref_date"].iloc[0] if not sub.empty else None
+            title = plotting.TARGET_TITLES[target]
+            if ref is not None:
+                title += f" · {plotting.br_period(ref, target)}"
+            if len(origins) > 1:
+                title += f"\nprevisão de {plotting.br_date(origin)}"
+            plotting.panel_title(ax, title)
+
+            if len(points) >= 2:
+                lo, hi = float(points.min()), float(points.max())
+                ax.vlines(0, lo, hi, color=plotting.PALETTE["context"], lw=6, zorder=1,
+                          capstyle="butt")
+                ranges.append((hi - lo, target, ref))
+            xs = _dodge(points)
+            for school, value in points.items():
+                ax.scatter([xs[school]], [value], s=60, color=plotting.SCHOOL_COLORS.get(school, "#000000"),
+                           edgecolor="white", lw=0.8, zorder=3)
+
+            ens = ensembles[
+                (ensembles["target"] == target)
+                & (ensembles["horizon"] == horizon)
+                & (ensembles["origin_date"] == origin)
+            ].groupby("model_id")["point"].first()
+            ens_styles = {
+                "ensemble_school_equal": dict(marker="D", s=46, color=plotting.PALETTE["text"]),
+                "ensemble_combined_equal": dict(marker="D", s=46, facecolor="white",
+                                                edgecolor=plotting.PALETTE["text"], lw=1.4),
+            }
+            for model, kw in ens_styles.items():
+                if model in ens:
+                    ax.scatter([MEANS_X], [ens[model]], zorder=3, **kw)
+
+            realized = None
+            if ref is not None and obs is not None and pd.Timestamp(ref).date() <= validation_end:
+                joined = attach_realized(sub.iloc[:1], obs)["realized"].dropna()
+                realized = float(joined.iloc[0]) if not joined.empty else None
+            if realized is not None and len(points) >= 2:
+                lo, hi = float(points.min()), float(points.max())
+                if lo > realized or hi < realized:
+                    misses.append((min(abs(lo - realized), abs(hi - realized)), target, ref,
+                                   lo, hi, realized, len(points)))
+            if realized is not None:
+                ax.axhline(realized, color=plotting.PALETTE["text"], lw=1.0, zorder=2)
+
+            ax.set_xlim(-0.3, 1.9)
+            values = [*points, *ens.reindex(list(ens_styles)).dropna()]
+            values += [realized] if realized is not None else []
+            if not values:
+                ax.text(0.5, 0.5, "sem previsões", transform=ax.transAxes, ha="center",
+                        color=plotting.PALETTE["muted"])
+                continue
+            pad = (max(values) - min(values)) * 0.12 or 0.5
+            ax.set_ylim(min(values) - pad, max(values) + pad)
+            ax.yaxis.grid(True, zorder=0)
+            ax.set_axisbelow(True)
+            ax.yaxis.set_major_formatter(plotting.br_formatter(1))
+            ax.set_xticks([0, MEANS_X])
+            ax.set_xticklabels(["Escolas", "Médias"])
+
+            plotting.direct_labels(
+                ax,
+                {m: (xs[m], float(v)) for m, v in points.items()},
+                {m: f"{plotting.label(m)} {plotting.br_number(v)}" for m, v in points.items()},
+                {m: plotting.SCHOOL_TEXT_COLORS.get(m, "#000000") for m in points.index},
+                dx_points=9,
+                text_x=max(xs.values(), default=0.0),
             )
-        vals = sub["point"].to_numpy()
-        if len(vals) >= 2:
-            mean, sd = float(np.mean(vals)), float(np.std(vals, ddof=1))
-            ax.fill_between(
-                [-0.35, 0.35], [mean - sd, mean - sd], [mean + sd, mean + sd],
-                color="#999999", alpha=0.18, zorder=1, label="school ±1 sd",
+            ens_present = [m for m in ens_styles if m in ens]
+            plotting.direct_labels(
+                ax,
+                {m: (MEANS_X, float(ens[m])) for m in ens_present},
+                {m: f"{plotting.label(m)} {plotting.br_number(ens[m])}" for m in ens_present},
+                {m: plotting.PALETTE["text"] for m in ens_present},
+                dx_points=9,
             )
-            ax.hlines(mean, -0.35, 0.35, color="#333333", lw=1.5, zorder=2, label="school mean")
-        ens = ensembles[
-            (ensembles["target"] == target)
-            & (ensembles["horizon"] == horizon)
-            & (ensembles["origin_date"] == origin)
-            & (ensembles["model_id"].isin(["ensemble_school_equal", "ensemble_combined_equal"]))
-        ]
-        for j, (model, row) in enumerate(ens.groupby("model_id")):
-            ax.scatter([0.55 + 0.12 * j], [row["point"].iloc[0]], marker="D", s=45,
-                       color="#000000", zorder=4, label=model)
-        ax.set_xlim(-0.6, 0.95)
-        ax.set_xticks([])
-        ax.set_title(f"{title}\norigin {origin}", fontsize=9)
-        ax.grid(axis="y", alpha=0.25, lw=0.5)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, fontsize=8, frameon=False)
-    fig.suptitle(f"Fan of schools — validation origin {origin}", fontsize=12)
-    fig.tight_layout(rect=(0, 0.10, 1, 0.94))
-    fig.savefig(path, dpi=160)
-    plt.close(fig)
+            if realized is not None:
+                ax.annotate(
+                    f"Realizado {plotting.br_number(realized)}",
+                    xy=(1, realized),
+                    xycoords=ax.get_yaxis_transform(),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="right",
+                    va="bottom",
+                    fontsize=8.5,
+                    fontweight="bold",
+                    color=plotting.PALETTE["text"],
+                )
+            printed.append(
+                pd.Series({**points.to_dict(), **ens.to_dict(), "realized": realized}, name=target)
+            )
+
+        if misses:
+            _, target, ref, lo, hi, realized, n = max(misses, key=lambda r: r[0])
+            verb = "superestimaram" if lo > realized else "subestimaram"
+            who = "Todas as escolas" if n == len(SCHOOLS) else f"As {n} escolas com previsão"
+            headline = (
+                f"{who} {verb} {plotting.TARGET_NAMES[target]} de "
+                f"{plotting.br_period(ref, target)}: previram de {plotting.br_number(lo)}% a "
+                f"{plotting.br_number(hi)}%, e o realizado foi {plotting.br_number(realized)}%"
+            )
+        elif ranges:
+            spread_pp, target, ref = max(ranges, key=lambda r: r[0])
+            headline = (
+                f"Escolas divergiram em até {plotting.br_number(spread_pp)} p.p. sobre "
+                f"{plotting.TARGET_NAMES[target]} de {plotting.br_period(ref, target)}"
+            )
+        else:
+            headline = "Dispersão entre as escolas"
+        when = (
+            f"feitas em {plotting.br_date(next(iter(origins)))}"
+            if len(origins) == 1
+            else "na última origem de cada painel"
+        )
+        plotting.header_footer(
+            fig,
+            headline,
+            f"Previsões das escolas {when}, 12 meses à frente (PIB: 4 trimestres), "
+            "contra o valor realizado (linha preta)",
+            plotting.SOURCE + "\nBarra cinza: amplitude entre as escolas. Médias simples, "
+            "sem pesos; a média com referências inclui os modelos estatísticos e o Focus.\n"
+            + plotting.school_status_note(),
+            left=0.045,
+        )
+        fig.savefig(path, dpi=300)
+        plt.close(fig)
+    if printed:
+        print(pd.DataFrame(printed).round(2).to_string())
 
 
 def build_ensembles_and_report(
@@ -328,7 +471,7 @@ def build_ensembles_and_report(
                     indent=2,
                 )
             )
-        _fan_chart(latest, ens, config.REPORTS / "fan_chart.png")
+        _fan_chart(latest, ens, config.REPORTS / "fan_chart.png", obs)
 
         lines = [
             "# Ensemble and disagreement — validation window",
