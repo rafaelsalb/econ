@@ -1,6 +1,6 @@
 id: DEV-0030
 title: Turn a confirmed finding into a proposed task
-status: ready
+status: failed
 risk: 2
 priority: 55
 created: '2026-11-24'
@@ -31,7 +31,10 @@ source:
   kind: local
 depends_on:
 - DEV-0029
-notes: Depends on DEV-0029. The generated contract must pass task validation; use
+notes: 'Depends on DEV-0029. The generated contract must pass task validation; use
   a placeholder test path under tests/. Do not edit src/econ/dev/**. Tests use a temporary
   repo root.
+
+  2026-12-05: failed: AgentProtocolError: architect failed: claude subtype=success
+  is_error=True'
 retries: 0

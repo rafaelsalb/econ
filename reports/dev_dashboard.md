@@ -1,6 +1,6 @@
 # Development dashboard
 
-Generated: `2026-12-04T20:56:15+00:00`
+Generated: `2026-12-07T14:22:00+00:00`
 
 | Metric | Value |
 |---|---:|
@@ -16,6 +16,14 @@ Generated: `2026-12-04T20:56:15+00:00`
 | Step-limited runs | 0 |
 | Highest step utilization | 0% |
 | Recorded model cost | $0.00 |
+
+## In flight
+
+Active: 0. Awaiting merge: 0. Stale: 0.
+
+| Task | State | Phase | Round | Elapsed (s) | Stale |
+|---|---|---|---:|---:|---|
+| — | — | — | — | — | — |
 
 ## Merge review
 
